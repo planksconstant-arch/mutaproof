@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build artifacts
+dist/
+build/
+coverage/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Sandboxes & Worktrees
+.worktrees/
+sandboxes/
+ephemeral/
+
+# Logs & Databases
+*.log
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+.conclave/
+
+# OS and Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
