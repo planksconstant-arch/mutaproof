@@ -1,347 +1,198 @@
-# Conclave — Architecture (Phase 0 draft)
+# Conclave — System Architecture Specification (Phase 0)
 
-Status: **DRAFT — awaiting approval at Phase 0 gate.** No code exists yet.
+Status: **PHASE 0 SPECIFICATION — Awaiting Approval at Gate 0.** (No feature code written).
 
-Conclave coordinates several coding agents (Codex, Antigravity CLI, OpenCode, and later
-Claude Code and others) on one task in parallel. It starts from a contract, works in isolated
-sandboxes, and uses cross-family critics whose objections must carry executable evidence.
+Conclave is an open-source multi-agent coding orchestrator ("**the engineering team's brain**") built **on top of Paperclip** ("**the company control plane**"). It coordinates multiple coding agents (`Claude Code`, `OpenAI Codex`, `Google Antigravity CLI / Gemini`, `OpenCode`, `xAI Grok Build`, and `Meta Muse`, plus human messaging via `OpenClaw`) on a single task in parallel from inside any MCP-capable IDE.
 
 Related documents:
-- [PROVIDERS.md](./PROVIDERS.md): verified interfaces for each agent, with sources
-- [ADAPTER_INTERFACE.md](./ADAPTER_INTERFACE.md): the provider-adapter contract
-- [THREAT_MODEL.md](./THREAT_MODEL.md)
-- [RISKS.md](./RISKS.md): risks and unknowns, including ones that threaten the whole idea
-- [adr/](./adr/): one ADR per major decision
+- [PROVIDERS.md](./PROVIDERS.md): Paperclip extension audit, verified CLI/API flags, local inventory, and **Provider Terms Matrix**
+- [ADAPTER_INTERFACE.md](./ADAPTER_INTERFACE.md): `ProviderAdapter` contract (`run_task`, `report_usage`, `report_limits`, `cancel`, `health`) & `@paperclipai/adapter-utils` bridge
+- [THREAT_MODEL.md](./THREAT_MODEL.md): STRIDE threat model, sandbox architecture, OpenClaw untrusted channel defenses, and supply-chain security
+- [RISKS.md](./RISKS.md): Risk register including existential risks and Phase 1 / Phase 3 Kill Criteria
+- [adr/](./adr/): Architecture Decision Records (`ADR-0001` through `ADR-0015`)
 
 ---
 
-## 1. Goals and non-goals
+## 1. Architectural Boundary: Paperclip vs. Conclave
 
-### Goals
-1. Run one user task across several agents in parallel, with no lost or conflicting work.
-2. Catch defects before merge using deterministic gates plus a critic from a different model family.
-3. Make every agent action auditable and replayable.
-4. Enforce hard limits on depth, fan-out, tokens, cost, wall-clock time, and critic rounds.
-5. Work from inside any MCP-capable IDE, with Antigravity as the first target.
-6. Install locally with one command, and scale out to queue-based workers.
+Why build on top of Paperclip (`github.com/paperclipai/paperclip`) rather than recreating it?
+- **Paperclip is the company control plane:** It already provides org charts, agent definitions, ticket/issue boards, per-agent spend caps, human approval gates, git worktree workspace management, and a mutable adapter registry (`@paperclipai/adapter-utils` + `POST /api/adapters`) with built-in adapters for `claude_local`, `codex_local`, `gemini_local`, `opencode_local`, and `openclaw`.
+- **Where Paperclip stops (and why naive parallelism fails):** Paperclip dispatches agents on asynchronous heartbeats and tickets. If 3 agents edit coupled modules in parallel worktrees without a compiled interface contract, they produce 3 green branches that fail on merge. Furthermore, Paperclip has no cross-family adversarial test-writing critics, no N-version differential fuzzing, and no learned routing with causal blame attribution.
+- **Conclave is the engineering brain layer:** Conclave plugs into Paperclip via `@paperclipai/adapter-utils` and Paperclip's REST API (`ctx.authToken`), adding the 8 core engineering capabilities below while exposing a single MCP interface (`stdio` and Streamable HTTP) to the developer's IDE.
 
-### Non-goals (for now)
-- A hosted, multi-tenant SaaS that proxies users' consumer subscriptions. See [ADR-0001](./adr/0001-local-first-byo-credentials.md).
-- Replacing the agents' own harnesses. Conclave orchestrates them; it does not re-implement them.
-- Autonomous deploys. Deploys always require human approval.
+```mermaid
+flowchart TB
+  subgraph Entry["Developer & Messaging Entry Points"]
+    IDE["IDE Agent (Antigravity / VS Code / Claude Code)"]
+    OCLAW["OpenClaw Messaging Channels (Slack / Discord / Telegram)"]
+    UI["React Monitoring & Pre-Run Disclosure UI"]
+  end
 
-### Proposed measurable targets (EDIT THESE — they are placeholders for you to confirm)
+  IDE -- "MCP (stdio / Streamable HTTP)" --> MCP["Conclave MCP Server"]
+  UI -- "HTTP + SSE (Local Token)" --> BRAIN
 
-| Target | Proposed value | Phase measured |
-|---|---|---|
-| Parallel run beats the best single agent on wall-clock time | ≥ 25% faster on ≥ 3 of 5 benchmark tasks | 1 |
-| Parallel run's success rate vs. single agent | No worse than −1 task out of 5 | 1 |
-| Critic precision (valid objections / all objections) | ≥ 70% on the seeded-bug set | 2 |
-| Critic recall (seeded bugs caught) | ≥ 50% | 2 |
-| Mid-run rate limit recovery with no lost work | 100% of simulated cases | 3 |
-| Concurrent runs, stable | 50 | 4 |
-| Cost-cap overrun | 0 runs exceed cap by > 1 task's max cost | 4 |
-| Sandbox escapes in security suite | 0 | 4 |
+  subgraph Brain["Conclave Layer ('The Engineering Brain')"]
+    MCP --> BRAIN["Conclave Run Orchestrator"]
+    BRAIN --> PRE["Pre-Run Provider Disclosure & Exclusion Gate"]
+    BRAIN --> PLAN["1. Compilable Contract-First Planner & DAG Serializer"]
+    BRAIN --> TREE["2. Recursive Agent Tree (Root -> Squad Leads -> Workers, Depth <= 3)"]
+    BRAIN --> VERIFY["3. Deterministic Gates + Cross-Family CEGAR Critic Loop"]
+    BRAIN --> DMAP["4. Disagreement Map (N-Version Differential Testing + Property Fuzzing)"]
+    BRAIN --> ROUTER["5. Causal-Blame Learned Router & Zero-Transcript Handoff"]
+    BRAIN --> SPEC["6. Speculative Dual Execution"]
+    BRAIN --> SKILL["7. Scoped Failure-to-Skill Compiler (SKILL.md)"]
+    BRAIN --> STUDY["8. Clean-Room Site-Study Pipeline (Reference = Voter V0)"]
+  end
+
+  subgraph Paperclip["Paperclip Control Plane ('The Company')"]
+    OCLAW -- "Webhook (/hooks)" --> PC_GW["Paperclip openclaw_gateway Adapter"]
+    PC_GW --> PC_CORE["Paperclip Server (Org Chart, Tickets, Budgets, Approvals, Worktrees)"]
+    BRAIN <== "REST API (ctx.authToken) + @paperclipai/adapter-utils" ==> PC_CORE
+    PC_CORE --> REG["Paperclip Mutable Adapter Registry"]
+  end
+
+  subgraph Sandboxes["Hermetic Worker Sandboxes (Docker + Git Worktree + Port Range + Ephemeral DB)"]
+    REG --> A_CLAUDE["claude_local (Claude Code --bare)"]
+    REG --> A_CODEX["codex_local (codex exec --json)"]
+    REG --> A_AGY["gemini_local (agy -p / Gemini API)"]
+    REG --> A_OC["opencode_local (opencode serve)"]
+    REG --> A_GROK["@conclave/adapter-grok (grok -p / ACP)"]
+    REG --> A_MUSE["@conclave/adapter-muse (Meta api.meta.ai/v1)"]
+  end
+```
 
 ---
 
-## 2. System overview
+## 2. The 8 Core Differentiators (Detailed Design)
+
+### 2.1 Compilable Contract-First Planner & Conflict-Free DAG ([ADR-0006](./adr/0006-contract-first-ownership.md))
+Before any worker starts, the Root Planner emits a `contract/` directory committed to the run's base branch:
+1. **Compilable Interface Stubs:** `api.openapi.yaml`, `schema.sql`, and TypeScript `.d.ts` / Zod interface stubs. Conclave runs `tsc --noEmit` on the contract stubs before any worker worktree is created—preventing semantic signature drift across parallel workers.
+2. **Ownership & Resource Map (`ownership.yaml`):** Declares each task's `write_globs[]`, `read_only_globs[]`, and logical resources (`db_migrations`, `lockfile`).
+3. **Automatic Conflict Serialization:** The DAG compiler inspects all task pairs $(T_i, T_j)$. If `write_globs(T_i) ∩ write_globs(T_j) ≠ ∅`, Conclave automatically inserts a topological dependency edge $(T_i \rightarrow T_j)$ so overlapping files are **never** modified concurrently.
+4. **Single Owner Per Phase for Shared Configs:** Shared files (`package.json`, `pnpm-lock.yaml`, `tsconfig.json`, database schemas) are assigned to at most **one owner task per phase** and mounted read-only in all other worker sandboxes.
+
+### 2.2 Recursive Agent Tree with Hard Limits ([ADR-0009](./adr/0009-hierarchical-budgeting.md))
+- **Hierarchy:** `Root Planner (depth 1) -> Squad Leads (depth 2) -> Workers (depth 3)`.
+- **Hard Ceilings:** Max depth `3` (configurable down only), max fan-out per node (default `4`), inherited budgets (`max_tokens`, `max_cost_usd`, `max_wall_clock_s`).
+- **Two-Phase Budget Reservation:** Every child task reserves worst-case tokens/cost from its parent's remaining pool before launch and settles actual usage on completion. Hitting any limit halts the run cleanly (`cancel()` on active workers, worktree branches preserved)—never looping.
+- **Vendor Sub-Agent Capping:** Adapters disable internal sub-agent spawning in vendor CLIs (`claude --disallowedTools "Agent,Task"`, `GROK_CONFIG maxSubagents: 0`) so 1 worker = 1 agent process.
+
+### 2.3 Verification Pipeline: Deterministic Gates $\rightarrow$ Cross-Family CEGAR Critics ([ADR-0007](./adr/0007-evidence-bound-critics.md))
+Verification executes in strict order:
+1. **Stage 1 — Deterministic Gates (Hermetic Container, Zero API Keys):**
+   - `ownership_diff_check` $\rightarrow$ `build` $\rightarrow$ `typecheck` $\rightarrow$ `lint` $\rightarrow$ `unit_tests` $\rightarrow$ `contract_tests`.
+2. **Stage 2 — Evidence-Bound Cross-Family Critic (CEGAR Loop):**
+   - Assigned to a **different `ModelFamily`** than the author (or user-selected critic models).
+   - Receives **only** `git diff + contract/ + gate_report` (never the author's reasoning transcript).
+   - Must output structured objections (`failing_test`, `repro_command`, or `counterexample`).
+   - **Mechanical Gatekeeper:** Before the author agent sees any objection, Conclave executes the critic's test/repro inside a clean sandbox against the author's worktree. If the test passes on the candidate (false alarm) or fails to compile, the objection is **discarded silently** and penalized against the critic's precision score.
+   - **Round Cap:** Maximum **2 critic rounds**, then escalate to the Squad Lead, then to the Human (via IDE or OpenClaw/Paperclip approval gate).
+
+### 2.4 Disagreement Map: Property-Guided N-Version Differential Testing ([ADR-0013](./adr/0013-disagreement-map-differential-testing.md))
+Opt-in per task for high-risk or ambiguous modules (`auth`, `billing`, `crypto`, `parsers`, `migrations`, `core_algorithms`) with comparable outputs (never UI aesthetics):
 
 ```mermaid
 flowchart LR
-  subgraph IDE["IDE (Antigravity, VS Code, Claude Code ...)"]
-    U[User] --> IA[IDE agent]
-  end
-  IA -- "MCP (stdio / Streamable HTTP)" --> MCPS[Conclave MCP server]
-  UI[Run monitor - React] -- "HTTP + SSE" --> API
+  SPEC["Frozen Contract / Behavior Spec"] --> W1["Sandbox 1: Claude"]
+  SPEC --> W2["Sandbox 2: Codex"]
+  SPEC --> W3["Sandbox 3: Grok Build"]
+  SPEC --> W4["Sandbox 4: Muse / Gemini"]
+  SPEC --> GEN["Property & Boundary Input Generator (Fixed Seed)"]
 
-  subgraph CP["Conclave control plane (local daemon)"]
-    MCPS --> API[Run API]
-    API --> ORCH[Orchestrator]
-    ORCH --> PLAN[Planner]
-    ORCH --> SCHED[DAG scheduler]
-    ORCH --> GATE[Gate runner]
-    ORCH --> CRIT[Critic loop]
-    ORCH --> INTEG[Integrator]
-    SCHED --> ROUTER[Router]
-    ROUTER --> PSTATE[(Provider state: quota, cooldown, outcomes)]
-    ORCH --> BUD[Budget ledger]
-    ORCH --> AUDIT[(Append-only event log)]
-    SCHED --> Q[(Job queue)]
-  end
-
-  subgraph WK["Workers (one per attempt)"]
-    Q --> W1[Worker: worktree + container]
-    W1 --> AD{Provider adapter}
-    AD --> CX[codex exec --json]
-    AD --> AG[agy -p --output-format stream-json]
-    AD --> OC[opencode serve HTTP API]
-    AD --> GM[Gemini API direct]
-  end
+  W1 & W2 & W3 & W4 --> HARNESS["Differential Execution Harness (TZ=UTC, Mocked RNG)"]
+  GEN --> HARNESS
+  HARNESS --> NORM["Output Canonicalizer (Sort Sets, Strip Timestamps, Float Epsilon)"]
+  NORM --> MATRIX["N x M Divergence Matrix"]
+  MATRIX -- "All Agree" --> AGREE["Accept + Label: EMPIRICAL_CONSENSUS_NOT_PROOF"]
+  MATRIX -- "Outputs Diverge on Input x_i" --> TIE["Tiebreaker Agent / Human with (x_i, y_1..y_N) Evidence"]
 ```
 
-### Main design choice
-**Conclave is an MCP server that the IDE calls into. It does not control the IDE.**
-The IDE agent uses Conclave tools such as `conclave.run_task`, `conclave.status`,
-`conclave.approve`, and `conclave.diff`. Conclave drives worker agents through their official
-headless interfaces (CLI print modes or HTTP servers), not through MCP. This is the only
-setup that works across IDEs without relying on undocumented hooks. See [ADR-0002](./adr/0002-mcp-server-plus-headless-adapters.md).
+- **Why It Works:** Cheaper models (`Grok Build`, `Meta Muse`) serve as low-cost independent voters alongside frontier models.
+- **Honest Confidence Labeling:** Because models share training corpora and exhibit correlated errors, unanimous agreement is labeled `EMPIRICAL_CONSENSUS_NOT_PROOF`.
+- **Phase 3 Kill Criterion:** Evaluated against the Phase 2 Critic Loop on the seeded-bug suite. If it multiplies cost without catching additional real bugs that the critic loop missed, it is shelved.
 
-Workers can also be given a small worker-side Conclave MCP server with tools such as
-`report_progress`, `ask_contract_question`, and `read_contract`. That lets them coordinate
-without sharing a chat context.
+### 2.5 Causal-Blame Learned Router & Zero-Transcript Failover ([ADR-0015](./adr/0015-causal-blame-learned-router-and-handoff.md))
+- **Cold-Start Priors (Overridable):** `Claude Code` = core logic, `Codex` = DB/infra, `Antigravity` = UI, `Grok Build` / `Muse` = differential voters & fast iteration.
+- **Thompson Sampling with Causal Blame Attribution:** Tracks `(pass_rate, cost_usd, latency_ms)` per `(task_type, ast_complexity, family)`. Faults caused by broken planner contracts or environment outages are **not** blamed on the worker model.
+- **Live Quota & Cooldown Awareness:** Reads rate-limit headers (`retry-after`, `x-ratelimit-remaining-*`) and `429` responses into `provider_state`.
+- **Zero-Transcript Failover:** When a provider hits quota/cooldown or fails retries, failover occurs at the task boundary by passing a `< 1,000 token` **Semantic Handoff Packet** (`intent`, `decisions[]`, `remaining_work[]`, `git_diff`, `gate_stderr`)—never raw chat transcripts.
 
----
+### 2.6 Speculative Execution
+For tasks marked `hard` or `critical_path`, the scheduler launches **2 parallel attempts** using distinct model families or prompting strategies in separate sandboxes. The first attempt to pass deterministic gates + critic verification commits its branch and immediately calls `adapter.cancel()` on the sibling attempt.
 
-## 3. Components
+### 2.7 Scoped, Self-Pruning Failure-to-Skill Compiler ([ADR-0014](./adr/0014-failure-to-skill-compiler.md))
+Every escalated failure resolved by a Squad Lead or Human is distilled into a portable `<workspace>/.agents/skills/<slug>/SKILL.md` file with mandatory YAML frontmatter (`applies_to_globs`, `model_families`, `verification_rule`).
+- Loaded natively by **OpenClaw**, **Grok Build**, **Claude Code**, and **Antigravity CLI**, and injected as scoped instructions for **Codex** and **OpenCode**.
+- Tracks empirical ROI (`post_injection_failure_rate` vs. baseline) and auto-archives skills that do not reduce failures over $K=10$ runs.
 
-| Component | Responsibility | Notes |
-|---|---|---|
-| **MCP server** | Exposes Conclave to IDE agents | Uses the official TS SDK against MCP spec `2026-07-28`. Binds to localhost and requires a per-install token for HTTP transport |
-| **Run API** | HTTP + SSE for the monitor UI and CLI | Same auth as MCP |
-| **Orchestrator** | Owns the run state machine (§4) | Single-writer per run, enforced with a DB row lock |
-| **Planner** | Writes the **contract** and the **task DAG** | Uses the strongest configured model. Its output is schema-validated |
-| **DAG scheduler** | Releases tasks whose dependencies are met; enforces fan-out and depth | Puts jobs on the queue |
-| **Router** | Picks provider and model per task | Defaults → eligibility filter → score (§6) |
-| **Worker** | Runs one attempt in one sandbox | Stateless; pulls from the queue |
-| **Provider adapter** | Normalizes one agent's interface | See [ADAPTER_INTERFACE.md](./ADAPTER_INTERFACE.md) |
-| **Gate runner** | Build, typecheck, lint, test, plus contract checks | Deterministic; runs inside the sandbox |
-| **Critic loop** | Gets evidence-bound objections and **checks them mechanically** | §5 |
-| **Integrator** | Merges attempt branches in DAG order and re-runs gates on the merged tree | Conflicts become new tasks or get escalated |
-| **Budget ledger** | Hierarchical budgets; reserves before spending, settles after | §7 |
-| **Event log** | Append-only, hash-chained, replayable | [ADR-0008](./adr/0008-event-sourced-audit-log.md) |
-| **Approvals** | Human gates for deploys, secrets, over-budget spend, and out-of-sandbox actions | Approvals come only from authenticated UI or IDE calls, never from agent text |
+### 2.8 Clean-Room Site-Study Mode with Reference-as-Oracle ([ADR-0011](./adr/0011-clean-room-site-study.md))
+- **Stage 1 (Dirty-Room Observer):** Inspects a reference site or repository, verifies its SPDX license (`MIT`/`Apache-2.0` vs. copyleft/proprietary), records attribution in `ATTRIBUTION.md`, and produces a pure `behavior.spec.md`. A taint scanner blocks any copied code, CSS, copy, or assets.
+- **Stage 2 (Clean-Room Implementer):** Implements the feature in a separate sandbox seeing **only** `behavior.spec.md`.
+- **Reference-as-Oracle ($V_0$):** Where legally allowed by the reference license, the reference implementation is mounted as **Voter $V_0$** in the Disagreement Map so the clean-room implementation is tested against the reference on shared generated inputs.
 
 ---
 
-## 4. Run lifecycle
+## 3. Pre-Run Provider Disclosure & Security Architecture
 
-```mermaid
-stateDiagram-v2
-  [*] --> Intake
-  Intake --> Contracting: task + repo + config validated
-  Contracting --> ContractReview: contract + DAG written
-  ContractReview --> Scheduling: approved (human or auto-policy)
-  ContractReview --> Contracting: changes requested
-  Scheduling --> Executing
-  Executing --> Gating: attempt produced a diff
-  Gating --> Executing: gate failed, retry within budget
-  Gating --> Critiquing: gates passed
-  Critiquing --> Executing: valid objection, round < 2
-  Critiquing --> Escalated: round cap hit or dispute
-  Critiquing --> Accepted: no valid objections
-  Escalated --> Executing: lead or human decision
-  Accepted --> Integrating: all DAG nodes accepted
-  Integrating --> Executing: merge conflict or integrated gates fail
-  Integrating --> Done: integrated gates pass
-  Executing --> Halted: any hard limit hit
-  Halted --> [*]
-  Done --> [*]
-```
-
-### 4.1 Contract-first
-Before any worker starts, the planner writes `contract/` into the run's base branch:
-- `api.openapi.yaml` (or a typed interface file for non-HTTP boundaries)
-- `schema.sql` / migration plan for the data model
-- `ownership.yaml`: which DAG node may write which paths (globs), plus a shared read-only list
-- `acceptance/`: acceptance tests that encode the user's intent, which become gates
-- `decisions.md`: assumptions the planner made, flagged for review
-
-Workers get the contract read-only. Writes outside their ownership globs fail the attempt
-(enforced by checking the diff, not by trusting the agent). See [ADR-0006](./adr/0006-contract-first-ownership.md).
-
-### 4.2 Spawning (recursive, bounded)
-- Planner → squad leads → workers. **Max depth 3**, configurable down only.
-- Each spawn reserves budget from its parent. A child can never hold more than its parent has left.
-- Fan-out cap per node (default 4) and a global concurrency cap per provider, taken from the provider's limits.
-- Sub-agents are only for **independent** work: separate modules or separate test suites.
-  The planner may not split work just to help a weaker model.
-  That case is handled by routing (§6) or stronger verification (§5).
-
-### 4.3 Handoff notes
-At every task boundary (completion, failover, escalation) the worker writes a schema-validated
-handoff note: `intent`, `decisions[]`, `remaining_work[]`, `known_issues[]`, `files_touched[]`.
-Failover passes the note and the current diff to the next provider. Raw chat transcripts are
-never passed between providers.
+Before any run begins (after contract generation), Conclave presents a **Pre-Run Provider Disclosure Manifest** in the IDE / UI / OpenClaw channel:
+1. Lists every task in the DAG, the exact file globs (`ownership.yaml`) that will be read/written, the assigned `ProviderAdapter`, its `ModelFamily`, its `DataPolicyTier` (e.g., warning if Meta Muse Contributor tier or unpaid Gemini tier is configured), and estimated cost ceiling.
+2. Allows the user to **exclude specific providers per project** (`.conclave/config.yaml -> excludedProviders: ["muse_api", ...]`). Excluded providers are physically blocked at the Router and Adapter Registry layers.
 
 ---
 
-## 5. Verification: gates, then evidence-bound critics
+## 4. Data Model (Core Tables — SQLite Local / PostgreSQL Scale)
 
-### 5.1 Deterministic gates (always first)
-Build → typecheck → lint → unit tests → contract tests (OpenAPI conformance, schema migration
-dry run) → acceptance tests. Gate commands come from repo config, not from agent output.
+Conclave links its engineering tables to Paperclip's `company_id`, `agent_id`, and `issue_id` records:
 
-### 5.2 Critic protocol
-The critic must be from a **different model family** than the author. With the providers you
-have today, that means OpenAI (Codex) ↔ Google (Antigravity / Gemini). OpenCode can run either
-family. It returns objections in a fixed schema:
-
-```json
-{
-  "objections": [{
-    "id": "obj-1",
-    "contract_clause": "api.openapi.yaml#/paths/~1orders/post/responses/409",
-    "claim": "Duplicate order id returns 500 instead of 409",
-    "evidence": {
-      "type": "failing_test | repro_command | counterexample | visual_diff | static_finding",
-      "artifact_path": "critic/obj-1.test.ts",
-      "command": "pnpm vitest run critic/obj-1.test.ts"
-    },
-    "severity": "blocker | major | minor"
-  }]
-}
-```
-
-### 5.3 Mechanical validation (the key rule)
-The orchestrator **runs** each objection's evidence against the author's candidate in a fresh sandbox:
-
-| Evidence type | Valid only if |
-|---|---|
-| `failing_test` | The test compiles, fails on the candidate, and cites a contract clause or acceptance criterion |
-| `repro_command` | The command exits non-zero or prints the claimed error, reproducibly (2 of 2 runs) |
-| `counterexample` | The input violates a typed or schema invariant in the contract when run through a generated harness |
-| `visual_diff` | A Playwright screenshot of the candidate differs from the contract mock above a threshold, or axe reports a violation of the configured level |
-| `static_finding` | A configured analyzer (Semgrep, tsc strict, eslint rule) reports it. **Critic opinion alone is never valid** |
-
-Invalid objections are discarded and counted against the critic's precision score, which
-feeds the router. The critic is told to be skeptical, but it gets no credit for volume.
-
-### 5.4 Disputes and caps
-- The author may rebut an objection only by citing a contract clause. Then the planner rules
-  on the clause, or the user does if `decisions.md` marks it ambiguous.
-- Max **2** critic rounds per task. After that: escalate to the squad lead, then to the human.
-- Critic count scales with risk. One critic by default; two (different families where
-  possible) for paths tagged `security`, `schema`, `migration`, or `auth` in `ownership.yaml`.
-- Users choose which providers may act as critics and which supply context. Every critic
-  receives the same base input: **diff + contract + gate results**. Extra context is additive
-  and recorded in the audit log.
+| Table | Primary Fields | Purpose |
+| :--- | :--- | :--- |
+| `runs` | `id`, `paperclip_issue_id`, `repo_path`, `base_sha`, `status`, `budget_root_id`, `excluded_providers[]`, `config_snapshot` | Top-level orchestration run state machine |
+| `contracts` | `id`, `run_id`, `version`, `commit_sha`, `openapi_spec`, `schema_sql`, `ownership_yaml`, `tsc_verified`, `approved_by` | Compilable contract-first artifacts |
+| `tasks` | `id`, `run_id`, `parent_task_id`, `depth`, `type`, `write_globs[]`, `resources[]`, `deps[]`, `opt_in_disagreement_map`, `status` | Conflict-serialized DAG nodes |
+| `attempts` | `id`, `task_id`, `speculative_group_id`, `adapter_key`, `model`, `worktree_branch`, `container_id`, `status`, `usage_json`, `cost_usd` | Individual sandboxed worker executions |
+| `critic_objections` | `id`, `attempt_id`, `critic_adapter`, `critic_family`, `evidence_type`, `artifact_path`, `repro_cmd`, `harness_validated`, `round` | Mechanically validated CEGAR critic findings |
+| `disagreement_maps` | `id`, `task_id`, `seed`, `voter_attempt_ids[]`, `oracle_ref`, `input_count`, `divergent_cases_json`, `confidence_label`, `resolution` | N-version differential testing results |
+| `handoff_packets` | `id`, `task_id`, `from_attempt_id`, `to_attempt_id`, `intent`, `decisions_json`, `remaining_work_json`, `diff_sha`, `gate_stderr` | `<1KB` zero-transcript failover state |
+| `compiled_skills` | `id`, `slug`, `path`, `applies_to_globs[]`, `source_run_id`, `times_injected`, `failures_prevented`, `active` | Failure-to-skill rules with ROI tracking |
+| `provider_state` | `adapter_key`, `model`, `task_type`, `alpha_pass`, `beta_fail`, `ema_cost_usd`, `ema_latency_ms`, `cooldown_until`, `limits_json` | Contextual bandit posteriors & live rate limits |
+| `budgets` | `id`, `run_id`, `parent_budget_id`, `max_tokens`, `max_cost_usd`, `max_wall_clock_s`, `reserved_usd`, `settled_usd` | Two-phase hierarchical budget ledger |
+| `audit_events` | `seq`, `run_id`, `ts`, `actor`, `event_type`, `payload_redacted_json`, `prev_hash`, `hash` | Tamper-evident SHA-256 hash-chained event log |
 
 ---
 
-## 6. Routing
+## 5. Monorepo Package Layout (`pnpm` Workspaces on Node 24 LTS)
 
-1. **Defaults** from config. For your current providers:
-   - Core logic and DB/infra → Codex (OpenAI)
-   - UI → Antigravity CLI (Gemini 4 Argon, if your plan includes it)
-   - Critic → whichever family did not author the change
-   - OpenCode → flexible harness. Used for overflow, failover, or as a second harness for a family
-2. **Eligibility filter**: configured, passes health check, not in cooldown, has budget, and
-   concurrency is below the provider's reported limit.
-3. **Score** (Phase 3): `score = pass_rate[task_type, provider] − λ_cost·cost − λ_lat·latency`,
-   using Thompson sampling over pass-rate posteriors so new providers still get tried.
-   Pass rate means "accepted without escalation", measured by Conclave and never self-reported.
-4. **Failover** only at task boundaries, with a handoff note. No mid-turn provider switching.
-5. Quotas, limits, and cooldowns come from what each adapter can observe plus user config.
-   **No hardcoded limits.** See [PROVIDERS.md](./PROVIDERS.md).
-
----
-
-## 7. Budgets and hard limits
-
-Every run has a budget tree with `tokens`, `cost_usd`, `wall_clock_s`, `attempts`,
-`critic_rounds`, `depth`, and `fanout`. Before an attempt starts, the scheduler **reserves**
-that attempt's worst-case estimate. After it finishes, it **settles** the actual usage.
-If a reservation fails, the run is halted, and the run never loops.
-
-Cost is computed from provider-reported tokens times a **user-editable price table**.
-Prices are config, not code, because they change.
-
-Hitting any limit → state `Halted`, all workers get `cancel()`, sandboxes are torn down,
-partial diffs are kept on their branches, and the user gets a report.
-
----
-
-## 8. Sandboxing
-
-Each attempt gets:
-- Its own **git worktree** on branch `conclave/<run>/<task>/<attempt>`, with
-  `core.hooksPath` set to an empty directory so repo hooks never run.
-- Its own **container** (Docker): CPU/mem/pids limits, read-only root FS, writable worktree
-  mount, `contract/` mounted read-only, **default-deny egress** with a per-provider
-  allowlist (model API host plus the configured package registry mirror).
-- Its own **port range** and an **ephemeral database** (a Postgres container or SQLite file) when the contract needs one.
-- Secrets injected as env vars **only into the adapter process for that invocation**.
-  They are never written to the worktree, never logged, and the event log redacts them by pattern and by known values.
-
-**Exception that needs your decision:** the Antigravity CLI authenticates with cached
-interactive credentials ([PROVIDERS.md](./PROVIDERS.md)). Running it in a container
-means copying those credentials into the container, which is a secret-exposure risk and
-may raise terms-of-service questions. Proposed: in local mode, `agy` runs **on the host**
-inside the attempt's worktree, using `--sandbox` plus scoped `permissions.allow` rules,
-and **never** `--dangerously-skip-permissions`. Gates and critic evidence still run in
-containers. This gives weaker isolation for that one agent. See [ADR-0005](./adr/0005-sandboxing.md).
-
----
-
-## 9. Data model (core tables)
-
-| Table | Key fields |
-|---|---|
-| `runs` | id, repo, base_sha, status, budget_root_id, config_snapshot |
-| `contracts` | run_id, version, sha, approved_by, approved_at |
-| `tasks` | id, run_id, parent_id, depth, type (`code`, `db`, `ui`, `test`, ...), ownership_globs, deps[], status |
-| `attempts` | id, task_id, provider, model, branch, sandbox_id, status, usage, cost, started/ended |
-| `objections` | id, attempt_id, critic_provider, evidence_type, artifact, validated (bool), reason |
-| `handoffs` | attempt_id, note (jsonb) |
-| `budgets` | id, parent_id, limits (jsonb), reserved, spent |
-| `provider_state` | provider, model, cooldown_until, observed_limits, health, outcome_stats |
-| `approvals` | id, run_id, kind, requested_by, decided_by, decision, at |
-| `events` | seq, run_id, ts, actor, type, payload (redacted), prev_hash, hash |
-
----
-
-## 10. Technology choices (summary; see ADRs)
-
-| Area | Choice | ADR |
-|---|---|---|
-| Language/runtime | TypeScript, Node 24 LTS, pnpm workspaces (through corepack) | [0003](./adr/0003-typescript-monorepo.md) |
-| MCP | Official `@modelcontextprotocol/sdk`, spec `2026-07-28` | [0002](./adr/0002-mcp-server-plus-headless-adapters.md) |
-| Storage | Postgres (server mode), SQLite (local mode), through one repository layer | [0004](./adr/0004-postgres-queue-sqlite-local.md) |
-| Queue | Postgres `FOR UPDATE SKIP LOCKED` (no Redis at first) | [0004](./adr/0004-postgres-queue-sqlite-local.md) |
-| Sandbox | git worktree + Docker | [0005](./adr/0005-sandboxing.md) |
-| Telemetry | OpenTelemetry traces (run → task → attempt → adapter call) | — |
-| UI | React + Vite monitor (read-mostly) | — |
-
----
-
-## 11. Package layout (planned for Phase 1)
-
-```
+```text
 conclave/
   packages/
-    core/          # domain types, state machine, budget ledger, event log
-    adapters/      # codex, agy, opencode, gemini-api (+ conformance test kit)
-    sandbox/       # worktree + docker lifecycle
-    gates/         # gate runner, evidence validators
-    mcp-server/    # IDE-facing MCP server
-    daemon/        # control plane process, queue, API
-    cli/           # `conclave` command
-    ui/            # React monitor (Phase 4+)
-  bench/           # benchmark harness + seeded-bug set
-  docs/
+    core/                   # Run state machine, DAG conflict serializer, budget ledger, hash-chained audit log
+    paperclip-bridge/       # Paperclip REST client + @paperclipai/adapter-utils ServerAdapterModule wrapper
+    adapters/               # Unified ProviderAdapter implementations + Grok Build, Meta Muse, OpenClaw, Claude, Codex, agy, OpenCode
+    sandbox/                # Git worktree manager (hooks disabled), Docker container lifecycle, port allocator, secret scrubber
+    gates/                  # Deterministic gate runner, CEGAR critic harness validator, Disagreement Map differential runner
+    router/                 # Causal-blame Thompson sampling router, quota/cooldown tracker, zero-transcript handoff builder
+    skills-compiler/        # Failure-to-Skill compiler, glob matcher, ROI pruner, OpenClaw/Grok/Claude skill sync
+    site-study/             # Clean-room behavioral spec extractor, SPDX license checker, taint scanner, V0 oracle wrapper
+    mcp-server/             # Official @modelcontextprotocol/sdk server (stdio + Streamable HTTP)
+    daemon/                 # Local control plane daemon, SQLite/Postgres queue, OpenTelemetry exporter
+    cli/                    # `conclave` CLI (one-command local install, doctor, run, replay, benchmark)
+    ui/                     # React + Vite monitoring dashboard & Pre-Run Provider Disclosure UI
+  bench/                    # Phase 1 (10 real tasks), Phase 2/3 (seeded-bug suite), Phase 6 (50-run load & chaos harness)
+  docs/                     # Architecture, Provider Terms Matrix, Adapter Interface, Threat Model, Risks, ADRs
 ```
 
 ---
 
-## 12. Phase plan (from the build prompt, with gates)
+## 6. Phased Delivery Roadmap & Strict Gate / Kill Criteria
 
-| Phase | Deliverable | Gate |
-|---|---|---|
-| 0 | These docs | You approve |
-| 1 | Walking skeleton: planner + 2 workers, contract-first, worktrees, gates, diff report | 5 real benchmark tasks: parallel vs. single agent, reported honestly |
-| 2 | Evidence-bound critics, 2-round cap, escalation | Precision/recall on the seeded-bug set |
-| 3 | Router, quota/cooldown, task-boundary failover | Simulated rate limits recover without lost work |
-| 4 | Recursive spawning, speculative attempts, scale, security suite | 50 concurrent runs; caps enforced; 0 escapes |
-| 5 | Paperclip/OpenClaw adapters, more providers, clean-room site study | Per-feature acceptance tests |
-| 6 | Release: docs, install, CI, benchmark harness, license | Public release checklist |
-
----
-
-## 13. Decisions I need from you at this gate
-
-1. **Targets** in §1: accept, or change the numbers.
-2. **Antigravity host-run exception** (§8 / ADR-0005): accept weaker isolation for `agy`, or use the Gemini API (API key, containerized) instead of `agy` for workers.
-3. **Benchmark repo** for Phase 1: point me at a real repo of yours, or I'll propose an open-source one.
-4. **Install missing CLIs**: `codex` and `opencode` are not on PATH on this machine (see [STATUS.md](../STATUS.md)).
-5. **License** for Conclave itself (proposed: Apache-2.0). This can wait until Phase 6.
+| Phase | Scope | Acceptance Gate & Kill Criterion |
+| :--- | :--- | :--- |
+| **Phase 0** | **Discovery & Architecture (No Feature Code):** Audit Paperclip extension points & provider docs; `ARCHITECTURE.md`, ADRs `0001`–`0015`, `THREAT_MODEL.md`, Provider Terms Matrix (`PROVIDERS.md`), Risk Register (`RISKS.md`). | **Gate 0 (Current):** User approves Phase 0 docs and confirms open decisions. |
+| **Phase 1** | **Walking Skeleton:** Paperclip layer + Contract-First Planner + 2 Workers + sandboxed worktrees + deterministic gates + unified diff report. | **Gate 1:** Benchmark on **10 real tasks** against a single agent (time, cost, success rate). **KILL CRITERION:** If parallel does not beat single-agent on time or success without $> 1.5\times$ cost, stop and propose changes. |
+| **Phase 2** | **Verification:** Evidence-bound CEGAR critics, cross-family review, 2-round cap, escalation. | **Gate 2:** On a seeded-bug set, report bugs caught vs. false alarms vs. deterministic-gates-only baseline. |
+| **Phase 3** | **Disagreement Map:** N-version differential testing (3–4 families, shared generated inputs, fixed seeds, normalized outputs, tiebreaker). | **Gate 3:** Measure bugs caught that Phase 2 Critic Loop missed vs. cost multiple. **KILL CRITERION:** If it adds cost without catching additional real bugs, shelve it. |
+| **Phase 4** | **Router & Failover:** Live quota/cooldown state, causal-blame outcome-learning router, simulated rate-limit failover with handoff packets. | **Gate 4:** Zero lost work in mid-run rate-limit failover tests. |
+| **Phase 5** | **Adapters:** Grok Build (`grok -p` / ACP), Meta Muse (`api.meta.ai/v1` / Muse Code), OpenClaw channel flow, plus existing Paperclip adapters behind `ProviderAdapter`. | **Gate 5:** Every adapter passes the shared conformance suite (`cancel`, `timeout`, bad-output, sub-agent fan-out block, secret scrubbing). |
+| **Phase 6** | **Scale & Hardening:** Recursive spawning with budgets, speculative execution, failure-to-skill compiler, site-study mode with SPDX license checks, load tests (50 concurrent runs), chaos tests, prompt-injection & secret-leak suites, sandbox escape tests. | **Gate 6:** 0 critical security findings; 0 sandbox escapes; cost caps hold under 50-run load and chaos faults. |
+| **Phase 7** | **Production Readiness:** Quickstart & per-provider docs, privacy policy, SLOs, backup/restore, migrations, structured logs/dashboards/runbooks, signed CI/CD releases, SBOM, rollback plan, license & `SECURITY.md`, and **HUMAN-ONLY Pre-Release Checklist**. | **Gate 7:** User approves; HUMAN-ONLY items remain unchecked for human completion; staged rollout (closed beta $\rightarrow$ public beta). |
