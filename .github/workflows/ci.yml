@@ -1,0 +1,36 @@
+name: Conclave CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Enable Corepack & Install Dependencies
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Lint & Security Invariant Check
+        run: pnpm run lint
+
+      - name: Run Unit & Integration Tests
+        run: pnpm test
+
+      - name: Run Phase 1 Benchmark Suite (10 Real Tasks)
+        run: pnpm run bench:phase1

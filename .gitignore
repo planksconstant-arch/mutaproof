@@ -6,6 +6,7 @@ node_modules/
 dist/
 build/
 coverage/
+*.tsbuildinfo
 
 # Environment and secrets
 .env
@@ -16,6 +17,7 @@ coverage/
 
 # Sandboxes & Worktrees
 .worktrees/
+.conclave-worktrees-*/
 sandboxes/
 ephemeral/
 

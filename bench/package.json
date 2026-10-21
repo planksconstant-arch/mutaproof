@@ -1,0 +1,13 @@
+{
+  "name": "@conclave/bench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@conclave/core": "workspace:*",
+    "@conclave/adapters": "workspace:*",
+    "@conclave/paperclip-bridge": "workspace:*",
+    "@conclave/sandbox": "workspace:*",
+    "@conclave/gates": "workspace:*"
+  }
+}
