@@ -25,6 +25,7 @@
 ## Phase 0 Documentation Index
 
 - **[Master Build Prompt & Positioning Notes](./PROMPT.md)**
+- **[Deep Research: What No One Is Doing & How We Beat Paperclip](./docs/COMPETITIVE_RESEARCH_AND_MOAT.md)**
 - **[System Architecture Specification](./docs/ARCHITECTURE.md)**
 - **[Provider Interfaces, Paperclip Audit & Terms Matrix](./docs/PROVIDERS.md)**
 - **[Provider Adapter Contract (`run_task`, `report_usage`, `report_limits`, `cancel`, `health`)](./docs/ADAPTER_INTERFACE.md)**
