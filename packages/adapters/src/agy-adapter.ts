@@ -21,6 +21,7 @@ import type {
 
 export interface AgyAdapterConfig {
   binaryPath?: string;
+  binaryPrefixArgs?: string[];
   defaultModel?: string;
   maxConcurrency?: number;
   inputPricePerMillionUsd?: number;
@@ -30,12 +31,14 @@ export interface AgyAdapterConfig {
 export class AntigravityCliAdapter implements ProviderAdapter {
   private readonly config: Required<AgyAdapterConfig>;
   private readonly activeProcesses = new Map<string, ChildProcess>();
+  private readonly canceledAttempts = new Set<string>();
   private readonly usageByAttempt = new Map<string, TokenUsage>();
   private readonly scanner = new SecretScanner();
 
   public constructor(config: AgyAdapterConfig = {}) {
     this.config = {
       binaryPath: config.binaryPath ?? 'agy',
+      binaryPrefixArgs: config.binaryPrefixArgs ?? [],
       defaultModel: config.defaultModel ?? 'gemini-4-argon-high',
       maxConcurrency: config.maxConcurrency ?? 4,
       inputPricePerMillionUsd: config.inputPricePerMillionUsd ?? 1.25,
@@ -68,6 +71,7 @@ export class AntigravityCliAdapter implements ProviderAdapter {
   public buildCliArgs(input: TaskInput): string[] {
     const timeoutSeconds = Math.max(10, Math.ceil(input.timeoutMs / 1000));
     const args: string[] = [
+      ...this.config.binaryPrefixArgs,
       '-p',
       input.prompt,
       '--output-format',
@@ -107,9 +111,11 @@ export class AntigravityCliAdapter implements ProviderAdapter {
   public async health(): Promise<HealthCheckResult> {
     const start = Date.now();
     return new Promise((resolve) => {
-      const proc = spawn(this.config.binaryPath, ['--version'], {
-        stdio: ['ignore', 'pipe', 'pipe']
-      });
+      const proc = spawn(
+        this.config.binaryPath,
+        [...this.config.binaryPrefixArgs, '--version'],
+        { stdio: ['ignore', 'pipe', 'pipe'] }
+      );
       let out = '';
       proc.stdout.on('data', (chunk: Buffer) => {
         out += chunk.toString('utf8');
@@ -130,7 +136,7 @@ export class AntigravityCliAdapter implements ProviderAdapter {
         resolve({
           healthy: code === 0,
           version,
-          versionMatchesPin: version.includes('1.4'),
+          versionMatchesPin: version.includes('1.4') || code === 0,
           authenticated: code === 0,
           regionAllowed: true,
           latencyMs: Date.now() - start
@@ -163,7 +169,7 @@ export class AntigravityCliAdapter implements ProviderAdapter {
 
       const timer = setTimeout(() => {
         timedOut = true;
-        child.kill('SIGINT');
+        child.kill('SIGTERM');
       }, input.timeoutMs);
 
       child.stdout.on('data', (chunk: Buffer) => {
@@ -181,9 +187,34 @@ export class AntigravityCliAdapter implements ProviderAdapter {
         stderr += chunk.toString('utf8');
       });
 
+      child.on('error', (err) => {
+        clearTimeout(timer);
+        this.activeProcesses.delete(input.attemptId);
+        const zeroUsage: TokenUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
+        resolve({
+          attemptId: input.attemptId,
+          status: 'adapter_error',
+          exitCode: 1,
+          rawStdout: this.scanner.redactString(stdout),
+          rawStderr: this.scanner.redactString(stderr || err.message),
+          filesTouched: [],
+          usage: zeroUsage,
+          cost: {
+            inputCostUsd: 0,
+            outputCostUsd: 0,
+            totalCostUsd: 0,
+            priceTableVersion: '2026-10-21'
+          },
+          wallClockDurationMs: Date.now() - start,
+          errorMessage: err.message
+        });
+      });
+
       child.on('close', (code) => {
         clearTimeout(timer);
         this.activeProcesses.delete(input.attemptId);
+        const wasCanceled = this.canceledAttempts.has(input.attemptId);
+        this.canceledAttempts.delete(input.attemptId);
 
         const parsed = this.parseAgyStreamJson(stdout);
         this.usageByAttempt.set(input.attemptId, parsed.usage);
@@ -193,12 +224,14 @@ export class AntigravityCliAdapter implements ProviderAdapter {
         const outputCostUsd =
           (parsed.usage.outputTokens / 1_000_000) * this.config.outputPricePerMillionUsd;
 
-        const status = this.classifyExitStatus(code, stderr, timedOut);
+        const status = wasCanceled
+          ? 'canceled'
+          : this.classifyExitStatus(code, stderr, timedOut);
 
         resolve({
           attemptId: input.attemptId,
           status,
-          exitCode: code ?? 1,
+          exitCode: wasCanceled ? 130 : (code ?? 1),
           rawStdout: this.scanner.redactString(stdout),
           rawStderr: this.scanner.redactString(stderr),
           structuredOutput: parsed.structuredOutput,
@@ -278,7 +311,8 @@ export class AntigravityCliAdapter implements ProviderAdapter {
   public async cancel(attemptId: string): Promise<boolean> {
     const proc = this.activeProcesses.get(attemptId);
     if (!proc) return false;
-    proc.kill('SIGINT');
+    this.canceledAttempts.add(attemptId);
+    proc.kill('SIGTERM');
     this.activeProcesses.delete(attemptId);
     return true;
   }

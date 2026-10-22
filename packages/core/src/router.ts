@@ -3,15 +3,20 @@
  *
  * Implements:
  * 1. Contextual Thompson Sampling & Posterior Mean Beta-Bernoulli Bandit per (adapterKey, TaskType)
- * 2. Cold-start Role Priors (Claude=core_logic, Codex=database/infra, Antigravity=ui, Grok/Muse=test_or_docs)
- *    that empirical evidence automatically overrides (`overrodeDefaultRolePrior`)
- * 3. Non-stationary Exponential Decay (gamma = 0.98) so model regressions/improvements adapt rapidly
- * 4. Causal-Blame Attribution: Worker posteriors are NEVER penalized for Planner contract flaws,
- *    Critic false alarms, or Provider 429 rate limits
- * 5. Direct Phase 3 Disagreement Map feedback loop (`ingestDisagreementMapReport`)
- * 6. Live Quota, Cooldown (Retry-After + exponential backoff), Concurrency Cap, and User Exclusion filtering
+ * 2. Hierarchical Empirical-Bayes Complexity-Stratified Routing (`inferTaskComplexityTier`: 'low' | 'medium' | 'high')
+ *    shrinking fine-grained tier posteriors toward parent taskType posteriors when sample count is small.
+ * 3. Dynamic Budget-Pressure & Deadline-Aware Pareto Scaling: scales lambdaCost and lambdaLatency
+ *    inversely with remaining budget/time slack so tight budgets automatically shift to cost-efficient models.
+ * 4. Cold-start Role Priors (Claude=core_logic, Codex=database/infra, Antigravity=ui, Grok/Muse=test)
+ *    that empirical evidence automatically overrides (`overrodeDefaultRolePrior`).
+ * 5. Non-stationary Exponential Decay (gamma = 0.98) so model regressions/improvements adapt rapidly.
+ * 6. Causal-Blame Attribution: Worker posteriors are NEVER penalized for Planner contract flaws,
+ *    Critic false alarms, or Provider 429 rate limits.
+ * 7. Direct Phase 3 Disagreement Map feedback loop (`ingestDisagreementMapReport`).
+ * 8. Tamper-Evident Cross-Run State Persistence (`exportState` / `importState` with SHA-256 verification).
  */
 
+import crypto from 'node:crypto';
 import type {
   BlameCategory,
   DisagreementMapReport,
@@ -20,6 +25,8 @@ import type {
   RouterCandidateDecision,
   RouterPosteriorBucket,
   RouterSelectionResult,
+  TaskComplexityTier,
+  TaskNode,
   TaskType
 } from './types.js';
 
@@ -38,6 +45,8 @@ export interface RouterConfig {
   baseCooldownMs?: number;
   /** Maximum cooldown cap (default: 300_000ms) */
   maxCooldownMs?: number;
+  /** Hierarchical Empirical-Bayes shrinkage pseudocount kappa (default: 3.0) */
+  hierarchicalShrinkageKappa?: number;
 }
 
 export interface AdapterRegistrationInfo {
@@ -52,6 +61,7 @@ export interface CausalOutcomeInput {
   adapterKey: string;
   family: ModelFamily;
   taskType: TaskType;
+  complexityTier?: TaskComplexityTier;
   passed: boolean;
   blameCategory?: BlameCategory;
   costUsd: number;
@@ -63,12 +73,62 @@ export interface CausalOutcomeInput {
 
 export interface SelectProviderRequest {
   taskType: TaskType;
+  complexityTier?: TaskComplexityTier;
   candidateAdapterKeys: string[];
   excludedProviders?: string[];
+  /** Remaining fraction of run budget in (0, 1]; tight budgets (< 0.5) automatically boost cost sensitivity */
+  remainingBudgetRatio?: number;
+  /** Remaining fraction of wall-clock deadline in (0, 1]; tight deadlines (< 0.5) automatically boost latency sensitivity */
+  remainingTimeRatio?: number;
   /** If true, uses seeded Thompson Sampling from Beta(alpha, beta); otherwise uses posterior mean */
   useThompsonSampling?: boolean;
   seed?: number;
   nowEpochMs?: number;
+}
+
+export interface PersistedRouterSnapshot {
+  schemaVersion: '1.0';
+  plannerFaultCount: number;
+  criticFalseAlarmCount: number;
+  adapters: AdapterRegistrationInfo[];
+  buckets: RouterPosteriorBucket[];
+  tierBuckets: RouterPosteriorBucket[];
+  integritySha256: string;
+}
+
+/**
+ * Infers a task's structural complexity tier ('low' | 'medium' | 'high') from its token estimate,
+ * file-ownership breadth, cross-module symbol coupling, and domain risk keywords.
+ */
+export function inferTaskComplexityTier(
+  task: Pick<
+    TaskNode,
+    'estimatedTokens' | 'writeGlobs' | 'importsSymbols' | 'exportsSymbols' | 'prompt'
+  >
+): TaskComplexityTier {
+  let score = 0;
+  const tokens = task.estimatedTokens ?? 3000;
+  if (tokens >= 8000) score += 2;
+  else if (tokens >= 4000) score += 1;
+
+  if (task.writeGlobs.length >= 4) score += 2;
+  else if (task.writeGlobs.length >= 2) score += 1;
+
+  const symbolCount = (task.importsSymbols?.length ?? 0) + (task.exportsSymbols?.length ?? 0);
+  if (symbolCount >= 5) score += 2;
+  else if (symbolCount >= 2) score += 1;
+
+  if (
+    /\b(crypto|hmac|jwt|oauth|concurrent|mutex|deadlock|migration|transaction|distributed|parser|compiler)\b/i.test(
+      task.prompt
+    )
+  ) {
+    score += 2;
+  }
+
+  if (score >= 4) return 'high';
+  if (score >= 2) return 'medium';
+  return 'low';
 }
 
 /**
@@ -132,7 +192,11 @@ class DeterministicPrng {
  * Cold-start role priors (PROMPT.md §CORE FEATURES #5:
  * "roles (Claude=core logic, GPT=DB/infra, Antigravity=UI) are defaults the router may override")
  */
-export function isDefaultRolePriorMatch(adapterKey: string, family: ModelFamily, taskType: TaskType): boolean {
+export function isDefaultRolePriorMatch(
+  adapterKey: string,
+  family: ModelFamily,
+  taskType: TaskType
+): boolean {
   const keyLower = adapterKey.toLowerCase();
   switch (taskType) {
     case 'plan':
@@ -144,7 +208,12 @@ export function isDefaultRolePriorMatch(adapterKey: string, family: ModelFamily,
     case 'ui':
       return family === 'google' || keyLower.includes('agy') || keyLower.includes('gemini');
     case 'test':
-      return family === 'xai' || family === 'meta' || keyLower.includes('grok') || keyLower.includes('muse');
+      return (
+        family === 'xai' ||
+        family === 'meta' ||
+        keyLower.includes('grok') ||
+        keyLower.includes('muse')
+      );
     case 'critic':
       return family === 'google' || family === 'openai';
     case 'tiebreaker':
@@ -156,6 +225,7 @@ export class LearnedRouter {
   private readonly config: Required<RouterConfig>;
   private readonly adapters = new Map<string, AdapterRegistrationInfo>();
   private readonly buckets = new Map<string, RouterPosteriorBucket>();
+  private readonly tierBuckets = new Map<string, RouterPosteriorBucket>();
   private readonly quotaStates = new Map<string, ProviderQuotaState>();
   private plannerFaultCount = 0;
   private criticFalseAlarmCount = 0;
@@ -168,7 +238,8 @@ export class LearnedRouter {
       maxReferenceLatencyMs: config.maxReferenceLatencyMs ?? 60_000,
       decayGamma: config.decayGamma ?? 0.98,
       baseCooldownMs: config.baseCooldownMs ?? 15_000,
-      maxCooldownMs: config.maxCooldownMs ?? 300_000
+      maxCooldownMs: config.maxCooldownMs ?? 300_000,
+      hierarchicalShrinkageKappa: config.hierarchicalShrinkageKappa ?? 3.0
     };
   }
 
@@ -189,6 +260,14 @@ export class LearnedRouter {
 
   private bucketKey(adapterKey: string, taskType: TaskType): string {
     return `${adapterKey}::${taskType}`;
+  }
+
+  private tierBucketKey(
+    adapterKey: string,
+    taskType: TaskType,
+    complexityTier: TaskComplexityTier
+  ): string {
+    return `${adapterKey}::${taskType}::${complexityTier}`;
   }
 
   public getOrCreateBucket(adapterKey: string, taskType: TaskType): RouterPosteriorBucket {
@@ -224,6 +303,34 @@ export class LearnedRouter {
       ignoredNonWorkerFaultCount: 0
     };
     this.buckets.set(key, created);
+    return created;
+  }
+
+  public getOrCreateTierBucket(
+    adapterKey: string,
+    taskType: TaskType,
+    complexityTier: TaskComplexityTier
+  ): RouterPosteriorBucket {
+    const key = this.tierBucketKey(adapterKey, taskType, complexityTier);
+    const existing = this.tierBuckets.get(key);
+    if (existing) {
+      return existing;
+    }
+    const parent = this.getOrCreateBucket(adapterKey, taskType);
+    const created: RouterPosteriorBucket = {
+      adapterKey,
+      family: parent.family,
+      taskType,
+      complexityTier,
+      alpha: parent.alpha,
+      beta: parent.beta,
+      emaCostUsd: parent.emaCostUsd,
+      emaLatencyMs: parent.emaLatencyMs,
+      totalAttempts: 0,
+      causalWorkerFaultCount: 0,
+      ignoredNonWorkerFaultCount: 0
+    };
+    this.tierBuckets.set(key, created);
     return created;
   }
 
@@ -284,7 +391,7 @@ export class LearnedRouter {
   /**
    * Records a task outcome with Causal-Blame Attribution (ADR-0015 §2).
    * - If passed === true: decays prior and increments Worker alpha (+1.0), resets consecutiveRateLimits,
-   *   and updates EMA cost & latency.
+   *   and updates EMA cost & latency (plus optional complexityTier sub-bucket).
    * - If passed === false:
    *   - 'worker_logic_fault' (default): decays prior and increments Worker beta (+1.0).
    *   - 'planner_contract_fault': increments plannerFaultCount & bucket.ignoredNonWorkerFaultCount;
@@ -305,16 +412,25 @@ export class LearnedRouter {
     }
 
     const bucket = this.getOrCreateBucket(input.adapterKey, input.taskType);
+    const tierBucket = input.complexityTier
+      ? this.getOrCreateTierBucket(input.adapterKey, input.taskType, input.complexityTier)
+      : undefined;
     const quota = this.getQuotaState(input.adapterKey);
     const gamma = this.config.decayGamma;
 
     if (input.passed) {
-      // Apply non-stationary decay toward base (1, 1) before adding new success
       bucket.alpha = 1.0 + (bucket.alpha - 1.0) * gamma + 1.0;
       bucket.beta = 1.0 + (bucket.beta - 1.0) * gamma;
       bucket.totalAttempts += 1;
       quota.consecutiveRateLimits = 0;
       this.updateEmaCostAndLatency(bucket, input.costUsd, input.latencyMs);
+
+      if (tierBucket) {
+        tierBucket.alpha = 1.0 + (tierBucket.alpha - 1.0) * gamma + 1.0;
+        tierBucket.beta = 1.0 + (tierBucket.beta - 1.0) * gamma;
+        tierBucket.totalAttempts += 1;
+        this.updateEmaCostAndLatency(tierBucket, input.costUsd, input.latencyMs);
+      }
       return { ...bucket };
     }
 
@@ -325,14 +441,25 @@ export class LearnedRouter {
       bucket.totalAttempts += 1;
       bucket.causalWorkerFaultCount += 1;
       this.updateEmaCostAndLatency(bucket, input.costUsd, input.latencyMs);
+
+      if (tierBucket) {
+        tierBucket.alpha = 1.0 + (tierBucket.alpha - 1.0) * gamma;
+        tierBucket.beta = 1.0 + (tierBucket.beta - 1.0) * gamma + 1.0;
+        tierBucket.totalAttempts += 1;
+        tierBucket.causalWorkerFaultCount += 1;
+        this.updateEmaCostAndLatency(tierBucket, input.costUsd, input.latencyMs);
+      }
     } else if (blame === 'planner_contract_fault') {
       this.plannerFaultCount += 1;
       bucket.ignoredNonWorkerFaultCount += 1;
+      if (tierBucket) tierBucket.ignoredNonWorkerFaultCount += 1;
     } else if (blame === 'critic_false_alarm') {
       this.criticFalseAlarmCount += 1;
       bucket.ignoredNonWorkerFaultCount += 1;
+      if (tierBucket) tierBucket.ignoredNonWorkerFaultCount += 1;
     } else if (blame === 'environment_or_rate_limit_fault') {
       bucket.ignoredNonWorkerFaultCount += 1;
+      if (tierBucket) tierBucket.ignoredNonWorkerFaultCount += 1;
       this.recordRateLimitOrOutage(
         input.adapterKey,
         input.retryAfterMs,
@@ -365,7 +492,8 @@ export class LearnedRouter {
    */
   public ingestDisagreementMapReport(
     report: DisagreementMapReport,
-    taskType: TaskType
+    taskType: TaskType,
+    complexityTier?: TaskComplexityTier
   ): void {
     for (const voter of report.voterReliability) {
       const agreedWithWinner =
@@ -375,6 +503,7 @@ export class LearnedRouter {
         adapterKey: voter.adapterKey,
         family: voter.modelFamily,
         taskType,
+        complexityTier,
         passed: agreedWithWinner,
         blameCategory: 'worker_logic_fault',
         costUsd: voter.costUsd,
@@ -384,24 +513,35 @@ export class LearnedRouter {
   }
 
   /**
-   * Selects the highest-utility eligible provider for a task type using empirical posteriors,
-   * cost/latency trade-offs, and live quota/cooldown state.
+   * Selects the highest-utility eligible provider for a task type using hierarchical empirical-Bayes
+   * posteriors, dynamic budget-pressure cost/latency trade-offs, and live quota/cooldown state.
    */
   public selectProvider(req: SelectProviderRequest): RouterSelectionResult {
     const now = req.nowEpochMs ?? Date.now();
     const excludedSet = new Set((req.excludedProviders ?? []).map((x) => x.toLowerCase()));
     const prng = new DeterministicPrng(req.seed ?? 42);
 
+    // Dynamic Budget-Pressure & Deadline-Aware Pareto Scaling:
+    // As remainingBudgetRatio or remainingTimeRatio drops toward 0, cost/latency penalties scale up smoothly (up to 3x).
+    const budgetSlack = Math.max(0.15, Math.min(1.0, req.remainingBudgetRatio ?? 1.0));
+    const timeSlack = Math.max(0.15, Math.min(1.0, req.remainingTimeRatio ?? 1.0));
+    const effectiveLambdaCost = Number(
+      (this.config.lambdaCost * Math.min(3.0, 1.0 / budgetSlack)).toFixed(4)
+    );
+    const effectiveLambdaLatency = Number(
+      (this.config.lambdaLatency * Math.min(3.0, 1.0 / timeSlack)).toFixed(4)
+    );
+
     const decisions: RouterCandidateDecision[] = [];
     let defaultRolePriorAdapterKey: string | undefined;
 
     for (const adapterKey of req.candidateAdapterKeys) {
-      const bucket = this.getOrCreateBucket(adapterKey, req.taskType);
+      const parentBucket = this.getOrCreateBucket(adapterKey, req.taskType);
       const quota = this.getQuotaState(adapterKey);
 
       if (
         defaultRolePriorAdapterKey === undefined &&
-        isDefaultRolePriorMatch(adapterKey, bucket.family, req.taskType)
+        isDefaultRolePriorMatch(adapterKey, parentBucket.family, req.taskType)
       ) {
         defaultRolePriorAdapterKey = adapterKey;
       }
@@ -411,7 +551,7 @@ export class LearnedRouter {
 
       if (
         excludedSet.has(adapterKey.toLowerCase()) ||
-        excludedSet.has(bucket.family.toLowerCase())
+        excludedSet.has(parentBucket.family.toLowerCase())
       ) {
         eligible = false;
         exclusionReason = 'user_excluded';
@@ -432,30 +572,51 @@ export class LearnedRouter {
         exclusionReason = 'concurrency_capped';
       }
 
-      const posteriorMeanPassProb = bucket.alpha / (bucket.alpha + bucket.beta);
+      // Compute Hierarchical Empirical-Bayes Posterior if complexityTier is requested
+      const parentMean = parentBucket.alpha / (parentBucket.alpha + parentBucket.beta);
+      let posteriorMeanPassProb = parentMean;
+      let effectiveAlpha = parentBucket.alpha;
+      let effectiveBeta = parentBucket.beta;
+      let effectiveCostUsd = parentBucket.emaCostUsd;
+      let effectiveLatencyMs = parentBucket.emaLatencyMs;
+
+      if (req.complexityTier) {
+        const tierBucket = this.getOrCreateTierBucket(adapterKey, req.taskType, req.complexityTier);
+        if (tierBucket.totalAttempts > 0) {
+          const w =
+            tierBucket.totalAttempts /
+            (tierBucket.totalAttempts + this.config.hierarchicalShrinkageKappa);
+          const tierMean = tierBucket.alpha / (tierBucket.alpha + tierBucket.beta);
+          posteriorMeanPassProb = w * tierMean + (1 - w) * parentMean;
+          effectiveAlpha = w * tierBucket.alpha + (1 - w) * parentBucket.alpha;
+          effectiveBeta = w * tierBucket.beta + (1 - w) * parentBucket.beta;
+          effectiveCostUsd = w * tierBucket.emaCostUsd + (1 - w) * parentBucket.emaCostUsd;
+          effectiveLatencyMs = w * tierBucket.emaLatencyMs + (1 - w) * parentBucket.emaLatencyMs;
+        }
+      }
+
       const sampledPassProb = req.useThompsonSampling
-        ? prng.sampleBeta(bucket.alpha, bucket.beta)
+        ? prng.sampleBeta(effectiveAlpha, effectiveBeta)
         : posteriorMeanPassProb;
 
       const normalizedCostPenalty =
-        this.config.lambdaCost *
-        Math.min(1.5, bucket.emaCostUsd / this.config.maxReferenceCostUsd);
+        effectiveLambdaCost * Math.min(1.5, effectiveCostUsd / this.config.maxReferenceCostUsd);
       const normalizedLatencyPenalty =
-        this.config.lambdaLatency *
-        Math.min(1.5, bucket.emaLatencyMs / this.config.maxReferenceLatencyMs);
+        effectiveLambdaLatency *
+        Math.min(1.5, effectiveLatencyMs / this.config.maxReferenceLatencyMs);
 
       const finalUtilityScore =
         sampledPassProb - normalizedCostPenalty - normalizedLatencyPenalty;
 
       decisions.push({
         adapterKey,
-        family: bucket.family,
+        family: parentBucket.family,
         eligible,
         exclusionReason,
         posteriorMeanPassProb: Number(posteriorMeanPassProb.toFixed(4)),
         sampledPassProb: Number(sampledPassProb.toFixed(4)),
-        emaCostUsd: Number(bucket.emaCostUsd.toFixed(4)),
-        emaLatencyMs: Math.round(bucket.emaLatencyMs),
+        emaCostUsd: Number(effectiveCostUsd.toFixed(4)),
+        emaLatencyMs: Math.round(effectiveLatencyMs),
         normalizedCostPenalty: Number(normalizedCostPenalty.toFixed(4)),
         normalizedLatencyPenalty: Number(normalizedLatencyPenalty.toFixed(4)),
         finalUtilityScore: Number(finalUtilityScore.toFixed(4))
@@ -482,6 +643,9 @@ export class LearnedRouter {
 
     return {
       taskType: req.taskType,
+      complexityTier: req.complexityTier,
+      effectiveLambdaCost,
+      effectiveLambdaLatency,
       selectedAdapterKey: winner.adapterKey,
       selectedFamily: winner.family,
       defaultRolePriorAdapterKey,
@@ -490,16 +654,86 @@ export class LearnedRouter {
     };
   }
 
+  /**
+   * Exports a tamper-evident SHA-256 signed snapshot of all learned posteriors for cross-run persistence.
+   */
+  public exportState(): PersistedRouterSnapshot {
+    const payload = {
+      schemaVersion: '1.0' as const,
+      plannerFaultCount: this.plannerFaultCount,
+      criticFalseAlarmCount: this.criticFalseAlarmCount,
+      adapters: Array.from(this.adapters.values()).map((a) => ({ ...a })),
+      buckets: Array.from(this.buckets.values()).map((b) => ({ ...b })),
+      tierBuckets: Array.from(this.tierBuckets.values()).map((tb) => ({ ...tb }))
+    };
+    const integritySha256 = crypto
+      .createHash('sha256')
+      .update(JSON.stringify(payload), 'utf8')
+      .digest('hex');
+
+    return {
+      ...payload,
+      integritySha256
+    };
+  }
+
+  /**
+   * Restores learned router posteriors from a persisted snapshot after verifying its SHA-256 integrity hash.
+   */
+  public importState(snapshot: PersistedRouterSnapshot): void {
+    const payload = {
+      schemaVersion: snapshot.schemaVersion,
+      plannerFaultCount: snapshot.plannerFaultCount,
+      criticFalseAlarmCount: snapshot.criticFalseAlarmCount,
+      adapters: snapshot.adapters,
+      buckets: snapshot.buckets,
+      tierBuckets: snapshot.tierBuckets
+    };
+    const expectedHash = crypto
+      .createHash('sha256')
+      .update(JSON.stringify(payload), 'utf8')
+      .digest('hex');
+
+    if (expectedHash !== snapshot.integritySha256) {
+      throw new Error(
+        `PersistedRouterSnapshot integrity verification failed: expected ${expectedHash}, got ${snapshot.integritySha256}`
+      );
+    }
+
+    this.plannerFaultCount = snapshot.plannerFaultCount;
+    this.criticFalseAlarmCount = snapshot.criticFalseAlarmCount;
+    this.adapters.clear();
+    this.buckets.clear();
+    this.tierBuckets.clear();
+
+    for (const adapter of snapshot.adapters) {
+      this.registerAdapter({ ...adapter });
+    }
+    for (const b of snapshot.buckets) {
+      this.buckets.set(this.bucketKey(b.adapterKey, b.taskType), { ...b });
+    }
+    for (const tb of snapshot.tierBuckets) {
+      if (tb.complexityTier) {
+        this.tierBuckets.set(
+          this.tierBucketKey(tb.adapterKey, tb.taskType, tb.complexityTier),
+          { ...tb }
+        );
+      }
+    }
+  }
+
   public getDiagnostics(): {
     plannerFaultCount: number;
     criticFalseAlarmCount: number;
     buckets: RouterPosteriorBucket[];
+    tierBuckets: RouterPosteriorBucket[];
     quotaStates: ProviderQuotaState[];
   } {
     return {
       plannerFaultCount: this.plannerFaultCount,
       criticFalseAlarmCount: this.criticFalseAlarmCount,
       buckets: Array.from(this.buckets.values()).map((b) => ({ ...b })),
+      tierBuckets: Array.from(this.tierBuckets.values()).map((tb) => ({ ...tb })),
       quotaStates: Array.from(this.quotaStates.values()).map((q) => ({ ...q }))
     };
   }

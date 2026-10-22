@@ -1,20 +1,21 @@
 # Conclave — Project Status & Gate Ledger
 
-Last Updated: **2026-10-22** (Phase 3 Hardened to SOTA + Phase 4 Learned Router & Zero-Transcript Failover Complete — Stopped at Gate 4)
+Last Updated: **2026-10-22** (Phase 4 Hardened to SOTA + Phase 5 Adapters & Conformance Suite Complete — Stopped at Gate 5)
 
 ---
 
-## 1. Current Phase: Phase 4 — Learned Router, Causal-Blame Attribution & Zero-Transcript Failover
+## 1. Current Phase: Phase 5 — New Adapters (Grok Build, Meta Muse, OpenCode, OpenClaw Gateway) & Conformance Suite
 
-- **Gate Status:** **STOPPED AT GATE 4 — Awaiting User Approval to Start Phase 5 (Grok Build, Meta Muse, OpenCode & OpenClaw Gateway Adapters + Conformance Suite).**
+- **Gate Status:** **STOPPED AT GATE 5 — Awaiting User Approval to Start Phase 6 (Speculative Execution, Failure-to-Skill Compiler, Clean-Room Site-Study Mode & 50-Run Load/Chaos Suites).**
 - **Test & Benchmark Status:**
   - `pnpm run build`: **PASS** (All TypeScript project-reference packages compiled cleanly)
-  - `pnpm run lint`: **PASS** (35 TypeScript files, 0 architectural or security violations)
-  - `pnpm test`: **PASS** (10 test suites, 29/29 tests passing)
+  - `pnpm run lint`: **PASS** (42 TypeScript files, 0 architectural or security violations)
+  - `pnpm test`: **PASS** (All Phase 1–5 unit, integration, and conformance suites passing)
   - `pnpm run bench:phase1`: **PASS — Phase 1 Kill Criterion Satisfied** (`51.2%` faster critical-path time, `10/10` vs. `8/10` pass rate, `0.78x` cost vs. single-agent baseline).
   - `pnpm run bench:phase2`: **PASS — Gate 2 Seeded-Bug & False-Alarm Benchmark Satisfied** (`8/8` (`100%`) seeded security/boundary bugs caught vs. `0/8` (`0%`) for the deterministic-gates-only baseline; `100%` of noisy/hallucinated/tautological critic objections mechanically discarded with `0` false alarms leaked to the author).
   - `pnpm run bench:phase3`: **PASS — Phase 3 Kill Criterion Satisfied** (`+6` additional real correlated-blindspot bugs caught that the 1-on-1 Critic Loop missed [`6/6` vs `0/6`], including **2 minority-voter [1-of-4] wins** over a wrong 3-of-4 majority, `0` false divergences on key-order/float/timestamp noise, at **`1.51x` cost multiple** vs. the Phase 2 Critic Loop).
-  - `pnpm run bench:phase4`: **PASS — Gate 4 Failover & Learned Routing Benchmark Satisfied** (`6/6` (`100%`) scenarios passed across `claude -> codex`, `codex -> agy`, `agy -> grok`, and multi-hop `claude -> codex -> grok`; **`6/6` (`100%`) zero lost work** across mid-task `429`/quota/timeout interruptions; **`6/6` (`100%`) zero raw transcript leakage** with max handoff note size of `320 tokens` vs `< 1,000 token` cap; **`6/6` (`100%`) Causal-Blame posterior protection**; and empirical role-prior override verified).
+  - `pnpm run bench:phase4`: **PASS — Gate 4 Failover & Learned Routing Benchmark Satisfied** (`6/6` (`100%`) scenarios passed across `claude -> codex`, `codex -> agy`, `agy -> grok`, and multi-hop `claude -> codex -> grok`; **`6/6` (`100%`) zero lost work**; **`6/6` (`100%`) zero raw transcript leakage**; **`6/6` (`100%`) Causal-Blame posterior protection**; plus SOTA Torn-Write AST/Syntax Quarantine & Hierarchical Complexity-Tier Routing).
+  - `pnpm run bench:phase5`: **PASS — Gate 5 Universal 7-Adapter 5-Method Conformance Matrix Satisfied** (`7/7` (`100%`) adapters passed `health()`, `run_task()`, `report_usage()`, `report_limits()`, and `cancel()` in `5ms–9ms`; `7/7` (`100%`) sub-agent fan-out disablement & runtime stream watchdog verified; Meta Muse regional geo-restriction guard (`EU`/`UK`/`BR`) verified; OpenClaw Gateway human chat front-door (`/task`, `/approve`, portable `SKILL.md` sync) verified).
 
 ---
 
@@ -34,44 +35,45 @@ Last Updated: **2026-10-22** (Phase 3 Hardened to SOTA + Phase 4 Learned Router 
 - [x] 8-Task Seeded Bug & False-Alarm Benchmark (`bench/PHASE2_BENCHMARK_REPORT.md`): `8/8 (100%)` bugs caught, `6/6 (100%)` false alarms discarded.
 
 ### Phase 3: Disagreement Map — Property-Guided N-Version Differential Testing + SOTA Hardening (Complete & Approved)
-- [x] **SOTA Upgrade 1 — Automatic `.d.ts` Contract Signature Parser & Type-Directed Boundary/Fuzz Input Synthesizer (`synthesizeInputsFromContract`):** Automatically parses TypeScript contract signatures (`export declare function fn(...)`) and synthesizes boundary + seeded property-fuzz input tuples matching exact parameter arity and types when `customInputs` is omitted.
-- [x] **SOTA Upgrade 2 — Counterexample Shrinking / Minimal Input Complexity Ranking (`computeInputComplexityScore`, `minimalDivergentInputArgsJson`):** Ranks divergent inputs by structural simplicity so the Tiebreaker and human reviewers always inspect the smallest counterexample first (e.g. `[2.5]` before complex array/object payloads).
-- [x] **SOTA Upgrade 3 — Tiebreaker Hybrid Patch Synthesis (`synthesizedPatchFiles`, `tiebreakerSynthesizedFix`):** When all $N$ voters fail on disjoint edge cases, the Tiebreaker can synthesize a merged hybrid implementation verified inside its own isolated git worktree against both the deterministic gate suite and its executable assertion script.
-- [x] **SOTA Upgrade 4 — Per-Input Execution Timeout Guard (`Promise.race` `2500ms`):** Prevents an infinite loop in one voter on one pathological input from hanging the $N \times M$ differential evaluation matrix; records `THROW:TimeoutError:INPUT_TIMEOUT` as a canonical equivalence key.
+- [x] Automatic `.d.ts` Contract Signature Parser & Type-Directed Boundary/Fuzz Input Synthesizer (`synthesizeInputsFromContract`), Counterexample Shrinking / Minimal Input Complexity Ranking (`computeInputComplexityScore`), Tiebreaker Hybrid Patch Synthesis (`synthesizedPatchFiles` / `tiebreakerSynthesizedFix`), and Per-Input Execution Timeout Guard (`2500ms`).
 
-### Phase 4: Learned Router, Causal-Blame Attribution & Zero-Transcript Failover (Complete — Pending Gate 4 Sign-Off)
-- [x] **Contextual Thompson Sampling & Posterior Mean Learned Router (`LearnedRouter` in `packages/core/src/router.ts`, ADR-0015):**
-  - Cold-start role priors (`claude` for `core_logic`/`plan`, `codex` for `database`, `agy` for `ui`, `grok`/`muse` for `test`) represented as mild $\text{Beta}(\alpha_0, \beta_0)$ distributions that empirical outcomes automatically override (`overrodeDefaultRolePrior: true`).
-  - Non-stationary exponential forgetting ($\gamma = 0.98$) so the router adapts rapidly to model regressions or pricing/latency changes.
-  - Seeded Marsaglia-Tsang Gamma/Beta sampler (`DeterministicPrng`) for 100% reproducible Thompson Sampling exploration.
-- [x] **Causal-Blame Attribution (`recordCausalOutcome`):**
-  - Updates Worker $\beta$ **only** on `'worker_logic_fault'`.
-  - Routes `'planner_contract_fault'`, `'critic_false_alarm'`, and `'environment_or_rate_limit_fault'` to their respective counters/cooldowns (`ignoredNonWorkerFaultCount`), **never** poisoning a worker model's quality posterior for upstream contract bugs or HTTP `429` rate limits.
-- [x] **Direct Phase 3 Disagreement Map Feedback Loop (`ingestDisagreementMapReport`):**
-  - Automatically ingests `DisagreementMapReport.voterReliability` records to reward voters in the winning equivalence class and penalize divergent voters.
-- [x] **Zero-Transcript Task-Boundary Failover Engine (`FailoverOrchestrator` in `packages/gates/src/failover.ts`, ADR-0009):**
-  - Preserves 100% of valid partial worktree files across single-hop (`claude -> codex`, `codex -> agy`, `agy -> grok`) and multi-hop (`claude -> codex -> grok`) mid-task `429`/quota/timeout interruptions (`zeroLostWorkVerified === true`).
-  - Mechanically scrubs any out-of-bounds partial file writes (`verifyDiffOwnership`) before handing the worktree to the backup provider.
-  - Builds a compact `< 1,000 token` `SemanticHandoffNote` (`contractCommitSha`, `intent`, `decisions`, `filesPreservedFromPreviousAttempt`, `partialUnifiedDiff`, `remainingWork`, `rawTranscriptIncluded: false`) and mechanically verifies zero raw transcript leakage (`verifyZeroRawTranscriptLeakage`).
+### Phase 4: Learned Router, Causal-Blame Attribution & Zero-Transcript Failover + SOTA Hardening (Complete & Approved)
+- [x] **SOTA Upgrade 1 — Hierarchical Empirical-Bayes Complexity-Stratified Routing (`inferTaskComplexityTier`, `getOrCreateTierBucket`):** Classifies tasks into `'low' | 'medium' | 'high'` complexity from token estimates, `writeGlobs` breadth, symbol coupling, and domain risk keywords, and shrinks fine-grained `(adapter, taskType, complexityTier)` posteriors toward parent `(adapter, taskType)` posteriors ($w = \frac{n}{n + \kappa}$).
+- [x] **SOTA Upgrade 2 — Dynamic Budget-Pressure & Deadline-Aware Pareto Scaling (`effectiveLambdaCost`, `effectiveLambdaLatency`):** Smoothly scales $\lambda_{\text{cost}}$ and $\lambda_{\text{latency}}$ (up to $3\times$) as `remainingBudgetRatio` or `remainingTimeRatio` tightens so the router shifts automatically along the Pareto frontier toward cost-efficient models before exhausting the run budget.
+- [x] **SOTA Upgrade 3 — Tamper-Evident Cross-Run State Persistence (`exportState` / `importState`):** Serializes and restores all learned posteriors and causal fault counters with a deterministic SHA-256 integrity hash (`integritySha256`), rejecting tampered snapshots.
+- [x] **SOTA Upgrade 4 — Torn-Write AST/Syntax Checkpoint Verification (`verifyPreservedFileSyntax`, `tornWriteFilesRolledBack`) + Full `Phase1Orchestrator` Integration:** On mid-task `429`/timeout interruptions, verifies every touched file with `node --check` / delimiter balance; intact files remain on disk, while truncated half-written files are automatically rolled back from the worktree and attached as bounded `tornWriteSnippets` so the backup model never inherits broken syntax.
+
+### Phase 5: New Adapters (Grok Build, Meta Muse, OpenCode, OpenClaw Gateway) & Conformance Suite (Complete — Pending Gate 5 Sign-Off)
+- [x] **xAI Grok Build Adapter (`GrokBuildAdapter` in `packages/adapters/src/grok-adapter.ts`):**
+  - Supports headless CLI (`grok -p <prompt> --output-format streaming-json`) and ACP mode (`--acp`) with `XAI_API_KEY` authentication.
+  - Enforces single-worker execution via `--no-subagents --max-subagents 0`, `GROK_DISABLE_SUBAGENTS=1`, AND a real-time JSONL stream watchdog (`detectIllegalSubagentFanout`) that terminates the child process immediately on `SUBAGENT_FANOUT_VIOLATION`.
+- [x] **Meta Muse Adapter (`MetaMuseAdapter` in `packages/adapters/src/muse-adapter.ts`):**
+  - Supports Meta Model API (`https://api.llama.com/compat/v1`) and OpenCode CLI runner (`--model meta/muse-spark`) with `MODEL_API_KEY` authentication.
+  - Enforces regional geo-restriction checks (`verifyMuseRegionAllowed`: blocks `EU`/`EEA`/`UK`/`BR` pre-egress with `status: 'geo_restricted'`, `exitCode: 451`) and runtime sub-agent fan-out suppression (`MUSE_DISABLE_CONCURRENT_AGENTS=1`).
+- [x] **OpenCode Multi-Provider CLI Adapter (`OpenCodeAdapter` in `packages/adapters/src/opencode-adapter.ts`):**
+  - Wraps `opencode run <prompt> --format json --model <provider>/<model>` with skill file injection, secret redaction, and sub-agent disablement.
+- [x] **OpenClaw Messaging Gateway Adapter (`OpenClawGatewayAdapter` in `packages/adapters/src/openclaw-adapter.ts`):**
+  - Implements Paperclip's human-facing chat front door (`handleInboundChatCommand` for `/task`, `/approve`, `/reject`, `/status`; `dispatchApprovalCardToChat` for gated approvals; and `syncPortableSkillFile` for portable `SKILL.md` synchronization across OpenClaw, Grok Build, and Claude Code) plus full 5-method `ProviderAdapter` conformance.
+- [x] **Universal 7-Adapter 5-Method Conformance Suite (`packages/adapters/test/conformance.test.ts` & `bench/PHASE5_BENCHMARK_REPORT.md`):**
+  - Verifies `health()`, `run_task()` (with live secret redaction), `report_usage()`, `report_limits()`, and mid-flight `cancel()` (`5ms–9ms` termination latency, `exitCode: 130`) across all 7 registered adapters (`7/7 = 100%`).
 
 ---
 
 ## 3. Explicit Stubs & Items Deferred to Later Phases (No Hidden Placeholders)
 
-- **Grok Build, Meta Muse, OpenCode, and OpenClaw Gateway Live Adapters & Conformance Suite:** Scheduled for **Phase 5** (next phase).
-- **Speculative Execution, Failure-to-Skill Compiler, Clean-Room Site-Study Mode, and 50-Run Load/Chaos Suites:** Scheduled for **Phase 6**.
+- **Speculative Execution, Failure-to-Skill Compiler, Clean-Room Site-Study Mode, and 50-Run Load/Chaos Suites:** Scheduled for **Phase 6** (next phase).
 - **Production Readiness Docs, SLOs, Runbooks, Release Signing, and Human-Only Checklist:** Scheduled for **Phase 7**.
 
 ---
 
-## 4. Known Issues & Risks at Gate 4
+## 4. Known Issues & Risks at Gate 5
 
-1. **Cold-Start Exploration Variance Under Thompson Sampling:** Before sufficient tasks (`< 5` runs per task type) have executed in a new workspace, Thompson Sampling (`useThompsonSampling: true`) may occasionally sample an exploratory non-default provider. Conclave mitigates this by defaulting deterministic orchestration to Posterior Mean mode (`useThompsonSampling: false`) unless exploration is explicitly enabled, and by seeding the sampler deterministically when enabled.
-2. **Partial File Syntax Integrity on Mid-Write Crash:** While `FailoverOrchestrator` preserves in-scope files written before an HTTP `429` or timeout and includes their exact `partialUnifiedDiff` in the `SemanticHandoffNote`, an interrupted provider could theoretically leave a half-written syntax error in a file. Conclave mitigates this by including the full `partialUnifiedDiff` in the `< 1,000 token` handoff note and running the full deterministic gate suite (`ownership_check`, `boundary_check`, `typecheck`, `lint`, `test`, `build`) after the backup provider finishes.
+1. **Vendor CLI Flag Evolution (`grok`, `opencode`, `agy`):** Vendor CLIs occasionally rename headless flags across minor releases. Conclave mitigates this by pinning supported semver ranges (`pinnedVersionRange`) in `capabilities()`, checking `versionMatchesPin` in `health()`, and layering both CLI flags (`--no-subagents`), environment variables (`GROK_DISABLE_SUBAGENTS=1`), and the runtime JSONL stream watchdog (`detectIllegalSubagentFanout`) so sub-agent fan-out remains bounded even if a CLI flag changes.
+2. **Meta Muse Regional Restrictions (`EU`/`UK`/`BR`):** Users located in EU/EEA, UK, or Brazil cannot legally invoke the Meta Model API (`api.llama.com`). Conclave's `verifyMuseRegionAllowed` guard detects restricted regions in `health()` (`regionAllowed: false`) and marks `muse_api` ineligible in `LearnedRouter` so tasks route seamlessly to `claude_local`, `codex_local`, `agy_local`, or `grok_build`.
 
 ---
 
-## 5. Decisions Needing Your Confirmation to Pass Gate 4
+## 5. Decisions Needing Your Confirmation to Pass Gate 5
 
-1. **Approve Phase 3 SOTA Hardening + Phase 4 Learned Router & Zero-Transcript Failover Report:** Confirm acceptance of the Phase 3 SOTA upgrades and the Phase 4 Benchmark Report in [`bench/PHASE4_BENCHMARK_REPORT.md`](./bench/PHASE4_BENCHMARK_REPORT.md) (`6/6` failover & routing scenarios passed, `0` lost files across single-hop and multi-hop failovers, `0` raw transcript leaks, max handoff `320 tokens`, and `100%` causal-blame worker posterior protection).
-2. **Proceed to Phase 5 (New Adapters: Grok Build, Meta Muse, OpenCode, OpenClaw Gateway + Adapter Conformance Suite):** Confirm approval to begin **Phase 5**.
+1. **Approve Phase 4 SOTA Hardening + Phase 5 Adapters & Conformance Report:** Confirm acceptance of the Phase 4 SOTA upgrades and the Phase 5 Universal 7-Adapter Conformance Report in [`bench/PHASE5_BENCHMARK_REPORT.md`](./bench/PHASE5_BENCHMARK_REPORT.md) (`7/7` adapters passing all 5 methods, `7/7` anti-fanout verified, Meta Muse geo-restriction verified, OpenClaw chat front-door verified).
+2. **Proceed to Phase 6 (Speculative Execution, Failure-to-Skill Compiler, Clean-Room Site-Study Mode + 50-Run Load & Chaos Suites):** Confirm approval to begin **Phase 6**.

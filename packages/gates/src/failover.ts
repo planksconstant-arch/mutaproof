@@ -6,18 +6,25 @@
  *    when a provider hits HTTP 429 rate-limit, quota exhaustion, or timeout mid-task.
  * 2. Out-of-Bounds Partial Write Scrubbing: mechanically verifies partial files against `task.writeGlobs`
  *    before handing the worktree to the backup provider.
- * 3. Compact Semantic Handoff Note (< 1,000 tokens): passes ONLY contract SHA, task intent, architectural
- *    decisions, preserved file list, partial unified diff, and remaining work — NEVER raw transcripts.
- * 4. Mechanical Zero-Transcript Leakage Verifier (`verifyZeroRawTranscriptLeakage`).
- * 5. Multi-Hop Learned Router Failover with Causal-Blame Attribution (`environment_or_rate_limit_fault`
- *    places the rate-limited provider into cooldown without poisoning its quality Beta posterior).
+ * 3. Torn-Write AST/Syntax Checkpoint Verification (`verifyPreservedFileSyntax`): runs `node --check` /
+ *    structural delimiter verification on every partial file written before a mid-stream interruption.
+ *    Intact files stay on disk; truncated half-written files are automatically rolled back from the
+ *    worktree and attached as bounded `tornWriteSnippets` so the backup provider never inherits broken syntax.
+ * 4. Compact Semantic Handoff Note (< 1,000 tokens): passes ONLY contract SHA, task intent, architectural
+ *    decisions, preserved file list, torn-write notices, partial unified diff, and remaining work — NEVER raw transcripts.
+ * 5. Mechanical Zero-Transcript Leakage Verifier (`verifyZeroRawTranscriptLeakage`).
+ * 6. Multi-Hop Learned Router Failover with Causal-Blame Attribution, Complexity-Tier Stratification,
+ *    and Dynamic Budget-Pressure Scaling.
  */
 
+import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import {
   BudgetLedger,
   HashChainedAuditLog,
+  inferTaskComplexityTier,
   LearnedRouter,
   verifyDiffOwnership,
   type GateSuiteReport,
@@ -28,6 +35,8 @@ import {
 import type { PaperclipControlPlane } from '@conclave/paperclip-bridge';
 import type { WorktreeHandle, WorktreeSandboxManager } from '@conclave/sandbox';
 import { DeterministicGateRunner, type GateCommandSpec } from './index.js';
+
+const execFileAsync = promisify(execFile);
 
 export interface FailoverTaskRequest {
   runId: string;
@@ -52,6 +61,7 @@ export interface FailoverHopRecord {
   attemptId: string;
   outcome: 'completed' | 'rate_limited' | 'quota_exhausted' | 'timeout' | 'gate_failed';
   filesWrittenInHop: string[];
+  tornWriteFilesRolledBackInHop: string[];
   cumulativePreservedFiles: string[];
   handoffNoteReceived?: SemanticHandoffNote;
   routerSelection: RouterSelectionResult;
@@ -70,6 +80,7 @@ export interface FailoverTaskOutcome {
   hops: FailoverHopRecord[];
   handoffNotes: SemanticHandoffNote[];
   preservedFilesFromInterruptedHops: string[];
+  tornWriteFilesQuarantined: string[];
   zeroLostWorkVerified: boolean;
   zeroTranscriptLeakageVerified: boolean;
   finalFilesTouched: string[];
@@ -78,6 +89,98 @@ export interface FailoverTaskOutcome {
   totalTokensUsed: number;
   totalCostUsd: number;
   totalWallClockMs: number;
+}
+
+/**
+ * Verifies that a partially written file in an interrupted worktree is syntactically intact
+ * (not truncated mid-token or mid-block by an upstream HTTP 429 / timeout).
+ */
+export async function verifyPreservedFileSyntax(
+  worktreePath: string,
+  fileRelPath: string
+): Promise<{ intact: boolean; reason?: string }> {
+  const absPath = path.join(worktreePath, fileRelPath);
+  let content = '';
+  try {
+    content = await fs.readFile(absPath, 'utf8');
+  } catch {
+    return { intact: false, reason: 'file_unreadable' };
+  }
+
+  if (content.trim().length === 0) {
+    return { intact: false, reason: 'empty_file' };
+  }
+
+  const ext = path.extname(fileRelPath).toLowerCase();
+  if (ext === '.js' || ext === '.mjs' || ext === '.cjs') {
+    try {
+      await execFileAsync(process.execPath, ['--check', absPath], { timeout: 5000 });
+      return { intact: true };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'SyntaxError';
+      return { intact: false, reason: `node_syntax_check_failed: ${msg.slice(0, 120)}` };
+    }
+  }
+
+  if (ext === '.json') {
+    try {
+      JSON.parse(content);
+      return { intact: true };
+    } catch {
+      return { intact: false, reason: 'invalid_json' };
+    }
+  }
+
+  // Structural balanced-delimiter check for .ts / .tsx / other code files
+  let braceDepth = 0;
+  let parenDepth = 0;
+  let bracketDepth = 0;
+  let inSingle = false;
+  let inDouble = false;
+  let inTemplate = false;
+  let escaped = false;
+
+  for (let i = 0; i < content.length; i++) {
+    const ch = content[i]!;
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (ch === '\\') {
+      escaped = true;
+      continue;
+    }
+    if (!inDouble && !inTemplate && ch === "'") {
+      inSingle = !inSingle;
+      continue;
+    }
+    if (!inSingle && !inTemplate && ch === '"') {
+      inDouble = !inDouble;
+      continue;
+    }
+    if (!inSingle && !inDouble && ch === '`') {
+      inTemplate = !inTemplate;
+      continue;
+    }
+    if (inSingle || inDouble || inTemplate) continue;
+
+    if (ch === '{') braceDepth++;
+    else if (ch === '}') braceDepth--;
+    else if (ch === '(') parenDepth++;
+    else if (ch === ')') parenDepth--;
+    else if (ch === '[') bracketDepth++;
+    else if (ch === ']') bracketDepth--;
+
+    if (braceDepth < 0 || parenDepth < 0 || bracketDepth < 0) {
+      return { intact: false, reason: 'unbalanced_closing_delimiter' };
+    }
+  }
+
+  if (inSingle || inDouble || inTemplate || braceDepth !== 0 || parenDepth !== 0 || bracketDepth !== 0) {
+    return { intact: false, reason: 'truncated_unclosed_delimiter_or_string' };
+  }
+
+  return { intact: true };
 }
 
 /**
@@ -90,26 +193,36 @@ export function buildSemanticHandoffNote(params: {
   failureReason: SemanticHandoffNote['failureReason'];
   contractCommitSha: string;
   filesPreserved: string[];
+  tornWriteFilesRolledBack?: string[];
+  tornWriteSnippets?: Record<string, string>;
   partialUnifiedDiff: string;
   decisions?: string[];
   remainingWork?: string[];
 }): SemanticHandoffNote {
-  // Truncate partial unified diff if needed so the entire SemanticHandoffNote stays strictly < 1,000 tokens (~3,200 chars)
-  const maxDiffChars = 2200;
+  const maxDiffChars = 1900;
   const boundedDiff =
     params.partialUnifiedDiff.length > maxDiffChars
       ? `${params.partialUnifiedDiff.slice(0, maxDiffChars)}\n... [TRUNCATED DIFF FOR <1000 TOKEN HANDOFF CAP]`
       : params.partialUnifiedDiff;
 
+  const tornFiles = params.tornWriteFilesRolledBack ?? [];
   const decisions = params.decisions ?? [
     `Contract locked at commit ${params.contractCommitSha.slice(0, 12)}`,
     params.filesPreserved.length > 0
-      ? `Preserved ${params.filesPreserved.length} valid in-scope file(s) in worktree: ${params.filesPreserved.join(', ')}`
-      : 'No files committed yet; start clean from contract specification'
+      ? `Preserved ${params.filesPreserved.length} syntax-verified intact file(s) in worktree: ${params.filesPreserved.join(', ')}`
+      : 'No intact files committed yet; start clean from contract specification',
+    ...(tornFiles.length > 0
+      ? [
+          `Quarantined & rolled back ${tornFiles.length} truncated mid-write file(s) (${tornFiles.join(', ')}) so worktree stays syntactically clean`
+        ]
+      : [])
   ];
 
   const remainingWork = params.remainingWork ?? [
-    `Inspect preserved files (${params.filesPreserved.join(', ') || 'none'}) in the current working directory`,
+    `Inspect preserved intact files (${params.filesPreserved.join(', ') || 'none'}) in the current working directory`,
+    ...(tornFiles.length > 0
+      ? [`Rewrite rolled-back truncated file(s) cleanly from scratch: ${tornFiles.join(', ')}`]
+      : []),
     `Complete all remaining requirements for task "${params.task.title}" within writeGlobs [${params.task.writeGlobs.join(', ')}]`,
     'Ensure all deterministic gates pass without modifying already-correct preserved files'
   ];
@@ -123,6 +236,8 @@ export function buildSemanticHandoffNote(params: {
     intent: params.task.prompt,
     decisions,
     filesPreservedFromPreviousAttempt: params.filesPreserved,
+    tornWriteFilesRolledBack: tornFiles.length > 0 ? tornFiles : undefined,
+    tornWriteSnippets: params.tornWriteSnippets,
     partialUnifiedDiff: boundedDiff,
     remainingWork
   });
@@ -138,6 +253,10 @@ export function buildSemanticHandoffNote(params: {
     intent: params.task.prompt,
     decisions,
     filesPreservedFromPreviousAttempt: [...params.filesPreserved],
+    ...(tornFiles.length > 0 ? { tornWriteFilesRolledBack: [...tornFiles] } : {}),
+    ...(params.tornWriteSnippets && Object.keys(params.tornWriteSnippets).length > 0
+      ? { tornWriteSnippets: { ...params.tornWriteSnippets } }
+      : {}),
     partialUnifiedDiff: boundedDiff,
     remainingWork,
     estimatedTokenCount,
@@ -149,7 +268,7 @@ export function buildSemanticHandoffNote(params: {
  * Formats a `SemanticHandoffNote` into the bounded prompt sent to the backup provider.
  */
 export function formatSemanticHandoffPrompt(note: SemanticHandoffNote): string {
-  return [
+  const lines = [
     '=== CONCLAVE SEMANTIC TASK-BOUNDARY HANDOFF (ADR-0009: ZERO RAW TRANSCRIPT) ===',
     `Task ID: ${note.taskId}`,
     `Handoff: ${note.fromAdapterKey} -> ${note.toAdapterKey} (Reason: ${note.failureReason})`,
@@ -161,17 +280,30 @@ export function formatSemanticHandoffPrompt(note: SemanticHandoffNote): string {
     '2. ARCHITECTURAL DECISIONS & INVARIANTS:',
     ...note.decisions.map((d) => `- ${d}`),
     '',
-    `3. PRESERVED FILES ALREADY IN WORKTREE (${note.filesPreservedFromPreviousAttempt.length}):`,
+    `3. PRESERVED INTACT FILES ALREADY IN WORKTREE (${note.filesPreservedFromPreviousAttempt.length}):`,
     note.filesPreservedFromPreviousAttempt.length > 0
       ? note.filesPreservedFromPreviousAttempt.map((f) => `- ${f}`).join('\n')
-      : '- (none)',
+      : '- (none)'
+  ];
+
+  if (note.tornWriteFilesRolledBack && note.tornWriteFilesRolledBack.length > 0) {
+    lines.push(
+      '',
+      `4. ROLLED-BACK TORN FILES (TRUNCATED AT INTERRUPTION — REWRITE CLEANLY):`,
+      ...note.tornWriteFilesRolledBack.map((f) => `- ${f}`)
+    );
+  }
+
+  lines.push(
     '',
-    '4. PARTIAL UNIFIED DIFF:',
+    '5. PARTIAL UNIFIED DIFF:',
     note.partialUnifiedDiff || '(no diff yet)',
     '',
-    '5. REMAINING WORK TO COMPLETE:',
+    '6. REMAINING WORK TO COMPLETE:',
     ...note.remainingWork.map((r) => `- ${r}`)
-  ].join('\n');
+  );
+
+  return lines.join('\n');
 }
 
 /**
@@ -287,17 +419,19 @@ export class FailoverOrchestrator {
 
   /**
    * Executes a task with Learned Router selection and automatic multi-hop Zero-Transcript Failover.
-   * Guarantees zero lost work across provider handoffs.
+   * Guarantees zero lost work across provider handoffs while automatically quarantining torn mid-file writes.
    */
   public async executeTaskWithFailover(req: FailoverTaskRequest): Promise<FailoverTaskOutcome> {
     const maxHops = req.maxFailoverHops ?? 3;
     const nowBase = req.nowEpochMs ?? Date.now();
+    const complexityTier = inferTaskComplexityTier(req.task);
 
     const hops: FailoverHopRecord[] = [];
     const handoffNotes: SemanticHandoffNote[] = [];
     let currentHandoffNote: SemanticHandoffNote | undefined;
     let lastRawTranscript: string | undefined;
-    let cumulativePreservedFiles = new Set<string>();
+    const cumulativePreservedFiles = new Set<string>();
+    const allTornWriteFiles = new Set<string>();
     let zeroTranscriptLeakageVerified = true;
 
     let totalTokensUsed = 0;
@@ -306,8 +440,20 @@ export class FailoverOrchestrator {
 
     for (let hopIndex = 0; hopIndex <= maxHops; hopIndex++) {
       const hopTime = nowBase + hopIndex * 10;
+      const budgetSnap = req.budgetLedger.getSnapshot(req.runId);
+      const remainingBudgetRatio =
+        budgetSnap.limits.maxCostUsd > 0
+          ? Math.max(
+              0.05,
+              (budgetSnap.limits.maxCostUsd - budgetSnap.settledCostUsd) /
+                budgetSnap.limits.maxCostUsd
+            )
+          : 1.0;
+
       const selection = req.router.selectProvider({
         taskType: req.task.type,
+        complexityTier,
+        remainingBudgetRatio,
         candidateAdapterKeys: req.candidateAdapterKeys,
         excludedProviders: req.excludedProviders,
         nowEpochMs: hopTime
@@ -320,9 +466,11 @@ export class FailoverOrchestrator {
       this.auditLog.append(req.runId, 'router', 'provider.selected', {
         taskId: req.task.id,
         hopIndex,
+        complexityTier,
         selectedAdapterKey: adapterKey,
         overrodeDefaultRolePrior: selection.overrodeDefaultRolePrior,
-        defaultRolePriorAdapterKey: selection.defaultRolePriorAdapterKey
+        defaultRolePriorAdapterKey: selection.defaultRolePriorAdapterKey,
+        effectiveLambdaCost: selection.effectiveLambdaCost
       });
 
       const promptToUse = currentHandoffNote
@@ -375,19 +523,57 @@ export class FailoverOrchestrator {
         req.contractCommitSha
       );
 
-      // Scrub any out-of-bounds partial file writes before preserving work
-      const validFiles: string[] = [];
+      // Check if the provider suffered a transient 429 rate-limit / quota / timeout fault
+      const transient = classifyTransientProviderFault(
+        execRes.exitCode,
+        execRes.rawStderr,
+        execRes.status === 'timeout'
+      );
+
+      const tornWriteFilesInHop: string[] = [];
+      const tornWriteSnippetsInHop: Record<string, string> = {};
+
+      // Scrub any out-of-bounds partial file writes AND quarantine any syntax-corrupted torn writes on interruption
+      let worktreeModifiedByScrub = false;
       for (const fileRel of filesTouched) {
-        const check = verifyDiffOwnership(req.task, [fileRel]);
-        if (check.valid) {
-          validFiles.push(fileRel);
-        } else {
-          await fs
-            .rm(path.join(req.worktreeHandle.worktreePath, fileRel), { force: true })
-            .catch(() => {});
+        const absFile = path.join(req.worktreeHandle.worktreePath, fileRel);
+        const ownershipCheck = verifyDiffOwnership(req.task, [fileRel]);
+        if (!ownershipCheck.valid) {
+          await execFileAsync('git', ['rm', '-f', '--ignore-unmatch', fileRel], {
+            cwd: req.worktreeHandle.worktreePath
+          }).catch(() => {});
+          await fs.rm(absFile, { force: true }).catch(() => {});
+          worktreeModifiedByScrub = true;
+          continue;
+        }
+
+        if (transient.isTransientFailoverFault) {
+          const syntaxCheck = await verifyPreservedFileSyntax(
+            req.worktreeHandle.worktreePath,
+            fileRel
+          );
+          if (!syntaxCheck.intact) {
+            const rawTorn = await fs.readFile(absFile, 'utf8').catch(() => '');
+            tornWriteSnippetsInHop[fileRel] = rawTorn.slice(0, 240);
+            tornWriteFilesInHop.push(fileRel);
+            allTornWriteFiles.add(fileRel);
+            // Restore from contractCommitSha if tracked at base, otherwise remove from index and disk
+            await execFileAsync(
+              'git',
+              ['checkout', req.contractCommitSha, '--', fileRel],
+              { cwd: req.worktreeHandle.worktreePath }
+            ).catch(async () => {
+              await execFileAsync('git', ['rm', '-f', '--ignore-unmatch', fileRel], {
+                cwd: req.worktreeHandle.worktreePath
+              }).catch(() => {});
+              await fs.rm(absFile, { force: true }).catch(() => {});
+            });
+            worktreeModifiedByScrub = true;
+          }
         }
       }
-      if (validFiles.length !== filesTouched.length) {
+
+      if (worktreeModifiedByScrub) {
         const refreshed = await this.sandboxManager.inspectWorktreeChanges(
           req.worktreeHandle,
           req.contractCommitSha
@@ -401,19 +587,13 @@ export class FailoverOrchestrator {
         cumulativePreservedFiles.add(f);
       }
 
-      // Check if the provider suffered a transient 429 rate-limit / quota / timeout fault
-      const transient = classifyTransientProviderFault(
-        execRes.exitCode,
-        execRes.rawStderr,
-        execRes.status === 'timeout'
-      );
-
       if (transient.isTransientFailoverFault && transient.failureReason) {
         // Record causal environment/rate-limit fault in router: places adapter in cooldown WITHOUT penalizing worker quality!
         req.router.recordCausalOutcome({
           adapterKey,
           family: selection.selectedFamily,
           taskType: req.task.type,
+          complexityTier,
           passed: false,
           blameCategory: 'environment_or_rate_limit_fault',
           costUsd: execRes.cost.totalCostUsd,
@@ -435,6 +615,7 @@ export class FailoverOrchestrator {
           attemptId,
           outcome: hopOutcome,
           filesWrittenInHop,
+          tornWriteFilesRolledBackInHop: tornWriteFilesInHop,
           cumulativePreservedFiles: Array.from(cumulativePreservedFiles),
           handoffNoteReceived: currentHandoffNote,
           routerSelection: selection,
@@ -448,6 +629,8 @@ export class FailoverOrchestrator {
         // Peek next provider from router to build the SemanticHandoffNote
         const nextSelection = req.router.selectProvider({
           taskType: req.task.type,
+          complexityTier,
+          remainingBudgetRatio,
           candidateAdapterKeys: req.candidateAdapterKeys,
           excludedProviders: req.excludedProviders,
           nowEpochMs: hopTime + 1
@@ -460,6 +643,8 @@ export class FailoverOrchestrator {
           failureReason: transient.failureReason,
           contractCommitSha: req.contractCommitSha,
           filesPreserved: Array.from(cumulativePreservedFiles),
+          tornWriteFilesRolledBack: tornWriteFilesInHop,
+          tornWriteSnippets: tornWriteSnippetsInHop,
           partialUnifiedDiff: unifiedDiff
         });
         handoffNotes.push(currentHandoffNote);
@@ -470,6 +655,7 @@ export class FailoverOrchestrator {
           toAdapterKey: nextSelection.selectedAdapterKey,
           failureReason: transient.failureReason,
           filesPreserved: currentHandoffNote.filesPreservedFromPreviousAttempt,
+          tornWriteFilesRolledBack: tornWriteFilesInHop,
           estimatedTokenCount: currentHandoffNote.estimatedTokenCount,
           rawTranscriptIncluded: currentHandoffNote.rawTranscriptIncluded
         });
@@ -498,6 +684,7 @@ export class FailoverOrchestrator {
         adapterKey,
         family: selection.selectedFamily,
         taskType: req.task.type,
+        complexityTier,
         passed: gateReport.allPassed,
         blameCategory: 'worker_logic_fault',
         costUsd: execRes.cost.totalCostUsd,
@@ -511,6 +698,7 @@ export class FailoverOrchestrator {
         attemptId,
         outcome: gateReport.allPassed ? 'completed' : 'gate_failed',
         filesWrittenInHop,
+        tornWriteFilesRolledBackInHop: tornWriteFilesInHop,
         cumulativePreservedFiles: Array.from(cumulativePreservedFiles),
         handoffNoteReceived: currentHandoffNote,
         routerSelection: selection,
@@ -519,7 +707,7 @@ export class FailoverOrchestrator {
         wallClockMs: execRes.wallClockDurationMs + gateReport.totalDurationMs
       });
 
-      // Verify zero lost work: every file preserved in interrupted hops is still present in finalFilesTouched
+      // Verify zero lost work: every intact file preserved in interrupted hops is still present in finalFilesTouched
       const preservedFromInterrupted = handoffNotes.flatMap(
         (n) => n.filesPreservedFromPreviousAttempt
       );
@@ -537,6 +725,7 @@ export class FailoverOrchestrator {
         hops,
         handoffNotes,
         preservedFilesFromInterruptedHops: Array.from(new Set(preservedFromInterrupted)),
+        tornWriteFilesQuarantined: Array.from(allTornWriteFiles),
         zeroLostWorkVerified,
         zeroTranscriptLeakageVerified,
         finalFilesTouched: filesTouched,

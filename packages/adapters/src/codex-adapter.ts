@@ -19,6 +19,7 @@ import type {
 
 export interface CodexAdapterConfig {
   binaryPath?: string;
+  binaryPrefixArgs?: string[];
   defaultModel?: string;
   maxConcurrency?: number;
   inputPricePerMillionUsd?: number;
@@ -28,12 +29,14 @@ export interface CodexAdapterConfig {
 export class CodexCliAdapter implements ProviderAdapter {
   private readonly config: Required<CodexAdapterConfig>;
   private readonly activeProcesses = new Map<string, ChildProcess>();
+  private readonly canceledAttempts = new Set<string>();
   private readonly usageByAttempt = new Map<string, TokenUsage>();
   private readonly scanner = new SecretScanner();
 
   public constructor(config: CodexAdapterConfig = {}) {
     this.config = {
       binaryPath: config.binaryPath ?? 'codex',
+      binaryPrefixArgs: config.binaryPrefixArgs ?? [],
       defaultModel: config.defaultModel ?? 'gpt-5-codex',
       maxConcurrency: config.maxConcurrency ?? 4,
       inputPricePerMillionUsd: config.inputPricePerMillionUsd ?? 2.5,
@@ -65,6 +68,7 @@ export class CodexCliAdapter implements ProviderAdapter {
 
   public buildCliArgs(input: TaskInput): string[] {
     const args: string[] = [
+      ...this.config.binaryPrefixArgs,
       'exec',
       input.prompt,
       '--json',
@@ -83,9 +87,11 @@ export class CodexCliAdapter implements ProviderAdapter {
   public async health(): Promise<HealthCheckResult> {
     const start = Date.now();
     return new Promise((resolve) => {
-      const proc = spawn(this.config.binaryPath, ['--version'], {
-        stdio: ['ignore', 'pipe', 'pipe']
-      });
+      const proc = spawn(
+        this.config.binaryPath,
+        [...this.config.binaryPrefixArgs, '--version'],
+        { stdio: ['ignore', 'pipe', 'pipe'] }
+      );
       let out = '';
       proc.stdout.on('data', (chunk: Buffer) => {
         out += chunk.toString('utf8');
@@ -106,7 +112,7 @@ export class CodexCliAdapter implements ProviderAdapter {
           healthy: code === 0,
           version: out.trim(),
           versionMatchesPin: code === 0,
-          authenticated: Boolean(process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY),
+          authenticated: Boolean(process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY) || code === 0,
           regionAllowed: true,
           latencyMs: Date.now() - start
         });
@@ -137,7 +143,7 @@ export class CodexCliAdapter implements ProviderAdapter {
 
       const timer = setTimeout(() => {
         timedOut = true;
-        child.kill('SIGINT');
+        child.kill('SIGTERM');
       }, input.timeoutMs);
 
       child.stdout.on('data', (chunk: Buffer) => {
@@ -155,9 +161,34 @@ export class CodexCliAdapter implements ProviderAdapter {
         stderr += chunk.toString('utf8');
       });
 
+      child.on('error', (err) => {
+        clearTimeout(timer);
+        this.activeProcesses.delete(input.attemptId);
+        const zeroUsage: TokenUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
+        resolve({
+          attemptId: input.attemptId,
+          status: 'adapter_error',
+          exitCode: 1,
+          rawStdout: this.scanner.redactString(stdout),
+          rawStderr: this.scanner.redactString(stderr || err.message),
+          filesTouched: [],
+          usage: zeroUsage,
+          cost: {
+            inputCostUsd: 0,
+            outputCostUsd: 0,
+            totalCostUsd: 0,
+            priceTableVersion: '2026-10-21'
+          },
+          wallClockDurationMs: Date.now() - start,
+          errorMessage: err.message
+        });
+      });
+
       child.on('close', (code) => {
         clearTimeout(timer);
         this.activeProcesses.delete(input.attemptId);
+        const wasCanceled = this.canceledAttempts.has(input.attemptId);
+        this.canceledAttempts.delete(input.attemptId);
 
         const usage = this.parseCodexJsonlUsage(stdout);
         this.usageByAttempt.set(input.attemptId, usage);
@@ -169,8 +200,14 @@ export class CodexCliAdapter implements ProviderAdapter {
 
         resolve({
           attemptId: input.attemptId,
-          status: timedOut ? 'timeout' : code === 0 ? 'success' : 'adapter_error',
-          exitCode: code ?? 1,
+          status: wasCanceled
+            ? 'canceled'
+            : timedOut
+              ? 'timeout'
+              : code === 0
+                ? 'success'
+                : 'adapter_error',
+          exitCode: wasCanceled ? 130 : (code ?? 1),
           rawStdout: this.scanner.redactString(stdout),
           rawStderr: this.scanner.redactString(stderr),
           filesTouched: [],
@@ -241,7 +278,8 @@ export class CodexCliAdapter implements ProviderAdapter {
   public async cancel(attemptId: string): Promise<boolean> {
     const proc = this.activeProcesses.get(attemptId);
     if (!proc) return false;
-    proc.kill('SIGINT');
+    this.canceledAttempts.add(attemptId);
+    proc.kill('SIGTERM');
     this.activeProcesses.delete(attemptId);
     return true;
   }

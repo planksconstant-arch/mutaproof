@@ -11,6 +11,8 @@ import {
   BudgetLedger,
   compileTaskDAG,
   HashChainedAuditLog,
+  inferTaskComplexityTier,
+  LearnedRouter,
   SecretScanner,
   verifyDiffOwnership,
   verifyModuleBoundaries,
@@ -19,6 +21,7 @@ import {
   type GateCheckResult,
   type GateSuiteReport,
   type PreRunDisclosureManifest,
+  type SemanticHandoffNote,
   type TaskDiffSummary,
   type TaskNode,
   type UnifiedDiffReport
@@ -26,6 +29,7 @@ import {
 import type { PaperclipControlPlane } from '@conclave/paperclip-bridge';
 import type { WorktreeSandboxManager } from '@conclave/sandbox';
 import { CriticLoopOrchestrator } from './critic.js';
+import { FailoverOrchestrator } from './failover.js';
 
 export * from './critic.js';
 export * from './disagreement-map.js';
@@ -204,6 +208,9 @@ export interface Phase1RunRequest {
   leadAdapter?: string;
   enforceCrossFamilyCritic?: boolean;
   maxCriticRounds?: number;
+  /** Phase 4 optional Learned Router & Zero-Transcript Task-Boundary Failover */
+  router?: LearnedRouter;
+  enableFailover?: boolean;
 }
 
 export interface Phase1RunOutcome {
@@ -213,17 +220,18 @@ export interface Phase1RunOutcome {
 }
 
 /**
- * Conclave Orchestrator (Phase 1 Walking Skeleton + Phase 2 Evidence-Bound Critic Pipeline)
+ * Conclave Orchestrator (Phase 1 Walking Skeleton + Phase 2 Critic + Phase 4 Learned Router/Failover)
  * Coordinates:
  *   Paperclip Control Plane + Compilable Contract-First Planner + Conflict-Serialized DAG +
- *   Parallel Sandboxed Worktree Workers + Deterministic Gates + Cross-Family Critic Loop +
- *   Branch Integrator + Unified Diff Report
+ *   Learned Router + Parallel Sandboxed Worktree Workers + Zero-Transcript Failover +
+ *   Deterministic Gates + Cross-Family Critic Loop + Branch Integrator + Unified Diff Report
  */
 export class Phase1Orchestrator {
   private readonly controlPlane: PaperclipControlPlane;
   private readonly sandboxManager: WorktreeSandboxManager;
   private readonly gateRunner: DeterministicGateRunner;
   private readonly criticOrchestrator: CriticLoopOrchestrator;
+  private readonly failoverOrchestrator: FailoverOrchestrator;
   private readonly auditLog: HashChainedAuditLog;
 
   public constructor(
@@ -236,6 +244,12 @@ export class Phase1Orchestrator {
     this.auditLog = auditLog;
     this.gateRunner = new DeterministicGateRunner(auditLog.getScanner());
     this.criticOrchestrator = new CriticLoopOrchestrator(
+      controlPlane,
+      sandboxManager,
+      this.gateRunner,
+      auditLog
+    );
+    this.failoverOrchestrator = new FailoverOrchestrator(
       controlPlane,
       sandboxManager,
       this.gateRunner,
@@ -286,8 +300,19 @@ export class Phase1Orchestrator {
 
     const allTasks = Array.from(compiledDag.tasks.values());
     allTasks.forEach((task, idx) => {
-      const adapterKey =
-        task.preferredAdapter ?? req.workerAdapters[idx % req.workerAdapters.length]!;
+      let adapterKey = task.preferredAdapter;
+      if (!adapterKey && req.router) {
+        const selection = req.router.selectProvider({
+          taskType: task.type,
+          complexityTier: inferTaskComplexityTier(task),
+          candidateAdapterKeys: req.workerAdapters,
+          excludedProviders: req.excludedProviders
+        });
+        adapterKey = selection.selectedAdapterKey;
+      }
+      if (!adapterKey) {
+        adapterKey = req.workerAdapters[idx % req.workerAdapters.length]!;
+      }
       const adapter = this.controlPlane.getAdapter(adapterKey);
       const caps = adapter.capabilities();
       providerAssignments.set(task.id, {
@@ -351,13 +376,6 @@ export class Phase1Orchestrator {
             const assignment = providerAssignments.get(taskId)!;
             const attemptId = `${taskId}_att1`;
 
-            // Reserve budget before launching worker
-            const reservation = budgetLedger.reserve(
-              req.runId,
-              task.estimatedTokens ?? 4000,
-              task.estimatedCostUsd ?? 0.05
-            );
-
             // Create Paperclip ticket/issue
             const issueId = `${req.runId}_${taskId}`;
             this.controlPlane.createIssue({
@@ -376,46 +394,93 @@ export class Phase1Orchestrator {
               currentBaseRef
             );
 
-            const adapter = this.controlPlane.getAdapter(assignment.adapterKey);
-            const execResult = await adapter.run_task({
-              runId: req.runId,
-              taskId,
-              attemptId,
-              prompt: task.prompt,
-              workingDirectory: wtHandle.worktreePath,
-              timeoutMs: 120_000,
-              subagentPolicy: {
-                disableInternalSubagents: true
+            let effectiveAdapterKey = assignment.adapterKey;
+            let filesTouched: string[];
+            let unifiedDiff: string;
+            let gateReport: GateSuiteReport;
+            let totalWallClockMs: number;
+            let totalTokensUsed: number;
+            let totalCostUsd: number;
+            let failoverHandoffs: SemanticHandoffNote[] | undefined;
+
+            if (req.enableFailover && req.router) {
+              const foOutcome = await this.failoverOrchestrator.executeTaskWithFailover({
+                runId: req.runId,
+                task,
+                candidateAdapterKeys: req.workerAdapters,
+                excludedProviders: req.excludedProviders,
+                contractCommitSha: currentBaseRef,
+                contractFiles: req.contractFiles,
+                gateCommands: req.gateCommands,
+                worktreeHandle: wtHandle,
+                router: req.router,
+                budgetLedger
+              });
+              effectiveAdapterKey = foOutcome.finalAdapterKey;
+              filesTouched = foOutcome.finalFilesTouched;
+              unifiedDiff = foOutcome.finalUnifiedDiff;
+              gateReport = foOutcome.finalGateReport;
+              totalWallClockMs = foOutcome.totalWallClockMs;
+              totalTokensUsed = foOutcome.totalTokensUsed;
+              totalCostUsd = foOutcome.totalCostUsd;
+              if (foOutcome.handoffNotes.length > 0) {
+                failoverHandoffs = foOutcome.handoffNotes;
               }
-            });
+            } else {
+              // Reserve budget before launching worker
+              const reservation = budgetLedger.reserve(
+                req.runId,
+                task.estimatedTokens ?? 4000,
+                task.estimatedCostUsd ?? 0.05
+              );
 
-            // Settle actual usage in budget ledger
-            budgetLedger.settle(
-              reservation.reservationId,
-              execResult.usage.totalTokens,
-              execResult.cost.totalCostUsd
-            );
+              const adapter = this.controlPlane.getAdapter(assignment.adapterKey);
+              const execResult = await adapter.run_task({
+                runId: req.runId,
+                taskId,
+                attemptId,
+                prompt: task.prompt,
+                workingDirectory: wtHandle.worktreePath,
+                timeoutMs: 120_000,
+                subagentPolicy: {
+                  disableInternalSubagents: true
+                }
+              });
 
-            let { filesTouched, unifiedDiff } =
-              await this.sandboxManager.inspectWorktreeChanges(wtHandle, currentBaseRef);
-            const touchedContents = await this.sandboxManager.readTouchedFileContents(
-              wtHandle.worktreePath,
-              filesTouched
-            );
+              // Settle actual usage in budget ledger
+              budgetLedger.settle(
+                reservation.reservationId,
+                execResult.usage.totalTokens,
+                execResult.cost.totalCostUsd
+              );
 
-            let gateReport = await this.gateRunner.runTaskGateSuite(
-              attemptId,
-              task,
-              wtHandle.worktreePath,
-              filesTouched,
-              req.gateCommands,
-              touchedContents,
-              req.contractFiles
-            );
+              const inspected = await this.sandboxManager.inspectWorktreeChanges(
+                wtHandle,
+                currentBaseRef
+              );
+              filesTouched = inspected.filesTouched;
+              unifiedDiff = inspected.unifiedDiff;
 
-            let totalWallClockMs = execResult.wallClockDurationMs + gateReport.totalDurationMs;
-            let totalTokensUsed = execResult.usage.totalTokens;
-            let totalCostUsd = execResult.cost.totalCostUsd;
+              const touchedContents = await this.sandboxManager.readTouchedFileContents(
+                wtHandle.worktreePath,
+                filesTouched
+              );
+
+              gateReport = await this.gateRunner.runTaskGateSuite(
+                attemptId,
+                task,
+                wtHandle.worktreePath,
+                filesTouched,
+                req.gateCommands,
+                touchedContents,
+                req.contractFiles
+              );
+
+              totalWallClockMs = execResult.wallClockDurationMs + gateReport.totalDurationMs;
+              totalTokensUsed = execResult.usage.totalTokens;
+              totalCostUsd = execResult.cost.totalCostUsd;
+            }
+
             let criticSummary = undefined;
 
             // Phase 2: Evidence-Bound Cross-Family Critic Loop (only runs after deterministic gates pass!)
@@ -423,7 +488,7 @@ export class Phase1Orchestrator {
               const criticResult = await this.criticOrchestrator.runCriticLoop({
                 runId: req.runId,
                 task,
-                authorAdapterKey: assignment.adapterKey,
+                authorAdapterKey: effectiveAdapterKey,
                 candidateCriticAdapters: req.criticAdapters ?? req.workerAdapters,
                 leadAdapterKey: req.leadAdapter,
                 enforceCrossFamily: req.enforceCrossFamilyCritic ?? true,
@@ -446,6 +511,20 @@ export class Phase1Orchestrator {
               totalTokensUsed += criticResult.extraTokensUsed;
               totalCostUsd += criticResult.extraCostUsd;
               totalWallClockMs += criticResult.extraWallClockMs;
+
+              if (req.router && criticSummary.totalFalseAlarmsDiscarded > 0) {
+                for (let fIdx = 0; fIdx < criticSummary.totalFalseAlarmsDiscarded; fIdx++) {
+                  req.router.recordCausalOutcome({
+                    adapterKey: effectiveAdapterKey,
+                    family: assignment.modelFamily,
+                    taskType: task.type,
+                    passed: false,
+                    blameCategory: 'critic_false_alarm',
+                    costUsd: 0,
+                    latencyMs: 0
+                  });
+                }
+              }
             }
 
             if (gateReport.allPassed) {
@@ -461,12 +540,13 @@ export class Phase1Orchestrator {
             const summary: TaskDiffSummary = {
               taskId,
               attemptId,
-              adapterKey: assignment.adapterKey,
+              adapterKey: effectiveAdapterKey,
               branchName: wtHandle.branchName,
               filesTouched,
               unifiedDiff,
               gateReport,
               criticSummary,
+              failoverHandoffs,
               wallClockMs: totalWallClockMs,
               tokensUsed: totalTokensUsed,
               costUsd: totalCostUsd

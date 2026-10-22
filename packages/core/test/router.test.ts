@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { LearnedRouter, type DisagreementMapReport } from '../src/index.js';
+import {
+  inferTaskComplexityTier,
+  LearnedRouter,
+  type DisagreementMapReport
+} from '../src/index.js';
 
 describe('@conclave/core — Phase 4 SOTA Learned Router with Causal-Blame Attribution (ADR-0015)', () => {
   it('starts with cold-start role priors (Claude=core_logic, Codex=database, Agy=ui) and overrides them when empirical pass rate or cost changes', () => {
@@ -217,8 +221,84 @@ describe('@conclave/core — Phase 4 SOTA Learned Router with Causal-Blame Attri
     const grokAfter = router.getOrCreateBucket('grok_v', 'core_logic');
     const claudeAfter = router.getOrCreateBucket('claude_v', 'core_logic');
 
-    // grok_v won -> alpha increased; claude_v diverged from winner -> beta increased!
     expect(grokAfter.alpha).toBeGreaterThan(grokBefore.alpha);
     expect(claudeAfter.beta).toBeGreaterThan(claudeBefore.beta);
+  });
+
+  it('supports SOTA Hierarchical Complexity-Tier Routing, Dynamic Budget-Pressure Pareto Scaling, and SHA-256 Persisted State Serialization', () => {
+    // 1. Complexity tier inference
+    expect(
+      inferTaskComplexityTier({
+        estimatedTokens: 1500,
+        writeGlobs: ['src/util.ts'],
+        prompt: 'Format string helper'
+      })
+    ).toBe('low');
+
+    expect(
+      inferTaskComplexityTier({
+        estimatedTokens: 9000,
+        writeGlobs: ['src/auth/**', 'src/crypto/**', 'src/db/**', 'test/**'],
+        importsSymbols: ['a', 'b', 'c'],
+        exportsSymbols: ['d', 'e'],
+        prompt: 'Implement concurrent OAuth HMAC token rotation mutex'
+      })
+    ).toBe('high');
+
+    // 2. Hierarchical tier routing + Dynamic Budget-Pressure scaling
+    const router = new LearnedRouter({ lambdaCost: 0.2 });
+    router.registerAdapter({
+      adapterKey: 'claude_local',
+      family: 'anthropic',
+      defaultCostUsd: 0.18,
+      defaultLatencyMs: 5000
+    });
+    router.registerAdapter({
+      adapterKey: 'grok_build',
+      family: 'xai',
+      defaultCostUsd: 0.015,
+      defaultLatencyMs: 1500
+    });
+
+    // Give grok_build strong performance on 'low' complexity core_logic
+    for (let i = 0; i < 2; i++) {
+      router.recordCausalOutcome({
+        adapterKey: 'grok_build',
+        family: 'xai',
+        taskType: 'core_logic',
+        complexityTier: 'low',
+        passed: true,
+        costUsd: 0.015,
+        latencyMs: 1500
+      });
+    }
+
+    // Under tight budget pressure (remainingBudgetRatio = 0.2 -> effectiveLambdaCost = 0.6),
+    // router shifts from expensive claude_local ($0.18) to cost-efficient grok_build ($0.015)!
+    const tightBudgetPick = router.selectProvider({
+      taskType: 'core_logic',
+      complexityTier: 'low',
+      remainingBudgetRatio: 0.2,
+      candidateAdapterKeys: ['claude_local', 'grok_build']
+    });
+    expect(tightBudgetPick.effectiveLambdaCost).toBe(0.6);
+    expect(tightBudgetPick.selectedAdapterKey).toBe('grok_build');
+
+    // 3. Export & Import state with SHA-256 tamper verification
+    const snap = router.exportState();
+    const restored = new LearnedRouter({ lambdaCost: 0.2 });
+    restored.importState(snap);
+    expect(
+      restored.selectProvider({
+        taskType: 'core_logic',
+        complexityTier: 'low',
+        remainingBudgetRatio: 0.2,
+        candidateAdapterKeys: ['claude_local', 'grok_build']
+      }).selectedAdapterKey
+    ).toBe('grok_build');
+
+    // Tampering with the snapshot must throw an integrity error
+    const tampered = { ...snap, plannerFaultCount: 999 };
+    expect(() => restored.importState(tampered)).toThrow(/integrity verification failed/);
   });
 });

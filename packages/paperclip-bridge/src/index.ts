@@ -259,6 +259,10 @@ export class PaperclipControlPlane {
     return Array.from(this.issues.values());
   }
 
+  public getIssue(issueId: string): PaperclipIssue | undefined {
+    return this.issues.get(issueId);
+  }
+
   public requestHumanApproval(
     gate: Omit<PaperclipApprovalGate, 'status'>
   ): PaperclipApprovalGate {
@@ -268,6 +272,10 @@ export class PaperclipControlPlane {
     };
     this.approvals.set(record.id, record);
     return record;
+  }
+
+  public getApproval(gateId: string): PaperclipApprovalGate | undefined {
+    return this.approvals.get(gateId);
   }
 
   public decideApproval(

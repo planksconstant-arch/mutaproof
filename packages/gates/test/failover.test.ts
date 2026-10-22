@@ -11,13 +11,14 @@ import { WorktreeSandboxManager } from '@conclave/sandbox';
 import {
   DeterministicGateRunner,
   FailoverOrchestrator,
+  verifyPreservedFileSyntax,
   verifyZeroRawTranscriptLeakage
 } from '../src/index.js';
 
 const execFileAsync = promisify(execFile);
 
-describe('@conclave/gates — Phase 4 Zero-Transcript Task-Boundary Failover (ADR-0009 & ADR-0015)', () => {
-  it('preserves valid partial worktree files on 429 rate-limit, scrubs rogue out-of-bounds files, passes a <1000-token SemanticHandoffNote with zero transcript leakage, and completes on backup provider', async () => {
+describe('@conclave/gates — Phase 4 SOTA Zero-Transcript Task-Boundary Failover (ADR-0009 & ADR-0015)', () => {
+  it('preserves intact partial worktree files on 429 rate-limit, quarantines & rolls back torn mid-write syntax errors, scrubs rogue out-of-bounds files, and completes with zero transcript leakage', async () => {
     const tmpBase = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-p4-failover-'));
     const repoDir = path.join(tmpBase, 'repo');
     await fs.mkdir(repoDir, { recursive: true });
@@ -40,8 +41,10 @@ describe('@conclave/gates — Phase 4 Zero-Transcript Task-Boundary Failover (AD
       const rawSecretClaudeTranscript =
         'RAW_CLAUDE_CHAIN_OF_THOUGHT_TRANSCRIPT_DO_NOT_LEAK_TO_BACKUP_MODEL_998877';
 
-      // Primary worker (claude_local) writes src/part1.mjs (valid) + rogue/secret.txt (out of writeGlobs),
-      // then fails mid-stream with HTTP 429 Too Many Requests!
+      // Primary worker (claude_local) writes:
+      // 1) src/part1.mjs (100% syntactically intact)
+      // 2) src/part2.mjs (truncated mid-write with broken syntax when HTTP 429 hits!)
+      // 3) rogue/out_of_bounds.txt (outside writeGlobs)
       const claudeAdapter = new ScriptedWorkerAdapter({
         adapterKey: 'claude_local',
         displayName: 'Claude Primary',
@@ -49,6 +52,7 @@ describe('@conclave/gates — Phase 4 Zero-Transcript Task-Boundary Failover (AD
         handler: async () => ({
           filesToWrite: {
             'src/part1.mjs': 'export function stepOne(x) { return x * 2; }\n',
+            'src/part2.mjs': 'export function pipeline(x) { return stepOne(x) + /* TRUNCATED BY 429',
             'rogue/out_of_bounds.txt': 'should be scrubbed before handoff\n'
           },
           exitCode: 429,
@@ -59,8 +63,8 @@ describe('@conclave/gates — Phase 4 Zero-Transcript Task-Boundary Failover (AD
         })
       });
 
-      // Backup worker (codex_local) receives the compact SemanticHandoffNote, verifies src/part1.mjs is already on disk,
-      // and writes only the remaining file src/part2.mjs + test/combined.test.mjs!
+      // Backup worker (codex_local) receives the compact SemanticHandoffNote, verifies src/part1.mjs is preserved
+      // AND verifies that the broken torn file src/part2.mjs was automatically rolled back before handoff!
       let backupReceivedPrompt = '';
       const codexAdapter = new ScriptedWorkerAdapter({
         adapterKey: 'codex_local',
@@ -68,13 +72,19 @@ describe('@conclave/gates — Phase 4 Zero-Transcript Task-Boundary Failover (AD
         family: 'openai',
         handler: async (input) => {
           backupReceivedPrompt = input.prompt;
-          // Verify src/part1.mjs from claude_local is preserved in the worktree!
           const part1Exists = await fs
             .stat(path.join(input.workingDirectory, 'src/part1.mjs'))
             .then(() => true)
             .catch(() => false);
           if (!part1Exists) {
-            throw new Error('Lost work! src/part1.mjs was not preserved in worktree');
+            throw new Error('Lost work! Intact src/part1.mjs was not preserved in worktree');
+          }
+          const tornExists = await fs
+            .stat(path.join(input.workingDirectory, 'src/part2.mjs'))
+            .then(() => true)
+            .catch(() => false);
+          if (tornExists) {
+            throw new Error('Torn file src/part2.mjs was not quarantined/rolled back before handoff');
           }
           return {
             filesToWrite: {
@@ -164,6 +174,7 @@ describe('@conclave/gates — Phase 4 Zero-Transcript Task-Boundary Failover (AD
       expect(outcome.zeroLostWorkVerified).toBe(true);
       expect(outcome.zeroTranscriptLeakageVerified).toBe(true);
       expect(outcome.preservedFilesFromInterruptedHops).toEqual(['src/part1.mjs']);
+      expect(outcome.tornWriteFilesQuarantined).toEqual(['src/part2.mjs']);
       expect(outcome.finalFilesTouched).toEqual([
         'src/part1.mjs',
         'src/part2.mjs',
@@ -173,11 +184,16 @@ describe('@conclave/gates — Phase 4 Zero-Transcript Task-Boundary Failover (AD
       // Verify SemanticHandoffNote properties and zero transcript leakage
       const note = outcome.handoffNotes[0]!;
       expect(note.rawTranscriptIncluded).toBe(false);
+      expect(note.tornWriteFilesRolledBack).toEqual(['src/part2.mjs']);
       expect(note.estimatedTokenCount).toBeLessThan(1000);
       expect(backupReceivedPrompt).not.toContain(rawSecretClaudeTranscript);
       expect(
         verifyZeroRawTranscriptLeakage(backupReceivedPrompt, note, rawSecretClaudeTranscript).valid
       ).toBe(true);
+
+      // Verify syntax check helper directly on intact vs torn file
+      const intactCheck = await verifyPreservedFileSyntax(wtHandle.worktreePath, 'src/part1.mjs');
+      expect(intactCheck.intact).toBe(true);
 
       // Verify Causal-Blame Attribution: claude_local's quality Beta posterior was NOT penalized for the 429!
       const claudeBucketAfter = router.getOrCreateBucket('claude_local', 'core_logic');

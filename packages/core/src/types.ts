@@ -347,6 +347,8 @@ export type BlameCategory =
   | 'environment_or_rate_limit_fault'
   | 'critic_false_alarm';
 
+export type TaskComplexityTier = 'low' | 'medium' | 'high';
+
 export interface ProviderQuotaState {
   adapterKey: string;
   family: ModelFamily;
@@ -364,6 +366,7 @@ export interface RouterPosteriorBucket {
   adapterKey: string;
   family: ModelFamily;
   taskType: TaskType;
+  complexityTier?: TaskComplexityTier;
   /** Beta distribution alpha (successes + prior) */
   alpha: number;
   /** Beta distribution beta (causal worker failures + prior) */
@@ -398,6 +401,9 @@ export interface RouterCandidateDecision {
 
 export interface RouterSelectionResult {
   taskType: TaskType;
+  complexityTier?: TaskComplexityTier;
+  effectiveLambdaCost?: number;
+  effectiveLambdaLatency?: number;
   selectedAdapterKey: string;
   selectedFamily: ModelFamily;
   defaultRolePriorAdapterKey?: string;
@@ -414,6 +420,10 @@ export interface SemanticHandoffNote {
   intent: string;
   decisions: string[];
   filesPreservedFromPreviousAttempt: string[];
+  /** Files truncated mid-write during 429/timeout that failed AST/syntax verification and were automatically rolled back */
+  tornWriteFilesRolledBack?: string[];
+  /** Compact bounded snippets of rolled-back torn files for reference without leaving broken syntax on disk */
+  tornWriteSnippets?: Record<string, string>;
   partialUnifiedDiff: string;
   remainingWork: string[];
   estimatedTokenCount: number;

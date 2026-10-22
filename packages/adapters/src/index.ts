@@ -2,4 +2,8 @@ export * from './types.js';
 export * from './claude-adapter.js';
 export * from './agy-adapter.js';
 export * from './codex-adapter.js';
+export * from './grok-adapter.js';
+export * from './muse-adapter.js';
+export * from './opencode-adapter.js';
+export * from './openclaw-adapter.js';
 export * from './scripted-worker-adapter.js';
