@@ -289,6 +289,8 @@ export interface DivergentInputCase {
   inputIndex: number;
   inputDescription: string;
   inputArgsJson: string;
+  /** Complexity score (smaller = simpler/shrunk counterexample) */
+  inputComplexityScore?: number;
   clusters: DisagreementCluster[];
 }
 
@@ -313,12 +315,17 @@ export interface DisagreementMapReport {
   totalInputsGenerated: number;
   unanimousInputCount: number;
   divergentInputCount: number;
+  /** Divergent cases sorted by minimal inputComplexityScore (smallest shrunk counterexample first) */
   divergentCases: DivergentInputCase[];
+  /** Minimal (simplest) divergent input arguments JSON for rapid human/tiebreaker inspection */
+  minimalDivergentInputArgsJson?: string;
   confidenceLabel: DisagreementConfidenceLabel;
   confidenceDisclaimer: string;
   winningAdapterKey?: string;
   winningModelFamily?: ModelFamily;
   winningWasMinorityVoter: boolean;
+  /** True when all voters had partial flaws on different inputs and the Tiebreaker synthesized a verified combined fix */
+  tiebreakerSynthesizedFix?: boolean;
   tiebreakerInvoked: boolean;
   tiebreakerAdapterKey?: string;
   tiebreakerReasoning?: string;
@@ -328,6 +335,90 @@ export interface DisagreementMapReport {
   totalTokens: number;
   totalCostUsd: number;
   wallClockMs: number;
+}
+
+/**
+ * Phase 4: Causal-Blame Learned Router & Zero-Transcript Failover Types (ADR-0015)
+ */
+export type BlameCategory =
+  | 'worker_success'
+  | 'worker_logic_fault'
+  | 'planner_contract_fault'
+  | 'environment_or_rate_limit_fault'
+  | 'critic_false_alarm';
+
+export interface ProviderQuotaState {
+  adapterKey: string;
+  family: ModelFamily;
+  healthy: boolean;
+  cooldownUntilEpochMs: number;
+  lastErrorReason?: string;
+  remainingRequests?: number;
+  remainingTokens?: number;
+  consecutiveRateLimits: number;
+  activeRequests: number;
+  maxConcurrentRequests: number;
+}
+
+export interface RouterPosteriorBucket {
+  adapterKey: string;
+  family: ModelFamily;
+  taskType: TaskType;
+  /** Beta distribution alpha (successes + prior) */
+  alpha: number;
+  /** Beta distribution beta (causal worker failures + prior) */
+  beta: number;
+  /** Exponential moving average cost in USD per task */
+  emaCostUsd: number;
+  /** Exponential moving average latency in ms */
+  emaLatencyMs: number;
+  totalAttempts: number;
+  causalWorkerFaultCount: number;
+  ignoredNonWorkerFaultCount: number;
+}
+
+export interface RouterCandidateDecision {
+  adapterKey: string;
+  family: ModelFamily;
+  eligible: boolean;
+  exclusionReason?:
+    | 'user_excluded'
+    | 'unhealthy'
+    | 'in_cooldown'
+    | 'quota_exhausted'
+    | 'concurrency_capped';
+  posteriorMeanPassProb: number;
+  sampledPassProb: number;
+  emaCostUsd: number;
+  emaLatencyMs: number;
+  normalizedCostPenalty: number;
+  normalizedLatencyPenalty: number;
+  finalUtilityScore: number;
+}
+
+export interface RouterSelectionResult {
+  taskType: TaskType;
+  selectedAdapterKey: string;
+  selectedFamily: ModelFamily;
+  defaultRolePriorAdapterKey?: string;
+  overrodeDefaultRolePrior: boolean;
+  decisions: RouterCandidateDecision[];
+}
+
+export interface SemanticHandoffNote {
+  taskId: string;
+  fromAdapterKey: string;
+  toAdapterKey: string;
+  failureReason: 'rate_limit_429' | 'quota_exhausted' | 'timeout' | 'worker_gate_failure';
+  contractCommitSha: string;
+  intent: string;
+  decisions: string[];
+  filesPreservedFromPreviousAttempt: string[];
+  partialUnifiedDiff: string;
+  remainingWork: string[];
+  estimatedTokenCount: number;
+  /** Mechanically guaranteed false: raw conversation transcripts are NEVER transferred across providers */
+  rawTranscriptIncluded: false;
 }
 
 export interface TaskDiffSummary {
@@ -340,6 +431,7 @@ export interface TaskDiffSummary {
   gateReport: GateSuiteReport;
   criticSummary?: CriticLoopSummary;
   disagreementMapReport?: DisagreementMapReport;
+  failoverHandoffs?: SemanticHandoffNote[];
   wallClockMs: number;
   tokensUsed: number;
   costUsd: number;

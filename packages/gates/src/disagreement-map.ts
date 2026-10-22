@@ -1,14 +1,15 @@
 /**
- * @conclave/gates — Phase 3 Disagreement Map: Property-Guided N-Version Differential Testing (ADR-0013)
+ * @conclave/gates — Phase 3 SOTA Disagreement Map: Property-Guided N-Version Differential Testing (ADR-0013)
  * Implements:
  * 1. Multi-Family Voter Selection (N = 3..4 distinct foundational model families; blocks UI-aesthetics tasks)
- * 2. Deterministic Mulberry32 PRNG & Boundary/Property Input Generator
+ * 2. Contract-Signature AST/Type Input Synthesizer (`synthesizeInputsFromContract`) + Deterministic Mulberry32 PRNG
  * 3. Canonical Output Normalizer (sorted keys, -0 -> 0, float epsilon quantization, volatile field stripping,
  *    and semantic exception-type canonicalization)
- * 4. Frozen Determinism Execution Harness (freezes Date.now, Math.random, and TZ=UTC per input)
- * 5. Equivalence Matrix & Anti-Majority-Fallacy Tiebreaker (can select a 1-of-4 minority voter when verified
- *    against the contract on divergent inputs; labels unanimous agreement as EMPIRICAL_CONSENSUS_NOT_PROOF)
- * 6. Voter Reliability Telemetry to train the Phase 4 Learned Router
+ * 4. Frozen Determinism Execution Harness with Per-Input Timeout Guard (`Date.now`, `Math.random`, `TZ=UTC`)
+ * 5. Minimal Divergent Input Complexity Ranking / Counterexample Shrinking (`computeInputComplexityScore`)
+ * 6. Equivalence Matrix, Minority-Correct Tiebreaker (1-of-4 voter win), AND Tiebreaker Hybrid Patch Synthesis
+ *    (`synthesizedPatchFiles` when all voters fail on disjoint inputs)
+ * 7. Voter Reliability Telemetry to train the Phase 4 Learned Router
  */
 
 import fs from 'node:fs/promises';
@@ -61,9 +62,9 @@ export interface DisagreementMapRequest {
   targetExportName: string;
   /** Fixed PRNG seed for deterministic input generation and execution harness */
   seed?: number;
-  /** Explicit boundary/property inputs; if omitted or augmented, SeededPropertyInputGenerator synthesizes inputs */
+  /** Explicit boundary/property inputs; if omitted, synthesized automatically from contract signature + PRNG */
   customInputs?: DifferentialInputSpec[];
-  /** Optional generator archetype for automatic seeded property input synthesis */
+  /** Optional generator archetype override */
   propertyGeneratorKind?: 'numeric_pair' | 'string_payload' | 'json_record';
   syntheticInputCount?: number;
   canonicalizerOptions?: CanonicalizerOptions;
@@ -75,8 +76,10 @@ export interface DisagreementMapRequest {
 export interface TiebreakerParsedVerdict {
   winningAdapterKey?: string;
   winningEquivalenceKey?: string;
+  /** When all voters fail on disjoint inputs, the Tiebreaker can synthesize a merged fix */
+  synthesizedPatchFiles?: Record<string, string>;
   reasoning: string;
-  /** Optional executable Node assertion script verifying the winning implementation on the divergent input */
+  /** Executable Node assertion script verifying the winning or synthesized implementation on the divergent input(s) */
   verificationAssertionScript?: string;
 }
 
@@ -100,6 +103,136 @@ export class SeededPrng {
   public nextInt(minInclusive: number, maxInclusive: number): number {
     return Math.floor(this.nextFloat() * (maxInclusive - minInclusive + 1)) + minInclusive;
   }
+}
+
+/**
+ * Computes a structural complexity score for an input argument tuple so divergent cases
+ * can be ranked/shrunk to the simplest minimal counterexample first.
+ */
+export function computeInputComplexityScore(args: unknown[]): number {
+  const json = JSON.stringify(args);
+  let numericPenalty = 0;
+  function walk(v: unknown): void {
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      numericPenalty += Math.min(Math.abs(v), 10_000) * 0.01;
+    } else if (Array.isArray(v)) {
+      numericPenalty += v.length * 2;
+      v.forEach(walk);
+    } else if (v && typeof v === 'object') {
+      const keys = Object.keys(v as Record<string, unknown>);
+      numericPenalty += keys.length * 3;
+      keys.forEach((k) => walk((v as Record<string, unknown>)[k]));
+    }
+  }
+  walk(args);
+  return Number((json.length + numericPenalty).toFixed(2));
+}
+
+/**
+ * Parses parameter types of `targetExportName` from TypeScript `.d.ts` contract files and
+ * automatically synthesizes boundary + seeded property-fuzz input tuples matching the signature!
+ */
+export function synthesizeInputsFromContract(
+  contractFiles: Record<string, string>,
+  targetExportName: string,
+  seed = 20261022,
+  count = 10
+): DifferentialInputSpec[] | null {
+  const escapedFn = targetExportName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const sigRegex = new RegExp(`function\\s+${escapedFn}\\s*\\(([^)]*)\\)`, 'm');
+
+  let paramListRaw: string | null = null;
+  for (const content of Object.values(contractFiles)) {
+    const m = sigRegex.exec(content);
+    if (m && m[1] !== undefined) {
+      paramListRaw = m[1].trim();
+      break;
+    }
+  }
+
+  if (paramListRaw === null || paramListRaw.length === 0) {
+    return null;
+  }
+
+  // Split top-level parameters respecting nested brackets/generics
+  const paramTypes: string[] = [];
+  let depth = 0;
+  let current = '';
+  for (const ch of paramListRaw) {
+    if (ch === '(' || ch === '[' || ch === '<' || ch === '{') depth++;
+    else if (ch === ')' || ch === ']' || ch === '>' || ch === '}') depth--;
+    if (ch === ',' && depth === 0) {
+      paramTypes.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  if (current.trim().length > 0) {
+    paramTypes.push(current.trim());
+  }
+
+  const parsedTypes = paramTypes.map((p) => {
+    const colonIdx = p.indexOf(':');
+    return colonIdx !== -1 ? p.slice(colonIdx + 1).trim() : 'unknown';
+  });
+
+  const prng = new SeededPrng(seed);
+
+  function generateValueForType(typeStr: string, sampleIdx: number): unknown {
+    const norm = typeStr.toLowerCase();
+    if (norm.includes('[number, number][]')) {
+      const presets: [number, number][][] = [
+        [],
+        [[1, 2], [2, 3]],
+        [[1, 4], [2, 6], [8, 10]],
+        [[-5, 0], [0, 5]]
+      ];
+      if (sampleIdx < presets.length) return presets[sampleIdx];
+      return [
+        [prng.nextInt(-10, 5), prng.nextInt(6, 15)],
+        [prng.nextInt(0, 10), prng.nextInt(11, 25)]
+      ];
+    }
+    if (norm.includes('number[]')) {
+      const presets = [[], [0], [1, 2, 3], [-10, 0, 10]];
+      if (sampleIdx < presets.length) return presets[sampleIdx];
+      return [prng.nextInt(-50, 50), prng.nextInt(-50, 50), prng.nextInt(-50, 50)];
+    }
+    if (norm.startsWith('number')) {
+      const boundaries = [0, -0, 1, -1, 2.5, 3.5, 100, 0.1, 0.2, Number.MAX_SAFE_INTEGER];
+      if (sampleIdx < boundaries.length) return boundaries[sampleIdx];
+      return prng.nextInt(-1000, 1000);
+    }
+    if (norm.startsWith('string')) {
+      const boundaries = [
+        '',
+        'a',
+        '   ',
+        'A🚀B',
+        "!(test)*'",
+        '"hello, ""world""",42',
+        '1.0.0-alpha',
+        '../public-secret/key'
+      ];
+      if (sampleIdx < boundaries.length) return boundaries[sampleIdx];
+      return `str_${prng.nextInt(1, 999)}`;
+    }
+    if (norm.startsWith('boolean')) {
+      return sampleIdx % 2 === 0;
+    }
+    return { id: `k_${sampleIdx}`, value: prng.nextInt(-100, 100) };
+  }
+
+  const results: DifferentialInputSpec[] = [];
+  for (let i = 0; i < count; i++) {
+    const args = parsedTypes.map((t) => generateValueForType(t, i));
+    results.push({
+      description: `contract_sig_sample_${i}(${parsedTypes.join(', ')})`,
+      args
+    });
+  }
+  return results;
 }
 
 /**
@@ -333,11 +466,17 @@ export class DisagreementMapEngine {
     const inputs: DifferentialInputSpec[] =
       req.customInputs && req.customInputs.length > 0
         ? req.customInputs
-        : generateSeededDifferentialInputs(
+        : (synthesizeInputsFromContract(
+            req.contractFiles,
+            req.targetExportName,
+            seed,
+            req.syntheticInputCount ?? 10
+          ) ??
+          generateSeededDifferentialInputs(
             seed,
             req.propertyGeneratorKind ?? 'numeric_pair',
             req.syntheticInputCount ?? 10
-          );
+          ));
 
     this.auditLog.append(req.runId, 'disagreement_map', 'dmap.started', {
       taskId: req.task.id,
@@ -507,16 +646,24 @@ export class DisagreementMapEngine {
           inputIndex: i,
           inputDescription: inp.description,
           inputArgsJson: JSON.stringify(inp.args),
+          inputComplexityScore: computeInputComplexityScore(inp.args),
           clusters
         });
       }
     }
+
+    // Sort divergent cases by smallest complexity score first (counterexample shrinking / minimal input ordering)
+    divergentCases.sort(
+      (a, b) => (a.inputComplexityScore ?? 0) - (b.inputComplexityScore ?? 0)
+    );
+    const minimalDivergentInputArgsJson = divergentCases[0]?.inputArgsJson;
 
     let totalTokens = voterRuns.reduce((acc, r) => acc + r.tokensUsed, 0);
     let totalCostUsd = voterRuns.reduce((acc, r) => acc + r.costUsd, 0);
 
     let winningRun = passingVoterRuns[0]!;
     let winningWasMinorityVoter = false;
+    let tiebreakerSynthesizedFix = false;
     let tiebreakerInvoked = false;
     let tiebreakerReasoning: string | undefined;
     let escalatedToHuman = false;
@@ -525,12 +672,11 @@ export class DisagreementMapEngine {
       ? 'ORACLE_VERIFIED_CONSENSUS'
       : 'EMPIRICAL_CONSENSUS_NOT_PROOF';
 
-    // 3. Resolution: Unanimous Consensus vs. Divergence Resolution (Oracle / Tiebreaker / Human)
+    // 3. Resolution: Unanimous Consensus vs. Divergence Resolution (Oracle / Tiebreaker / Hybrid Synthesis / Human)
     if (divergentCases.length === 0) {
       // All passing voters agreed on all M inputs! Pick the lowest-cost passing voter.
       winningRun = [...passingVoterRuns].sort((a, b) => a.costUsd - b.costUsd)[0]!;
     } else if (req.referenceOracleFn) {
-      // Reference Oracle V_0 is present: select the voter that matches V_0 across all inputs!
       const matchingOracleVoter = passingVoterRuns.find((vr) =>
         vr.inputOutcomes.every(
           (out, idx) => out.equivalenceKey === oracleOutcomes[idx]!.equivalenceKey
@@ -539,16 +685,16 @@ export class DisagreementMapEngine {
       if (matchingOracleVoter) {
         winningRun = matchingOracleVoter;
         confidenceLabel = 'ORACLE_VERIFIED_CONSENSUS';
-        // Check if this voter was in the minority on any divergent input
         winningWasMinorityVoter = divergentCases.some((dc) => {
           const c = dc.clusters.find((cl) =>
             cl.voterAdapterKeys.includes(matchingOracleVoter.voter.adapterKey)
           );
-          return c ? c.voterAdapterKeys.filter((k) => k !== 'reference_oracle_v0').length === 1 : false;
+          return c
+            ? c.voterAdapterKeys.filter((k) => k !== 'reference_oracle_v0').length === 1
+            : false;
         });
       }
     } else if (req.tiebreakerAdapterKey) {
-      // Invoke Tiebreaker Agent with the exact divergent cases as executable evidence!
       tiebreakerInvoked = true;
       const tbAdapter = this.controlPlane.getAdapter(req.tiebreakerAdapterKey);
       const tbRes = req.budgetLedger.reserve(req.runId, 3000, 0.04);
@@ -585,53 +731,132 @@ export class DisagreementMapEngine {
       const parsedTb = this.parseTiebreakerOutput(tbExec.rawStdout);
       tiebreakerReasoning = parsedTb?.reasoning;
 
-      let candidateWinner = passingVoterRuns.find(
-        (vr) => vr.voter.adapterKey === parsedTb?.winningAdapterKey
-      );
-      if (!candidateWinner && parsedTb?.winningEquivalenceKey) {
-        const firstDiv = divergentCases[0]!;
-        const matchingCluster = firstDiv.clusters.find(
-          (c) => c.equivalenceKey === parsedTb.winningEquivalenceKey
+      // Case A: Tiebreaker synthesized a combined patch because all voters had partial flaws on disjoint inputs!
+      if (
+        parsedTb?.synthesizedPatchFiles &&
+        Object.keys(parsedTb.synthesizedPatchFiles).length > 0
+      ) {
+        const synthAttemptId = `${req.task.id}_tiebreaker_synth`;
+        const synthHandle = await this.sandboxManager.createWorkerWorktree(
+          req.runId,
+          req.task.id,
+          synthAttemptId,
+          req.baseRef
         );
-        if (matchingCluster) {
-          candidateWinner = passingVoterRuns.find((vr) =>
-            matchingCluster.voterAdapterKeys.includes(vr.voter.adapterKey)
-          );
+        for (const [relPath, content] of Object.entries(parsedTb.synthesizedPatchFiles)) {
+          const full = path.join(synthHandle.worktreePath, relPath);
+          await fs.mkdir(path.dirname(full), { recursive: true });
+          await fs.writeFile(full, content, 'utf8');
         }
-      }
 
-      if (candidateWinner) {
-        // If Tiebreaker provided an executable verificationAssertionScript, run it in candidateWinner's sandbox!
-        let verified = true;
-        if (parsedTb?.verificationAssertionScript) {
-          const verifyScriptName = `__conclave_tb_verify_${Date.now()}.mjs`;
-          const verifyFull = path.join(candidateWinner.wtHandle.worktreePath, verifyScriptName);
+        const { filesTouched, unifiedDiff } =
+          await this.sandboxManager.inspectWorktreeChanges(synthHandle, req.baseRef);
+        const touchedContents = await this.sandboxManager.readTouchedFileContents(
+          synthHandle.worktreePath,
+          filesTouched
+        );
+
+        const synthGateReport = await this.gateRunner.runTaskGateSuite(
+          synthAttemptId,
+          req.task,
+          synthHandle.worktreePath,
+          filesTouched,
+          req.gateCommands,
+          touchedContents,
+          req.contractFiles
+        );
+
+        let assertionPassed = synthGateReport.allPassed;
+        if (assertionPassed && parsedTb.verificationAssertionScript) {
+          const verifyScriptName = `__conclave_tb_synth_verify_${Date.now()}.mjs`;
+          const verifyFull = path.join(synthHandle.worktreePath, verifyScriptName);
           await fs.writeFile(verifyFull, parsedTb.verificationAssertionScript, 'utf8');
           const check = await this.gateRunner.runSingleCommand(
             'critic_evidence_check',
             `node "${verifyScriptName}"`,
-            candidateWinner.wtHandle.worktreePath
+            synthHandle.worktreePath
           );
           await fs.rm(verifyFull, { force: true }).catch(() => {});
-          verified = check.passed;
+          assertionPassed = check.passed;
         }
 
-        if (verified) {
-          winningRun = candidateWinner;
+        if (assertionPassed) {
+          const synthOutcomes = await this.evaluateVoterOnInputs(
+            synthHandle.worktreePath,
+            req.targetModuleRelPath,
+            req.targetExportName,
+            seed,
+            inputs,
+            req.canonicalizerOptions
+          );
+          winningRun = {
+            voter: {
+              adapterKey: req.tiebreakerAdapterKey,
+              family: tbAdapter.capabilities().family
+            },
+            wtHandle: synthHandle,
+            gateReport: synthGateReport,
+            filesTouched,
+            unifiedDiff,
+            inputOutcomes: synthOutcomes,
+            tokensUsed: tbExec.usage.totalTokens,
+            costUsd: tbExec.cost.totalCostUsd
+          };
+          tiebreakerSynthesizedFix = true;
           confidenceLabel = 'TIEBREAKER_RESOLVED_DIVERGENCE';
-          winningWasMinorityVoter = divergentCases.some((dc) => {
-            const c = dc.clusters.find((cl) =>
-              cl.voterAdapterKeys.includes(candidateWinner!.voter.adapterKey)
-            );
-            return c ? c.voterAdapterKeys.length < passingVoterRuns.length / 2 : false;
-          });
         } else {
           escalatedToHuman = true;
           confidenceLabel = 'ESCALATED_AMBIGUITY';
         }
       } else {
-        escalatedToHuman = true;
-        confidenceLabel = 'ESCALATED_AMBIGUITY';
+        // Case B: Tiebreaker selects one of the existing N voter implementations
+        let candidateWinner = passingVoterRuns.find(
+          (vr) => vr.voter.adapterKey === parsedTb?.winningAdapterKey
+        );
+        if (!candidateWinner && parsedTb?.winningEquivalenceKey) {
+          const firstDiv = divergentCases[0]!;
+          const matchingCluster = firstDiv.clusters.find(
+            (c) => c.equivalenceKey === parsedTb.winningEquivalenceKey
+          );
+          if (matchingCluster) {
+            candidateWinner = passingVoterRuns.find((vr) =>
+              matchingCluster.voterAdapterKeys.includes(vr.voter.adapterKey)
+            );
+          }
+        }
+
+        if (candidateWinner) {
+          let verified = true;
+          if (parsedTb?.verificationAssertionScript) {
+            const verifyScriptName = `__conclave_tb_verify_${Date.now()}.mjs`;
+            const verifyFull = path.join(candidateWinner.wtHandle.worktreePath, verifyScriptName);
+            await fs.writeFile(verifyFull, parsedTb.verificationAssertionScript, 'utf8');
+            const check = await this.gateRunner.runSingleCommand(
+              'critic_evidence_check',
+              `node "${verifyScriptName}"`,
+              candidateWinner.wtHandle.worktreePath
+            );
+            await fs.rm(verifyFull, { force: true }).catch(() => {});
+            verified = check.passed;
+          }
+
+          if (verified) {
+            winningRun = candidateWinner;
+            confidenceLabel = 'TIEBREAKER_RESOLVED_DIVERGENCE';
+            winningWasMinorityVoter = divergentCases.some((dc) => {
+              const c = dc.clusters.find((cl) =>
+                cl.voterAdapterKeys.includes(candidateWinner!.voter.adapterKey)
+              );
+              return c ? c.voterAdapterKeys.length < passingVoterRuns.length / 2 : false;
+            });
+          } else {
+            escalatedToHuman = true;
+            confidenceLabel = 'ESCALATED_AMBIGUITY';
+          }
+        } else {
+          escalatedToHuman = true;
+          confidenceLabel = 'ESCALATED_AMBIGUITY';
+        }
       }
     } else {
       escalatedToHuman = true;
@@ -676,7 +901,10 @@ export class DisagreementMapEngine {
         agreedWithWinningClusterCount: agreedCount,
         totalInputsEvaluated: inputs.length,
         agreementRate: Number((agreedCount / inputs.length).toFixed(4)),
-        selectedAsWinner: !escalatedToHuman && vr.voter.adapterKey === winningRun.voter.adapterKey,
+        selectedAsWinner:
+          !escalatedToHuman &&
+          !tiebreakerSynthesizedFix &&
+          vr.voter.adapterKey === winningRun.voter.adapterKey,
         tokensUsed: vr.tokensUsed,
         costUsd: Number(vr.costUsd.toFixed(4))
       };
@@ -686,7 +914,7 @@ export class DisagreementMapEngine {
       confidenceLabel === 'EMPIRICAL_CONSENSUS_NOT_PROOF'
         ? `All ${passingVoterRuns.length} distinct model families agreed across ${inputs.length} seeded inputs. Because LLMs share pretraining corpora and exhibit correlated blind spots, consensus is empirical confidence and NOT formal proof of correctness (ADR-0013).`
         : confidenceLabel === 'TIEBREAKER_RESOLVED_DIVERGENCE'
-          ? `Divergence across ${divergentCases.length} input(s) was adjudicated by tiebreaker "${req.tiebreakerAdapterKey}" with executable contract verification${winningWasMinorityVoter ? ' (selecting a minority voter that satisfied the contract where the majority failed)' : ''}.`
+          ? `Divergence across ${divergentCases.length} input(s) was adjudicated by tiebreaker "${req.tiebreakerAdapterKey}" with executable contract verification${winningWasMinorityVoter ? ' (selecting a minority voter that satisfied the contract where the majority failed)' : ''}${tiebreakerSynthesizedFix ? ' (synthesizing a combined fix across partial voter solutions)' : ''}.`
           : confidenceLabel === 'ORACLE_VERIFIED_CONSENSUS'
             ? `Outputs verified against Reference Oracle V_0 across ${inputs.length} seeded inputs.`
             : `Unresolved divergence across ${divergentCases.length} input(s); escalated to human approval gate "${humanApprovalId}".`;
@@ -701,11 +929,13 @@ export class DisagreementMapEngine {
       unanimousInputCount,
       divergentInputCount: divergentCases.length,
       divergentCases,
+      minimalDivergentInputArgsJson,
       confidenceLabel,
       confidenceDisclaimer,
       winningAdapterKey: escalatedToHuman ? undefined : winningRun.voter.adapterKey,
       winningModelFamily: escalatedToHuman ? undefined : winningRun.voter.family,
       winningWasMinorityVoter,
+      tiebreakerSynthesizedFix,
       tiebreakerInvoked,
       tiebreakerAdapterKey: req.tiebreakerAdapterKey,
       tiebreakerReasoning,
@@ -720,9 +950,11 @@ export class DisagreementMapEngine {
     this.auditLog.append(req.runId, 'disagreement_map', 'dmap.completed', {
       taskId: req.task.id,
       divergentInputCount: divergentCases.length,
+      minimalDivergentInputArgsJson,
       confidenceLabel,
       winningAdapterKey: report.winningAdapterKey,
-      winningWasMinorityVoter
+      winningWasMinorityVoter,
+      tiebreakerSynthesizedFix
     });
 
     return {
@@ -736,7 +968,8 @@ export class DisagreementMapEngine {
 
   /**
    * Executes the candidate module inside the worker worktree against all M shared inputs
-   * with frozen clock (`Date.now = 1761091200000`), frozen seeded `Math.random`, and `TZ=UTC`.
+   * with frozen clock (`Date.now = 1761091200000`), frozen seeded `Math.random`, `TZ=UTC`,
+   * and a per-input timeout guard (`2500ms`) so a hanging async call on one input does not crash the matrix.
    */
   private async evaluateVoterOnInputs(
     worktreePath: string,
@@ -759,8 +992,23 @@ export class DisagreementMapEngine {
       `}`,
       `const inputs = ${JSON.stringify(inputs.map((i) => i.args))};`,
       `const results = [];`,
+      `async function callWithTimeout(args) {`,
+      `  let timer;`,
+      `  const timeoutPromise = new Promise((_, rej) => {`,
+      `    timer = setTimeout(() => {`,
+      `      const e = new Error('Input execution timed out after 2500ms');`,
+      `      e.name = 'TimeoutError';`,
+      `      e.code = 'INPUT_TIMEOUT';`,
+      `      rej(e);`,
+      `    }, 2500);`,
+      `  });`,
+      `  try {`,
+      `    return await Promise.race([Promise.resolve(fn(...args)), timeoutPromise]);`,
+      `  } finally {`,
+      `    clearTimeout(timer);`,
+      `  }`,
+      `}`,
       `for (let i = 0; i < inputs.length; i++) {`,
-      `  // Freeze Date.now and Math.random deterministically before each input evaluation`,
       `  let rngState = (${seed} + i * 104729) >>> 0;`,
       `  Math.random = () => {`,
       `    rngState = (rngState + 0x6d2b79f5) >>> 0;`,
@@ -770,7 +1018,7 @@ export class DisagreementMapEngine {
       `  };`,
       `  Date.now = () => 1761091200000;`,
       `  try {`,
-      `    const val = await fn(...structuredClone(inputs[i]));`,
+      `    const val = await callWithTimeout(structuredClone(inputs[i]));`,
       `    results.push({ kind: 'return', value: val });`,
       `  } catch (err) {`,
       `    results.push({`,
@@ -823,7 +1071,7 @@ export class DisagreementMapEngine {
     const divSummary = divergentCases
       .map(
         (dc) =>
-          `Input #${dc.inputIndex} (${dc.inputDescription}): args=${dc.inputArgsJson}\n` +
+          `Input #${dc.inputIndex} (${dc.inputDescription}, complexity=${dc.inputComplexityScore}): args=${dc.inputArgsJson}\n` +
           dc.clusters
             .map(
               (c) =>
@@ -841,13 +1089,13 @@ export class DisagreementMapEngine {
       `## INTERFACE CONTRACT`,
       contractText,
       ``,
-      `## EXECUTABLE DIVERGENCE CASES`,
+      `## EXECUTABLE DIVERGENCE CASES (ORDERED BY MINIMAL COMPLEXITY FIRST)`,
       divSummary,
       ``,
       `## VOTER DIFFS`,
       voterDiffs.map((v) => `### ${v.adapterKey} (${v.family})\n${v.unifiedDiff}`).join('\n\n'),
       ``,
-      `Respond ONLY with valid JSON: {"winningAdapterKey": "...", "reasoning": "...", "verificationAssertionScript": "..."}`
+      `Respond ONLY with valid JSON: {"winningAdapterKey": "...", "synthesizedPatchFiles": {...}, "reasoning": "...", "verificationAssertionScript": "..."}`
     ].join('\n');
   }
 

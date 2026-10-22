@@ -29,6 +29,7 @@ import { CriticLoopOrchestrator } from './critic.js';
 
 export * from './critic.js';
 export * from './disagreement-map.js';
+export * from './failover.js';
 
 const execAsync = promisify(exec);
 

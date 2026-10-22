@@ -15,7 +15,8 @@
     "test": "vitest run",
     "bench:phase1": "node --import tsx bench/run-phase1-benchmark.ts",
     "bench:phase2": "node --import tsx bench/run-phase2-benchmark.ts",
-    "bench:phase3": "node --import tsx bench/run-phase3-benchmark.ts"
+    "bench:phase3": "node --import tsx bench/run-phase3-benchmark.ts",
+    "bench:phase4": "node --import tsx bench/run-phase4-benchmark.ts"
   },
   "devDependencies": {
     "@types/node": "24.0.0",

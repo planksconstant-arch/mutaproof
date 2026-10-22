@@ -10,8 +10,10 @@ import { PaperclipControlPlane } from '@conclave/paperclip-bridge';
 import { WorktreeSandboxManager } from '@conclave/sandbox';
 import {
   canonicalizeExecutionValue,
+  computeInputComplexityScore,
   DeterministicGateRunner,
   DisagreementMapEngine,
+  synthesizeInputsFromContract,
   verifyDomainSuitabilityForDisagreementMap
 } from '../src/index.js';
 
@@ -57,6 +59,27 @@ describe('@conclave/gates — Phase 3 Disagreement Map: N-Version Differential T
     expect(() => verifyDomainSuitabilityForDisagreementMap(uiTask)).toThrow(
       /forbidden on UI aesthetic tasks/
     );
+  });
+
+  it('automatically synthesizes boundary + seeded property-fuzz inputs from .d.ts contracts and ranks minimal counterexamples first', () => {
+    const synthesized = synthesizeInputsFromContract(
+      {
+        'contract/calc.d.ts': 'export declare function computeFee(amount: number, tier: string): number;\n'
+      },
+      'computeFee',
+      42
+    );
+    expect(synthesized.length).toBeGreaterThanOrEqual(10);
+    for (const item of synthesized) {
+      expect(item.args).toHaveLength(2);
+      expect(typeof item.args[0]).toBe('number');
+      expect(typeof item.args[1]).toBe('string');
+    }
+
+    // Minimal complexity score prefers simpler counterexamples (e.g. [0] over [[1000, -999, "long_string"]])
+    const smallScore = computeInputComplexityScore([0]);
+    const largeScore = computeInputComplexityScore([[1000, -999, 'long_string_payload']]);
+    expect(smallScore).toBeLessThan(largeScore);
   });
 
   it('detects divergence across 4 model families and selects a 1-of-4 minority-correct voter via Tiebreaker adjudication', async () => {
@@ -181,9 +204,148 @@ describe('@conclave/gates — Phase 3 Disagreement Map: N-Version Differential T
 
       expect(outcome.report.voterCount).toBe(4);
       expect(outcome.report.divergentInputCount).toBe(1);
+      expect(outcome.report.minimalDivergentInputArgsJson).toBe('[2.5]');
       expect(outcome.report.confidenceLabel).toBe('TIEBREAKER_RESOLVED_DIVERGENCE');
       expect(outcome.report.winningAdapterKey).toBe('grok_voter');
       expect(outcome.report.winningWasMinorityVoter).toBe(true);
+
+      await sandboxManager.destroyAll();
+    } finally {
+      await fs.rm(tmpBase, { recursive: true, force: true }).catch(() => {});
+    }
+  });
+
+  it('supports Tiebreaker Hybrid Patch Synthesis when all voters have partial bugs on disjoint inputs', async () => {
+    const tmpBase = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-dmap-synth-'));
+    const repoDir = path.join(tmpBase, 'repo');
+    await fs.mkdir(repoDir, { recursive: true });
+
+    try {
+      await execFileAsync('git', ['init'], { cwd: repoDir });
+      await execFileAsync('git', ['config', 'user.name', 'Test'], { cwd: repoDir });
+      await execFileAsync('git', ['config', 'user.email', 'test@conclave.local'], { cwd: repoDir });
+      await fs.writeFile(
+        path.join(repoDir, 'package.json'),
+        JSON.stringify({ name: 'dmap-synth', type: 'module' }, null, 2),
+        'utf8'
+      );
+      await execFileAsync('git', ['add', '-A'], { cwd: repoDir });
+      await execFileAsync('git', ['commit', '-m', 'init'], { cwd: repoDir });
+
+      const controlPlane = new PaperclipControlPlane();
+
+      // Voter A handles negative numbers properly but forgets upper clamp > 100
+      // Voter B handles upper clamp > 100 properly but forgets negative numbers
+      // Voter C forgets both
+      controlPlane.registerAdapter(
+        new ScriptedWorkerAdapter({
+          adapterKey: 'claude_voter',
+          displayName: 'Claude Voter',
+          family: 'anthropic',
+          handler: async () => ({
+            filesToWrite: {
+              'src/clamp.mjs': 'export function clampPct(x) { return x < 0 ? 0 : x; }\n'
+            }
+          })
+        })
+      );
+      controlPlane.registerAdapter(
+        new ScriptedWorkerAdapter({
+          adapterKey: 'codex_voter',
+          displayName: 'Codex Voter',
+          family: 'openai',
+          handler: async () => ({
+            filesToWrite: {
+              'src/clamp.mjs': 'export function clampPct(x) { return x > 100 ? 100 : x; }\n'
+            }
+          })
+        })
+      );
+      controlPlane.registerAdapter(
+        new ScriptedWorkerAdapter({
+          adapterKey: 'grok_voter',
+          displayName: 'Grok Voter',
+          family: 'xai',
+          handler: async () => ({
+            filesToWrite: {
+              'src/clamp.mjs': 'export function clampPct(x) { return x; }\n'
+            }
+          })
+        })
+      );
+
+      // Tiebreaker synthesizes a hybrid patch combining both bounds and verifies it!
+      controlPlane.registerAdapter(
+        new ScriptedWorkerAdapter({
+          adapterKey: 'agy_tiebreaker',
+          displayName: 'Antigravity Tiebreaker',
+          family: 'google',
+          handler: async () => ({
+            filesToWrite: {},
+            stdoutMessage: JSON.stringify({
+              winningAdapterKey: 'TIEBREAKER_SYNTHESIZED',
+              reasoning:
+                'claude_voter clamped lower bound (<0) while codex_voter clamped upper bound (>100); synthesized combined clamp [0, 100].',
+              synthesizedPatchFiles: {
+                'src/clamp.mjs':
+                  'export function clampPct(x) { return Math.min(100, Math.max(0, x)); }\n'
+              },
+              verificationAssertionScript:
+                'import assert from "node:assert/strict"; import { clampPct } from "./src/clamp.mjs"; assert.equal(clampPct(-5), 0); assert.equal(clampPct(150), 100); assert.equal(clampPct(42), 42);'
+            })
+          })
+        })
+      );
+
+      const sandboxManager = new WorktreeSandboxManager(repoDir, path.join(tmpBase, 'worktrees'));
+      const baseSha = await sandboxManager.initialize();
+      const engine = new DisagreementMapEngine(
+        controlPlane,
+        sandboxManager,
+        new DeterministicGateRunner(),
+        new HashChainedAuditLog()
+      );
+      const budget = new BudgetLedger();
+      budget.createRootBudget('run_dmap_synth', {
+        maxTokens: 100_000,
+        maxCostUsd: 2.0,
+        maxWallClockMs: 60_000,
+        maxDepth: 3,
+        maxFanout: 4
+      });
+
+      const outcome = await engine.executeDisagreementMap({
+        runId: 'run_dmap_synth',
+        task: {
+          id: 'task_clamp',
+          title: 'Clamp percentage to [0, 100]',
+          prompt: 'Implement clampPct(x)',
+          type: 'core_logic',
+          depth: 1,
+          writeGlobs: ['src/**'],
+          readOnlyGlobs: ['contract/**'],
+          deps: []
+        },
+        voterAdapterKeys: ['claude_voter', 'codex_voter', 'grok_voter'],
+        tiebreakerAdapterKey: 'agy_tiebreaker',
+        contractFiles: {
+          'contract/clamp.d.ts': 'export declare function clampPct(x: number): number;\n'
+        },
+        gateCommands: [],
+        baseRef: baseSha,
+        targetModuleRelPath: 'src/clamp.mjs',
+        targetExportName: 'clampPct',
+        customInputs: [
+          { description: 'neg', args: [-5] },
+          { description: 'over', args: [150] }
+        ],
+        budgetLedger: budget
+      });
+
+      expect(outcome.report.confidenceLabel).toBe('TIEBREAKER_RESOLVED_DIVERGENCE');
+      expect(outcome.report.tiebreakerSynthesizedFix).toBe(true);
+      expect(outcome.report.winningAdapterKey).toBe('agy_tiebreaker');
+      expect(outcome.winningUnifiedDiff).toContain('Math.min(100, Math.max(0, x))');
 
       await sandboxManager.destroyAll();
     } finally {
