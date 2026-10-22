@@ -4,8 +4,16 @@
  * Official Business Terms: https://openai.com/policies/business-terms/
  */
 
-import { spawn, type ChildProcess } from 'node:child_process';
+import { type ChildProcess } from 'node:child_process';
 import { SecretScanner } from '@conclave/core';
+import {
+  killProcessTree,
+  NdjsonLineBuffer,
+  resolveCommand,
+  runProbe,
+  spawnResolved,
+  tryParseJsonObject
+} from './runtime/process.js';
 import type {
   HealthCheckResult,
   ObservedLimits,
@@ -86,42 +94,31 @@ export class CodexCliAdapter implements ProviderAdapter {
 
   public async health(): Promise<HealthCheckResult> {
     const start = Date.now();
-    return new Promise((resolve) => {
-      const proc = spawn(
-        this.config.binaryPath,
-        [...this.config.binaryPrefixArgs, '--version'],
-        { stdio: ['ignore', 'pipe', 'pipe'] }
-      );
-      let out = '';
-      proc.stdout.on('data', (chunk: Buffer) => {
-        out += chunk.toString('utf8');
-      });
-      proc.on('error', (err) => {
-        resolve({
-          healthy: false,
-          version: 'not-installed',
-          versionMatchesPin: false,
-          authenticated: false,
-          regionAllowed: true,
-          latencyMs: Date.now() - start,
-          error: err.message
-        });
-      });
-      proc.on('close', (code) => {
-        resolve({
-          healthy: code === 0,
-          version: out.trim(),
-          versionMatchesPin: code === 0,
-          authenticated: Boolean(process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY) || code === 0,
-          regionAllowed: true,
-          latencyMs: Date.now() - start
-        });
-      });
-    });
+    const probe = await runProbe(this.config.binaryPath, [
+      ...this.config.binaryPrefixArgs,
+      '--version'
+    ]);
+    const version = probe.stdout.trim();
+    return {
+      healthy: probe.code === 0,
+      version: version || (probe.error ? 'not-installed' : '0.1.0'),
+      versionMatchesPin: probe.code === 0,
+      authenticated:
+        Boolean(process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY) || probe.code === 0,
+      regionAllowed: true,
+      latencyMs: Date.now() - start,
+      error: probe.error
+    };
   }
 
   public async run_task(input: TaskInput, onProgress?: ProgressCallback): Promise<TaskResult> {
     const start = Date.now();
+    if (process.env.CODEX_API_KEY) {
+      this.scanner.registerSecret(process.env.CODEX_API_KEY);
+    }
+    if (process.env.OPENAI_API_KEY) {
+      this.scanner.registerSecret(process.env.OPENAI_API_KEY);
+    }
     if (input.envVars) {
       for (const val of Object.values(input.envVars)) {
         this.scanner.registerSecret(val);
@@ -129,10 +126,15 @@ export class CodexCliAdapter implements ProviderAdapter {
     }
 
     const args = this.buildCliArgs(input);
+    const childEnv: NodeJS.ProcessEnv = { ...process.env, ...input.envVars };
+    const resolved = resolveCommand(this.config.binaryPath, args, childEnv);
+    const lineBuffer = new NdjsonLineBuffer();
+    const bufferedLines: string[] = [];
+
     return new Promise((resolve) => {
-      const child = spawn(this.config.binaryPath, args, {
+      const child = spawnResolved(resolved, {
         cwd: input.workingDirectory,
-        env: { ...process.env, ...input.envVars },
+        env: childEnv,
         stdio: ['ignore', 'pipe', 'pipe']
       });
 
@@ -143,12 +145,15 @@ export class CodexCliAdapter implements ProviderAdapter {
 
       const timer = setTimeout(() => {
         timedOut = true;
-        child.kill('SIGTERM');
+        void killProcessTree(child, 'SIGTERM');
       }, input.timeoutMs);
 
-      child.stdout.on('data', (chunk: Buffer) => {
+      child.stdout?.on('data', (chunk: Buffer) => {
         const text = chunk.toString('utf8');
         stdout += text;
+        for (const line of lineBuffer.push(text)) {
+          bufferedLines.push(line);
+        }
         onProgress?.({
           attemptId: input.attemptId,
           timestamp: new Date().toISOString(),
@@ -157,7 +162,7 @@ export class CodexCliAdapter implements ProviderAdapter {
         });
       });
 
-      child.stderr.on('data', (chunk: Buffer) => {
+      child.stderr?.on('data', (chunk: Buffer) => {
         stderr += chunk.toString('utf8');
       });
 
@@ -177,7 +182,7 @@ export class CodexCliAdapter implements ProviderAdapter {
             inputCostUsd: 0,
             outputCostUsd: 0,
             totalCostUsd: 0,
-            priceTableVersion: '2026-10-21'
+            priceTableVersion: '2026-10-22'
           },
           wallClockDurationMs: Date.now() - start,
           errorMessage: err.message
@@ -190,7 +195,11 @@ export class CodexCliAdapter implements ProviderAdapter {
         const wasCanceled = this.canceledAttempts.has(input.attemptId);
         this.canceledAttempts.delete(input.attemptId);
 
-        const usage = this.parseCodexJsonlUsage(stdout);
+        for (const rem of lineBuffer.flush()) {
+          bufferedLines.push(rem);
+        }
+
+        const usage = this.parseCodexJsonlUsage(bufferedLines.join('\n'));
         this.usageByAttempt.set(input.attemptId, usage);
 
         const inputCostUsd =
@@ -216,7 +225,7 @@ export class CodexCliAdapter implements ProviderAdapter {
             inputCostUsd,
             outputCostUsd,
             totalCostUsd: inputCostUsd + outputCostUsd,
-            priceTableVersion: '2026-10-21'
+            priceTableVersion: '2026-10-22'
           },
           wallClockDurationMs: Date.now() - start
         });
@@ -231,21 +240,16 @@ export class CodexCliAdapter implements ProviderAdapter {
     let reasoningTokens = 0;
 
     for (const line of rawStdout.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith('{')) continue;
-      try {
-        const obj = JSON.parse(trimmed) as Record<string, unknown>;
-        if (obj.type === 'turn.completed') {
-          const usage = obj.usage as Record<string, number> | undefined;
-          if (usage) {
-            inputTokens += usage.input_tokens ?? 0;
-            outputTokens += usage.output_tokens ?? 0;
-            cachedTokens += usage.cached_input_tokens ?? 0;
-            reasoningTokens += usage.reasoning_output_tokens ?? 0;
-          }
+      const obj = tryParseJsonObject(line);
+      if (!obj) continue;
+      if (obj.type === 'turn.completed') {
+        const usage = obj.usage as Record<string, number> | undefined;
+        if (usage) {
+          inputTokens += usage.input_tokens ?? 0;
+          outputTokens += usage.output_tokens ?? 0;
+          cachedTokens += usage.cached_input_tokens ?? 0;
+          reasoningTokens += usage.reasoning_output_tokens ?? 0;
         }
-      } catch {
-        // Ignore non-JSON lines
       }
     }
 
@@ -279,7 +283,7 @@ export class CodexCliAdapter implements ProviderAdapter {
     const proc = this.activeProcesses.get(attemptId);
     if (!proc) return false;
     this.canceledAttempts.add(attemptId);
-    proc.kill('SIGTERM');
+    await killProcessTree(proc, 'SIGTERM');
     this.activeProcesses.delete(attemptId);
     return true;
   }

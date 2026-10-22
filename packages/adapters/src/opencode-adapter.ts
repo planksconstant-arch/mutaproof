@@ -6,11 +6,21 @@
  * Implements:
  * - Headless `opencode run <prompt> --format json --model <provider>/<model>`
  * - Configurable underlying model family & data policy tier
- * - Internal sub-agent disablement (`--no-subagents` + `OPENCODE_DISABLE_SUBAGENTS=1`)
+ * - Internal sub-agent disablement (`--no-subagents`, `OPENCODE_DISABLE_SUBAGENTS=1`,
+ *   `OPENCODE_CONFIG_CONTENT` with `permission.task = "deny"`, and `NdjsonLineBuffer` stream watchdog)
  */
 
-import { spawn, type ChildProcess } from 'node:child_process';
+import { type ChildProcess } from 'node:child_process';
 import { SecretScanner, type DataPolicyTier, type ModelFamily } from '@conclave/core';
+import { detectIllegalSubagentFanout } from './grok-adapter.js';
+import {
+  killProcessTree,
+  NdjsonLineBuffer,
+  resolveCommand,
+  runProbe,
+  spawnResolved,
+  tryParseJsonObject
+} from './runtime/process.js';
 import type {
   HealthCheckResult,
   ObservedLimits,
@@ -102,39 +112,20 @@ export class OpenCodeAdapter implements ProviderAdapter {
 
   public async health(): Promise<HealthCheckResult> {
     const start = Date.now();
-    return new Promise((resolve) => {
-      const proc = spawn(
-        this.config.binaryPath,
-        [...this.config.binaryPrefixArgs, '--version'],
-        { stdio: ['ignore', 'pipe', 'pipe'] }
-      );
-      let out = '';
-      proc.stdout.on('data', (chunk: Buffer) => {
-        out += chunk.toString('utf8');
-      });
-      proc.on('error', (err) => {
-        resolve({
-          healthy: false,
-          version: 'unknown',
-          versionMatchesPin: false,
-          authenticated: true,
-          regionAllowed: true,
-          latencyMs: Date.now() - start,
-          error: err.message
-        });
-      });
-      proc.on('close', (code) => {
-        const version = out.trim() || '0.2.15';
-        resolve({
-          healthy: code === 0,
-          version,
-          versionMatchesPin: /(0\.|1\.)/.test(version) || code === 0,
-          authenticated: true,
-          regionAllowed: true,
-          latencyMs: Date.now() - start
-        });
-      });
-    });
+    const probe = await runProbe(this.config.binaryPath, [
+      ...this.config.binaryPrefixArgs,
+      '--version'
+    ]);
+    const version = probe.stdout.trim() || '0.2.15';
+    return {
+      healthy: probe.code === 0,
+      version: probe.error ? 'unknown' : version,
+      versionMatchesPin: !probe.error && (/(0\.|1\.)/.test(version) || probe.code === 0),
+      authenticated: true,
+      regionAllowed: true,
+      latencyMs: Date.now() - start,
+      error: probe.error
+    };
   }
 
   public async run_task(input: TaskInput, onProgress?: ProgressCallback): Promise<TaskResult> {
@@ -153,12 +144,20 @@ export class OpenCodeAdapter implements ProviderAdapter {
       ...process.env,
       ...input.envVars,
       ...(input.subagentPolicy.disableInternalSubagents
-        ? { OPENCODE_DISABLE_SUBAGENTS: '1' }
+        ? {
+            OPENCODE_DISABLE_SUBAGENTS: '1',
+            OPENCODE_CONFIG_CONTENT: JSON.stringify({
+              agent: { build: { permission: { task: 'deny' } } }
+            })
+          }
         : {})
     };
+    const resolved = resolveCommand(this.config.binaryPath, args, childEnv);
+    const lineBuffer = new NdjsonLineBuffer();
+    const bufferedLines: string[] = [];
 
     return new Promise((resolve) => {
-      const child = spawn(this.config.binaryPath, args, {
+      const child = spawnResolved(resolved, {
         cwd: input.workingDirectory,
         env: childEnv,
         stdio: ['ignore', 'pipe', 'pipe']
@@ -169,15 +168,30 @@ export class OpenCodeAdapter implements ProviderAdapter {
       let stdout = '';
       let stderr = '';
       let timedOut = false;
+      let fanoutViolationDetected = false;
 
       const timer = setTimeout(() => {
         timedOut = true;
-        child.kill('SIGTERM');
+        void killProcessTree(child, 'SIGTERM');
       }, input.timeoutMs);
 
-      child.stdout.on('data', (chunk: Buffer) => {
+      child.stdout?.on('data', (chunk: Buffer) => {
         const text = chunk.toString('utf8');
         stdout += text;
+
+        for (const line of lineBuffer.push(text)) {
+          bufferedLines.push(line);
+          const obj = tryParseJsonObject(line);
+          if (
+            obj &&
+            input.subagentPolicy.disableInternalSubagents &&
+            detectIllegalSubagentFanout(obj)
+          ) {
+            fanoutViolationDetected = true;
+            void killProcessTree(child, 'SIGTERM');
+          }
+        }
+
         onProgress?.({
           attemptId: input.attemptId,
           timestamp: new Date().toISOString(),
@@ -186,7 +200,7 @@ export class OpenCodeAdapter implements ProviderAdapter {
         });
       });
 
-      child.stderr.on('data', (chunk: Buffer) => {
+      child.stderr?.on('data', (chunk: Buffer) => {
         stderr += chunk.toString('utf8');
       });
 
@@ -219,13 +233,49 @@ export class OpenCodeAdapter implements ProviderAdapter {
         const wasCanceled = this.canceledAttempts.has(input.attemptId);
         this.canceledAttempts.delete(input.attemptId);
 
-        const parsed = this.parseJsonOutput(stdout);
+        for (const rem of lineBuffer.flush()) {
+          bufferedLines.push(rem);
+          const obj = tryParseJsonObject(rem);
+          if (
+            obj &&
+            input.subagentPolicy.disableInternalSubagents &&
+            detectIllegalSubagentFanout(obj)
+          ) {
+            fanoutViolationDetected = true;
+          }
+        }
+
+        const parsed = this.parseJsonOutput(bufferedLines.join('\n'));
         this.usageByAttempt.set(input.attemptId, parsed.usage);
 
         const inputCostUsd =
           (parsed.usage.inputTokens / 1_000_000) * this.config.inputPricePerMillionUsd;
         const outputCostUsd =
           (parsed.usage.outputTokens / 1_000_000) * this.config.outputPricePerMillionUsd;
+
+        if (fanoutViolationDetected) {
+          resolve({
+            attemptId: input.attemptId,
+            status: 'adapter_error',
+            exitCode: 1,
+            rawStdout: this.scanner.redactString(stdout),
+            rawStderr: this.scanner.redactString(
+              `${stderr}\nSUBAGENT_FANOUT_VIOLATION: OpenCode attempted nested sub-agent fan-out while disableInternalSubagents=true`
+            ),
+            filesTouched: parsed.filesTouched,
+            usage: parsed.usage,
+            cost: {
+              inputCostUsd,
+              outputCostUsd,
+              totalCostUsd: inputCostUsd + outputCostUsd,
+              priceTableVersion: '2026-10-22'
+            },
+            wallClockDurationMs: Date.now() - start,
+            errorMessage:
+              'SUBAGENT_FANOUT_VIOLATION: OpenCode attempted nested sub-agent fan-out while disableInternalSubagents=true'
+          });
+          return;
+        }
 
         const status = wasCanceled
           ? 'canceled'
@@ -269,23 +319,18 @@ export class OpenCodeAdapter implements ProviderAdapter {
     const filesTouched = new Set<string>();
 
     for (const line of rawStdout.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith('{')) continue;
-      try {
-        const obj = JSON.parse(trimmed) as Record<string, unknown>;
-        if (typeof obj.file_touched === 'string') {
-          filesTouched.add(obj.file_touched);
-        }
-        const usage = obj.usage as Record<string, number> | undefined;
-        if (usage) {
-          inputTokens = usage.input_tokens ?? usage.prompt_tokens ?? inputTokens;
-          outputTokens = usage.output_tokens ?? usage.completion_tokens ?? outputTokens;
-        }
-        if (obj.structured_output !== undefined) {
-          structuredOutput = obj.structured_output;
-        }
-      } catch {
-        // Ignore partial line
+      const obj = tryParseJsonObject(line);
+      if (!obj) continue;
+      if (typeof obj.file_touched === 'string') {
+        filesTouched.add(obj.file_touched);
+      }
+      const usage = obj.usage as Record<string, number> | undefined;
+      if (usage) {
+        inputTokens = usage.input_tokens ?? usage.prompt_tokens ?? inputTokens;
+        outputTokens = usage.output_tokens ?? usage.completion_tokens ?? outputTokens;
+      }
+      if (obj.structured_output !== undefined) {
+        structuredOutput = obj.structured_output;
       }
     }
 
@@ -321,7 +366,7 @@ export class OpenCodeAdapter implements ProviderAdapter {
     const proc = this.activeProcesses.get(attemptId);
     if (!proc) return false;
     this.canceledAttempts.add(attemptId);
-    proc.kill('SIGTERM');
+    await killProcessTree(proc, 'SIGTERM');
     this.activeProcesses.delete(attemptId);
     return true;
   }

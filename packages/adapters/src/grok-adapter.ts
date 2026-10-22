@@ -4,18 +4,27 @@
  * Official Enterprise Terms: https://docs.x.ai/legal/terms-of-service-enterprise
  *
  * Implements:
- * - Headless CLI (`grok -p <prompt> --output-format streaming-json`) & ACP mode (`--acp`)
+ * - Headless CLI (`grok -p <prompt> --output-format streaming-json --always-approve --no-alt-screen --no-auto-update`)
+ *   & ACP mode (`grok agent stdio --acp`)
  * - API-key authentication via `XAI_API_KEY`
  * - Strict Single-Worker Anti-Fanout Enforcement (PROMPT.md: "Vendor agents that spawn their own
  *   sub-agents (Grok, Muse Code) are treated as ONE worker; cap or disable their internal fan-out
  *   to prevent nested cost explosions"):
  *   1) CLI flags `--no-subagents --max-subagents 0` + env `GROK_DISABLE_SUBAGENTS=1`
- *   2) Real-time JSONL stream watchdog (`detectIllegalSubagentFanout`) that terminates the process
- *      immediately if nested sub-agent spawning is detected.
+ *   2) Chunk-boundary buffered NDJSON stream watchdog (`NdjsonLineBuffer` + `detectIllegalSubagentFanout`)
+ *      that terminates the entire process tree (`killProcessTree`) immediately if nested sub-agent spawning is detected.
  */
 
-import { spawn, type ChildProcess } from 'node:child_process';
+import { type ChildProcess } from 'node:child_process';
 import { SecretScanner } from '@conclave/core';
+import {
+  killProcessTree,
+  NdjsonLineBuffer,
+  resolveCommand,
+  runProbe,
+  spawnResolved,
+  tryParseJsonObject
+} from './runtime/process.js';
 import type {
   HealthCheckResult,
   ObservedLimits,
@@ -39,7 +48,7 @@ export interface GrokAdapterConfig {
 }
 
 /**
- * Inspects a parsed streaming JSON event from a vendor CLI (`grok` or `muse`) and returns true
+ * Inspects a parsed streaming JSON event from a vendor CLI (`grok`, `muse`, or `opencode`) and returns true
  * if the vendor agent attempted to spawn internal sub-agents while `disableInternalSubagents` is active.
  */
 export function detectIllegalSubagentFanout(obj: Record<string, unknown>): boolean {
@@ -47,7 +56,8 @@ export function detectIllegalSubagentFanout(obj: Record<string, unknown>): boole
   if (
     type === 'subagent_spawn' ||
     type === 'parallel_agents_start' ||
-    type === 'agent_fanout'
+    type === 'agent_fanout' ||
+    type === 'subtask_start'
   ) {
     return true;
   }
@@ -58,7 +68,7 @@ export function detectIllegalSubagentFanout(obj: Record<string, unknown>): boole
     return true;
   }
   const toolName = String(obj.tool_name ?? obj.tool ?? '');
-  if (/^(spawn_subagent|delegate_agent|multi_agent_fanout)$/i.test(toolName)) {
+  if (/^(spawn_subagent|delegate_agent|multi_agent_fanout|task_subagent)$/i.test(toolName)) {
     return true;
   }
   return false;
@@ -110,13 +120,16 @@ export class GrokBuildAdapter implements ProviderAdapter {
   public buildCliArgs(input: TaskInput): string[] {
     const args: string[] = [...this.config.binaryPrefixArgs];
     if (this.config.useAcpMode) {
-      args.push('--acp');
+      args.push('agent', 'stdio', '--acp');
     }
     args.push(
       '-p',
       input.prompt,
       '--output-format',
       'streaming-json',
+      '--always-approve',
+      '--no-alt-screen',
+      '--no-auto-update',
       '--model',
       input.modelOverride ?? this.config.defaultModel,
       '--max-turns',
@@ -140,39 +153,20 @@ export class GrokBuildAdapter implements ProviderAdapter {
 
   public async health(): Promise<HealthCheckResult> {
     const start = Date.now();
-    return new Promise((resolve) => {
-      const proc = spawn(
-        this.config.binaryPath,
-        [...this.config.binaryPrefixArgs, '--version'],
-        { stdio: ['ignore', 'pipe', 'pipe'] }
-      );
-      let out = '';
-      proc.stdout.on('data', (chunk: Buffer) => {
-        out += chunk.toString('utf8');
-      });
-      proc.on('error', (err) => {
-        resolve({
-          healthy: false,
-          version: 'unknown',
-          versionMatchesPin: false,
-          authenticated: Boolean(process.env.XAI_API_KEY),
-          regionAllowed: true,
-          latencyMs: Date.now() - start,
-          error: err.message
-        });
-      });
-      proc.on('close', (code) => {
-        const version = out.trim() || '0.4.2';
-        resolve({
-          healthy: code === 0,
-          version,
-          versionMatchesPin: /(0\.|1\.)/.test(version) || code === 0,
-          authenticated: Boolean(process.env.XAI_API_KEY) || code === 0,
-          regionAllowed: true,
-          latencyMs: Date.now() - start
-        });
-      });
-    });
+    const probe = await runProbe(this.config.binaryPath, [
+      ...this.config.binaryPrefixArgs,
+      '--version'
+    ]);
+    const version = probe.stdout.trim() || '0.4.2';
+    return {
+      healthy: probe.code === 0,
+      version: probe.error ? 'unknown' : version,
+      versionMatchesPin: !probe.error && (/(0\.|1\.)/.test(version) || probe.code === 0),
+      authenticated: Boolean(process.env.XAI_API_KEY) || probe.code === 0,
+      regionAllowed: true,
+      latencyMs: Date.now() - start,
+      error: probe.error
+    };
   }
 
   public async run_task(input: TaskInput, onProgress?: ProgressCallback): Promise<TaskResult> {
@@ -194,9 +188,12 @@ export class GrokBuildAdapter implements ProviderAdapter {
         ? { GROK_DISABLE_SUBAGENTS: '1', GROK_MAX_SUBAGENTS: '0' }
         : {})
     };
+    const resolved = resolveCommand(this.config.binaryPath, args, childEnv);
+    const lineBuffer = new NdjsonLineBuffer();
+    const bufferedLines: string[] = [];
 
     return new Promise((resolve) => {
-      const child = spawn(this.config.binaryPath, args, {
+      const child = spawnResolved(resolved, {
         cwd: input.workingDirectory,
         env: childEnv,
         stdio: ['ignore', 'pipe', 'pipe']
@@ -211,27 +208,23 @@ export class GrokBuildAdapter implements ProviderAdapter {
 
       const timer = setTimeout(() => {
         timedOut = true;
-        child.kill('SIGTERM');
+        void killProcessTree(child, 'SIGTERM');
       }, input.timeoutMs);
 
-      child.stdout.on('data', (chunk: Buffer) => {
+      child.stdout?.on('data', (chunk: Buffer) => {
         const text = chunk.toString('utf8');
         stdout += text;
 
-        for (const line of text.split(/\r?\n/)) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith('{')) continue;
-          try {
-            const obj = JSON.parse(trimmed) as Record<string, unknown>;
-            if (
-              input.subagentPolicy.disableInternalSubagents &&
-              detectIllegalSubagentFanout(obj)
-            ) {
-              fanoutViolationDetected = true;
-              child.kill('SIGTERM');
-            }
-          } catch {
-            // Ignore partial chunk
+        for (const line of lineBuffer.push(text)) {
+          bufferedLines.push(line);
+          const obj = tryParseJsonObject(line);
+          if (
+            obj &&
+            input.subagentPolicy.disableInternalSubagents &&
+            detectIllegalSubagentFanout(obj)
+          ) {
+            fanoutViolationDetected = true;
+            void killProcessTree(child, 'SIGTERM');
           }
         }
 
@@ -243,7 +236,7 @@ export class GrokBuildAdapter implements ProviderAdapter {
         });
       });
 
-      child.stderr.on('data', (chunk: Buffer) => {
+      child.stderr?.on('data', (chunk: Buffer) => {
         stderr += chunk.toString('utf8');
       });
 
@@ -276,7 +269,19 @@ export class GrokBuildAdapter implements ProviderAdapter {
         const wasCanceled = this.canceledAttempts.has(input.attemptId);
         this.canceledAttempts.delete(input.attemptId);
 
-        const parsed = this.parseStreamingJsonOutput(stdout);
+        for (const rem of lineBuffer.flush()) {
+          bufferedLines.push(rem);
+          const obj = tryParseJsonObject(rem);
+          if (
+            obj &&
+            input.subagentPolicy.disableInternalSubagents &&
+            detectIllegalSubagentFanout(obj)
+          ) {
+            fanoutViolationDetected = true;
+          }
+        }
+
+        const parsed = this.parseStreamingJsonOutput(bufferedLines.join('\n'));
         this.usageByAttempt.set(input.attemptId, parsed.usage);
         if (parsed.observedLimits) {
           this.lastObservedLimits = { ...this.lastObservedLimits, ...parsed.observedLimits };
@@ -357,39 +362,34 @@ export class GrokBuildAdapter implements ProviderAdapter {
     const observedLimits: Partial<ObservedLimits> = {};
 
     for (const line of rawStdout.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith('{')) continue;
-      try {
-        const obj = JSON.parse(trimmed) as Record<string, unknown>;
-        if (typeof obj.file_touched === 'string') {
-          filesTouched.add(obj.file_touched);
+      const obj = tryParseJsonObject(line);
+      if (!obj) continue;
+      if (typeof obj.file_touched === 'string') {
+        filesTouched.add(obj.file_touched);
+      }
+      if (Array.isArray(obj.files_touched)) {
+        for (const f of obj.files_touched) {
+          if (typeof f === 'string') filesTouched.add(f);
         }
-        if (Array.isArray(obj.files_touched)) {
-          for (const f of obj.files_touched) {
-            if (typeof f === 'string') filesTouched.add(f);
-          }
+      }
+      const usage = obj.usage as Record<string, number> | undefined;
+      if (usage) {
+        inputTokens = usage.prompt_tokens ?? usage.input_tokens ?? inputTokens;
+        outputTokens = usage.completion_tokens ?? usage.output_tokens ?? outputTokens;
+        cachedTokens = usage.cached_tokens ?? cachedTokens;
+        reasoningTokens = usage.reasoning_tokens ?? reasoningTokens;
+      }
+      const limits = obj.rate_limits as Record<string, number> | undefined;
+      if (limits) {
+        if (limits.requests_remaining !== undefined) {
+          observedLimits.requestsRemaining = limits.requests_remaining;
         }
-        const usage = obj.usage as Record<string, number> | undefined;
-        if (usage) {
-          inputTokens = usage.prompt_tokens ?? usage.input_tokens ?? inputTokens;
-          outputTokens = usage.completion_tokens ?? usage.output_tokens ?? outputTokens;
-          cachedTokens = usage.cached_tokens ?? cachedTokens;
-          reasoningTokens = usage.reasoning_tokens ?? reasoningTokens;
+        if (limits.tokens_remaining !== undefined) {
+          observedLimits.tokensRemaining = limits.tokens_remaining;
         }
-        const limits = obj.rate_limits as Record<string, number> | undefined;
-        if (limits) {
-          if (limits.requests_remaining !== undefined) {
-            observedLimits.requestsRemaining = limits.requests_remaining;
-          }
-          if (limits.tokens_remaining !== undefined) {
-            observedLimits.tokensRemaining = limits.tokens_remaining;
-          }
-        }
-        if (obj.structured_output !== undefined) {
-          structuredOutput = obj.structured_output;
-        }
-      } catch {
-        // Ignore non-JSON lines
+      }
+      if (obj.structured_output !== undefined) {
+        structuredOutput = obj.structured_output;
       }
     }
 
@@ -429,7 +429,7 @@ export class GrokBuildAdapter implements ProviderAdapter {
     const proc = this.activeProcesses.get(attemptId);
     if (!proc) return false;
     this.canceledAttempts.add(attemptId);
-    proc.kill('SIGTERM');
+    await killProcessTree(proc, 'SIGTERM');
     this.activeProcesses.delete(attemptId);
     return true;
   }

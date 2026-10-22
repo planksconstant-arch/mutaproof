@@ -1,6 +1,6 @@
 {
   "benchmarkPhase": "Phase 5 — New Adapters (Grok Build, Meta Muse, OpenCode, OpenClaw) & 5-Method Conformance Suite",
-  "timestamp": "2026-10-22T09:43:56.306Z",
+  "timestamp": "2026-10-22T15:16:52.268Z",
   "adapterCount": 7,
   "allFiveMethodsPassedCount": 7,
   "subagentFanoutBoundedCount": 7,
@@ -18,7 +18,7 @@
       "reportUsagePassed": true,
       "reportLimitsPassed": true,
       "cancelPassed": true,
-      "cancelLatencyMs": 5,
+      "cancelLatencyMs": 671,
       "subagentFanoutDisabledFlagVerified": true,
       "runtimeFanoutWatchdogVerified": true
     },
@@ -32,7 +32,7 @@
       "reportUsagePassed": true,
       "reportLimitsPassed": true,
       "cancelPassed": true,
-      "cancelLatencyMs": 6,
+      "cancelLatencyMs": 569,
       "subagentFanoutDisabledFlagVerified": true,
       "runtimeFanoutWatchdogVerified": true
     },
@@ -46,7 +46,7 @@
       "reportUsagePassed": true,
       "reportLimitsPassed": true,
       "cancelPassed": true,
-      "cancelLatencyMs": 6,
+      "cancelLatencyMs": 565,
       "subagentFanoutDisabledFlagVerified": true,
       "runtimeFanoutWatchdogVerified": true
     },
@@ -60,7 +60,7 @@
       "reportUsagePassed": true,
       "reportLimitsPassed": true,
       "cancelPassed": true,
-      "cancelLatencyMs": 7,
+      "cancelLatencyMs": 472,
       "subagentFanoutDisabledFlagVerified": true,
       "runtimeFanoutWatchdogVerified": true
     },
@@ -74,7 +74,7 @@
       "reportUsagePassed": true,
       "reportLimitsPassed": true,
       "cancelPassed": true,
-      "cancelLatencyMs": 9,
+      "cancelLatencyMs": 492,
       "subagentFanoutDisabledFlagVerified": true,
       "runtimeFanoutWatchdogVerified": true
     },
@@ -88,7 +88,7 @@
       "reportUsagePassed": true,
       "reportLimitsPassed": true,
       "cancelPassed": true,
-      "cancelLatencyMs": 6,
+      "cancelLatencyMs": 623,
       "subagentFanoutDisabledFlagVerified": true,
       "runtimeFanoutWatchdogVerified": true
     },
@@ -102,7 +102,7 @@
       "reportUsagePassed": true,
       "reportLimitsPassed": true,
       "cancelPassed": true,
-      "cancelLatencyMs": 6,
+      "cancelLatencyMs": 562,
       "subagentFanoutDisabledFlagVerified": true,
       "runtimeFanoutWatchdogVerified": true
     }

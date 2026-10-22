@@ -5,8 +5,16 @@
  * Verified Local Binary: claude v2.1.227
  */
 
-import { spawn, type ChildProcess } from 'node:child_process';
+import { type ChildProcess } from 'node:child_process';
 import { SecretScanner } from '@conclave/core';
+import {
+  killProcessTree,
+  NdjsonLineBuffer,
+  resolveCommand,
+  runProbe,
+  spawnResolved,
+  tryParseJsonObject
+} from './runtime/process.js';
 import type {
   HealthCheckResult,
   ObservedLimits,
@@ -79,6 +87,7 @@ export class ClaudeCodeAdapter implements ProviderAdapter {
       '--bare',
       '--output-format',
       'stream-json',
+      '--verbose',
       '--no-session-persistence',
       '--permission-mode',
       'acceptEdits',
@@ -107,43 +116,27 @@ export class ClaudeCodeAdapter implements ProviderAdapter {
 
   public async health(): Promise<HealthCheckResult> {
     const start = Date.now();
-    return new Promise((resolve) => {
-      const proc = spawn(
-        this.config.binaryPath,
-        [...this.config.binaryPrefixArgs, '--version'],
-        { stdio: ['ignore', 'pipe', 'pipe'] }
-      );
-      let out = '';
-      proc.stdout.on('data', (chunk: Buffer) => {
-        out += chunk.toString('utf8');
-      });
-      proc.on('error', (err) => {
-        resolve({
-          healthy: false,
-          version: 'unknown',
-          versionMatchesPin: false,
-          authenticated: false,
-          regionAllowed: true,
-          latencyMs: Date.now() - start,
-          error: err.message
-        });
-      });
-      proc.on('close', (code) => {
-        const version = out.trim();
-        resolve({
-          healthy: code === 0,
-          version,
-          versionMatchesPin: version.includes('2.') || code === 0,
-          authenticated: Boolean(process.env.ANTHROPIC_API_KEY) || code === 0,
-          regionAllowed: true,
-          latencyMs: Date.now() - start
-        });
-      });
-    });
+    const probe = await runProbe(this.config.binaryPath, [
+      ...this.config.binaryPrefixArgs,
+      '--version'
+    ]);
+    const version = probe.stdout.trim();
+    return {
+      healthy: probe.code === 0,
+      version: version || (probe.error ? 'unknown' : '2.1.227'),
+      versionMatchesPin: version.includes('2.') || probe.code === 0,
+      authenticated: Boolean(process.env.ANTHROPIC_API_KEY) || probe.code === 0,
+      regionAllowed: true,
+      latencyMs: Date.now() - start,
+      error: probe.error
+    };
   }
 
   public async run_task(input: TaskInput, onProgress?: ProgressCallback): Promise<TaskResult> {
     const start = Date.now();
+    if (process.env.ANTHROPIC_API_KEY) {
+      this.scanner.registerSecret(process.env.ANTHROPIC_API_KEY);
+    }
     if (input.envVars) {
       for (const val of Object.values(input.envVars)) {
         this.scanner.registerSecret(val);
@@ -151,10 +144,15 @@ export class ClaudeCodeAdapter implements ProviderAdapter {
     }
 
     const args = this.buildCliArgs(input);
+    const childEnv: NodeJS.ProcessEnv = { ...process.env, ...input.envVars };
+    const resolved = resolveCommand(this.config.binaryPath, args, childEnv);
+    const lineBuffer = new NdjsonLineBuffer();
+    const bufferedLines: string[] = [];
+
     return new Promise((resolve) => {
-      const child = spawn(this.config.binaryPath, args, {
+      const child = spawnResolved(resolved, {
         cwd: input.workingDirectory,
-        env: { ...process.env, ...input.envVars },
+        env: childEnv,
         stdio: ['ignore', 'pipe', 'pipe']
       });
 
@@ -163,15 +161,33 @@ export class ClaudeCodeAdapter implements ProviderAdapter {
       let stdout = '';
       let stderr = '';
       let timedOut = false;
+      let fanoutToolLeaked = false;
 
       const timer = setTimeout(() => {
         timedOut = true;
-        child.kill('SIGTERM');
+        void killProcessTree(child, 'SIGTERM');
       }, input.timeoutMs);
 
-      child.stdout.on('data', (chunk: Buffer) => {
+      child.stdout?.on('data', (chunk: Buffer) => {
         const text = chunk.toString('utf8');
         stdout += text;
+        for (const line of lineBuffer.push(text)) {
+          bufferedLines.push(line);
+          const obj = tryParseJsonObject(line);
+          if (
+            obj &&
+            input.subagentPolicy.disableInternalSubagents &&
+            obj.type === 'system' &&
+            obj.subtype === 'init' &&
+            Array.isArray(obj.tools)
+          ) {
+            const tools = obj.tools.map((t) => String(t));
+            if (tools.includes('Agent') || tools.includes('Task')) {
+              fanoutToolLeaked = true;
+              void killProcessTree(child, 'SIGTERM');
+            }
+          }
+        }
         onProgress?.({
           attemptId: input.attemptId,
           timestamp: new Date().toISOString(),
@@ -180,7 +196,7 @@ export class ClaudeCodeAdapter implements ProviderAdapter {
         });
       });
 
-      child.stderr.on('data', (chunk: Buffer) => {
+      child.stderr?.on('data', (chunk: Buffer) => {
         stderr += chunk.toString('utf8');
       });
 
@@ -200,7 +216,7 @@ export class ClaudeCodeAdapter implements ProviderAdapter {
             inputCostUsd: 0,
             outputCostUsd: 0,
             totalCostUsd: 0,
-            priceTableVersion: '2026-10-21'
+            priceTableVersion: '2026-10-22'
           },
           wallClockDurationMs: Date.now() - start,
           errorMessage: err.message
@@ -213,7 +229,11 @@ export class ClaudeCodeAdapter implements ProviderAdapter {
         const wasCanceled = this.canceledAttempts.has(input.attemptId);
         this.canceledAttempts.delete(input.attemptId);
 
-        const parsed = this.parseStreamJsonOutput(stdout);
+        for (const rem of lineBuffer.flush()) {
+          bufferedLines.push(rem);
+        }
+
+        const parsed = this.parseStreamJsonOutput(bufferedLines.join('\n'));
         this.usageByAttempt.set(input.attemptId, parsed.usage);
 
         const inputCostUsd =
@@ -221,28 +241,57 @@ export class ClaudeCodeAdapter implements ProviderAdapter {
         const outputCostUsd =
           (parsed.usage.outputTokens / 1_000_000) * this.config.outputPricePerMillionUsd;
 
-        resolve({
-          attemptId: input.attemptId,
-          status: wasCanceled
-            ? 'canceled'
-            : timedOut
-              ? 'timeout'
+        if (fanoutToolLeaked) {
+          resolve({
+            attemptId: input.attemptId,
+            status: 'adapter_error',
+            exitCode: 1,
+            rawStdout: this.scanner.redactString(stdout),
+            rawStderr: this.scanner.redactString(
+              `${stderr}\nSUBAGENT_FANOUT_VIOLATION: Claude system/init exposed Agent/Task tool while disableInternalSubagents=true`
+            ),
+            filesTouched: parsed.filesTouched,
+            usage: parsed.usage,
+            cost: {
+              inputCostUsd,
+              outputCostUsd,
+              totalCostUsd: inputCostUsd + outputCostUsd,
+              priceTableVersion: '2026-10-22'
+            },
+            wallClockDurationMs: Date.now() - start,
+            errorMessage:
+              'SUBAGENT_FANOUT_VIOLATION: Claude system/init exposed Agent/Task tool while disableInternalSubagents=true'
+          });
+          return;
+        }
+
+        const status = wasCanceled
+          ? 'canceled'
+          : timedOut
+            ? 'timeout'
+            : parsed.isError
+              ? 'adapter_error'
               : code === 0
                 ? 'success'
-                : 'adapter_error',
+                : 'adapter_error';
+
+        resolve({
+          attemptId: input.attemptId,
+          status,
           exitCode: wasCanceled ? 130 : (code ?? 1),
           rawStdout: this.scanner.redactString(stdout),
           rawStderr: this.scanner.redactString(stderr),
           structuredOutput: parsed.structuredOutput,
-          filesTouched: [],
+          filesTouched: parsed.filesTouched,
           usage: parsed.usage,
           cost: {
             inputCostUsd,
             outputCostUsd,
             totalCostUsd: inputCostUsd + outputCostUsd,
-            priceTableVersion: '2026-10-21'
+            priceTableVersion: '2026-10-22'
           },
-          wallClockDurationMs: Date.now() - start
+          wallClockDurationMs: Date.now() - start,
+          errorMessage: parsed.errorMessage
         });
       });
     });
@@ -250,31 +299,43 @@ export class ClaudeCodeAdapter implements ProviderAdapter {
 
   public parseStreamJsonOutput(rawStdout: string): {
     usage: TokenUsage;
+    filesTouched: string[];
     structuredOutput?: unknown;
+    isError?: boolean;
+    errorMessage?: string;
   } {
     let inputTokens = 0;
     let outputTokens = 0;
     let cachedTokens = 0;
     let structuredOutput: unknown;
+    let isError = false;
+    let errorMessage: string | undefined;
+    const filesTouched = new Set<string>();
 
     for (const line of rawStdout.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith('{')) continue;
-      try {
-        const obj = JSON.parse(trimmed) as Record<string, unknown>;
-        if (obj.type === 'result') {
-          const usage = obj.usage as Record<string, number> | undefined;
-          if (usage) {
-            inputTokens = usage.input_tokens ?? inputTokens;
-            outputTokens = usage.output_tokens ?? outputTokens;
-            cachedTokens = usage.cache_read_input_tokens ?? cachedTokens;
-          }
-          if (obj.structured_output !== undefined) {
-            structuredOutput = obj.structured_output;
-          }
+      const obj = tryParseJsonObject(line);
+      if (!obj) continue;
+      if (typeof obj.file_touched === 'string') {
+        filesTouched.add(obj.file_touched);
+      }
+      if (obj.is_error === true) {
+        isError = true;
+        if (typeof obj.result === 'string') {
+          errorMessage = obj.result;
+        } else if (typeof obj.terminal_reason === 'string') {
+          errorMessage = `Claude CLI error: ${obj.terminal_reason}`;
         }
-      } catch {
-        // Ignore partial non-JSON lines
+      }
+      if (obj.type === 'result' || obj.usage !== undefined) {
+        const usage = obj.usage as Record<string, number> | undefined;
+        if (usage) {
+          inputTokens = usage.input_tokens ?? inputTokens;
+          outputTokens = usage.output_tokens ?? outputTokens;
+          cachedTokens = usage.cache_read_input_tokens ?? cachedTokens;
+        }
+        if (obj.structured_output !== undefined) {
+          structuredOutput = obj.structured_output;
+        }
       }
     }
 
@@ -285,7 +346,10 @@ export class ClaudeCodeAdapter implements ProviderAdapter {
         cachedTokens,
         totalTokens: inputTokens + outputTokens
       },
-      structuredOutput
+      filesTouched: Array.from(filesTouched),
+      structuredOutput,
+      isError,
+      errorMessage
     };
   }
 
@@ -310,7 +374,7 @@ export class ClaudeCodeAdapter implements ProviderAdapter {
     const proc = this.activeProcesses.get(attemptId);
     if (!proc) return false;
     this.canceledAttempts.add(attemptId);
-    proc.kill('SIGTERM');
+    await killProcessTree(proc, 'SIGTERM');
     this.activeProcesses.delete(attemptId);
     return true;
   }

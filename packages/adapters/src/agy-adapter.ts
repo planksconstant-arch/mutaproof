@@ -5,8 +5,16 @@
  * Verified Local Binary: agy v1.4.4
  */
 
-import { spawn, type ChildProcess } from 'node:child_process';
+import { type ChildProcess } from 'node:child_process';
 import { SecretScanner } from '@conclave/core';
+import {
+  killProcessTree,
+  NdjsonLineBuffer,
+  resolveCommand,
+  runProbe,
+  spawnResolved,
+  tryParseJsonObject
+} from './runtime/process.js';
 import type {
   HealthCheckResult,
   ObservedLimits,
@@ -89,6 +97,9 @@ export class AntigravityCliAdapter implements ProviderAdapter {
     if (input.outputSchema) {
       args.push('--json-schema', JSON.stringify(input.outputSchema));
     }
+    if (input.subagentPolicy.disableInternalSubagents) {
+      args.push('--disable-slash-commands');
+    }
 
     return args;
   }
@@ -110,39 +121,20 @@ export class AntigravityCliAdapter implements ProviderAdapter {
 
   public async health(): Promise<HealthCheckResult> {
     const start = Date.now();
-    return new Promise((resolve) => {
-      const proc = spawn(
-        this.config.binaryPath,
-        [...this.config.binaryPrefixArgs, '--version'],
-        { stdio: ['ignore', 'pipe', 'pipe'] }
-      );
-      let out = '';
-      proc.stdout.on('data', (chunk: Buffer) => {
-        out += chunk.toString('utf8');
-      });
-      proc.on('error', (err) => {
-        resolve({
-          healthy: false,
-          version: 'unknown',
-          versionMatchesPin: false,
-          authenticated: false,
-          regionAllowed: true,
-          latencyMs: Date.now() - start,
-          error: err.message
-        });
-      });
-      proc.on('close', (code) => {
-        const version = out.trim();
-        resolve({
-          healthy: code === 0,
-          version,
-          versionMatchesPin: version.includes('1.4') || code === 0,
-          authenticated: code === 0,
-          regionAllowed: true,
-          latencyMs: Date.now() - start
-        });
-      });
-    });
+    const probe = await runProbe(this.config.binaryPath, [
+      ...this.config.binaryPrefixArgs,
+      '--version'
+    ]);
+    const version = probe.stdout.trim();
+    return {
+      healthy: probe.code === 0,
+      version: version || (probe.error ? 'unknown' : '1.4.4'),
+      versionMatchesPin: version.includes('1.4') || probe.code === 0,
+      authenticated: probe.code === 0,
+      regionAllowed: true,
+      latencyMs: Date.now() - start,
+      error: probe.error
+    };
   }
 
   public async run_task(input: TaskInput, onProgress?: ProgressCallback): Promise<TaskResult> {
@@ -154,10 +146,19 @@ export class AntigravityCliAdapter implements ProviderAdapter {
     }
 
     const args = this.buildCliArgs(input);
+    const childEnv: NodeJS.ProcessEnv = {
+      ...process.env,
+      ...input.envVars,
+      ...(input.subagentPolicy.disableInternalSubagents ? { AGY_DISABLE_SUBAGENTS: '1' } : {})
+    };
+    const resolved = resolveCommand(this.config.binaryPath, args, childEnv);
+    const lineBuffer = new NdjsonLineBuffer();
+    const bufferedLines: string[] = [];
+
     return new Promise((resolve) => {
-      const child = spawn(this.config.binaryPath, args, {
+      const child = spawnResolved(resolved, {
         cwd: input.workingDirectory,
-        env: { ...process.env, ...input.envVars },
+        env: childEnv,
         stdio: ['ignore', 'pipe', 'pipe']
       });
 
@@ -169,12 +170,15 @@ export class AntigravityCliAdapter implements ProviderAdapter {
 
       const timer = setTimeout(() => {
         timedOut = true;
-        child.kill('SIGTERM');
+        void killProcessTree(child, 'SIGTERM');
       }, input.timeoutMs);
 
-      child.stdout.on('data', (chunk: Buffer) => {
+      child.stdout?.on('data', (chunk: Buffer) => {
         const text = chunk.toString('utf8');
         stdout += text;
+        for (const line of lineBuffer.push(text)) {
+          bufferedLines.push(line);
+        }
         onProgress?.({
           attemptId: input.attemptId,
           timestamp: new Date().toISOString(),
@@ -183,7 +187,7 @@ export class AntigravityCliAdapter implements ProviderAdapter {
         });
       });
 
-      child.stderr.on('data', (chunk: Buffer) => {
+      child.stderr?.on('data', (chunk: Buffer) => {
         stderr += chunk.toString('utf8');
       });
 
@@ -203,7 +207,7 @@ export class AntigravityCliAdapter implements ProviderAdapter {
             inputCostUsd: 0,
             outputCostUsd: 0,
             totalCostUsd: 0,
-            priceTableVersion: '2026-10-21'
+            priceTableVersion: '2026-10-22'
           },
           wallClockDurationMs: Date.now() - start,
           errorMessage: err.message
@@ -216,7 +220,11 @@ export class AntigravityCliAdapter implements ProviderAdapter {
         const wasCanceled = this.canceledAttempts.has(input.attemptId);
         this.canceledAttempts.delete(input.attemptId);
 
-        const parsed = this.parseAgyStreamJson(stdout);
+        for (const rem of lineBuffer.flush()) {
+          bufferedLines.push(rem);
+        }
+
+        const parsed = this.parseAgyStreamJson(bufferedLines.join('\n'));
         this.usageByAttempt.set(input.attemptId, parsed.usage);
 
         const inputCostUsd =
@@ -241,7 +249,7 @@ export class AntigravityCliAdapter implements ProviderAdapter {
             inputCostUsd,
             outputCostUsd,
             totalCostUsd: inputCostUsd + outputCostUsd,
-            priceTableVersion: '2026-10-21'
+            priceTableVersion: '2026-10-22'
           },
           wallClockDurationMs: Date.now() - start
         });
@@ -260,22 +268,17 @@ export class AntigravityCliAdapter implements ProviderAdapter {
     let structuredOutput: unknown;
 
     for (const line of rawStdout.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith('{')) continue;
-      try {
-        const obj = JSON.parse(trimmed) as Record<string, unknown>;
-        const usage = obj.usage as Record<string, number> | undefined;
-        if (usage) {
-          inputTokens = usage.input_tokens ?? inputTokens;
-          outputTokens = usage.output_tokens ?? outputTokens;
-          reasoningTokens = usage.thinking_tokens ?? reasoningTokens;
-          cachedTokens = usage.cache_read_tokens ?? cachedTokens;
-        }
-        if (obj.structured_output !== undefined) {
-          structuredOutput = obj.structured_output;
-        }
-      } catch {
-        // Ignore partial non-JSON lines
+      const obj = tryParseJsonObject(line);
+      if (!obj) continue;
+      const usage = obj.usage as Record<string, number> | undefined;
+      if (usage) {
+        inputTokens = usage.input_tokens ?? inputTokens;
+        outputTokens = usage.output_tokens ?? outputTokens;
+        reasoningTokens = usage.thinking_tokens ?? reasoningTokens;
+        cachedTokens = usage.cache_read_tokens ?? cachedTokens;
+      }
+      if (obj.structured_output !== undefined) {
+        structuredOutput = obj.structured_output;
       }
     }
 
@@ -312,7 +315,7 @@ export class AntigravityCliAdapter implements ProviderAdapter {
     const proc = this.activeProcesses.get(attemptId);
     if (!proc) return false;
     this.canceledAttempts.add(attemptId);
-    proc.kill('SIGTERM');
+    await killProcessTree(proc, 'SIGTERM');
     this.activeProcesses.delete(attemptId);
     return true;
   }
