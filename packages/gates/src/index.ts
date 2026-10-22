@@ -1,8 +1,8 @@
 /**
- * @conclave/gates — Deterministic Gate Runner & Phase 1 Walking Skeleton Orchestrator
+ * @conclave/gates — Deterministic Gate Runner, Evidence-Bound Critic Pipeline & Orchestrator
  * Implements:
- * - Credential-scrubbed deterministic gate execution (ownership_check, typecheck, lint, test, build)
- * - Phase 1 Walking Skeleton orchestrator built on top of PaperclipControlPlane + WorktreeSandboxManager
+ * - Credential-scrubbed deterministic gate execution (ownership_check, boundary_check, typecheck, lint, test, build)
+ * - Phase 1 Walking Skeleton + Phase 2 Evidence-Bound Cross-Family Critic Loop
  */
 
 import { exec } from 'node:child_process';
@@ -13,6 +13,7 @@ import {
   HashChainedAuditLog,
   SecretScanner,
   verifyDiffOwnership,
+  verifyModuleBoundaries,
   buildPreRunDisclosureManifest,
   type BudgetLimits,
   type GateCheckResult,
@@ -24,6 +25,9 @@ import {
 } from '@conclave/core';
 import type { PaperclipControlPlane } from '@conclave/paperclip-bridge';
 import type { WorktreeSandboxManager } from '@conclave/sandbox';
+import { CriticLoopOrchestrator } from './critic.js';
+
+export * from './critic.js';
 
 const execAsync = promisify(exec);
 
@@ -67,7 +71,9 @@ export class DeterministicGateRunner {
     task: TaskNode,
     worktreePath: string,
     filesTouched: string[],
-    commands: GateCommandSpec[]
+    commands: GateCommandSpec[],
+    touchedFilesContent?: Record<string, string>,
+    contractFilesContent?: Record<string, string>
   ): Promise<GateSuiteReport> {
     const suiteStart = Date.now();
     const checks: GateCheckResult[] = [];
@@ -96,7 +102,37 @@ export class DeterministicGateRunner {
       };
     }
 
-    // 2. Deterministic commands (typecheck, lint, test, build) in credential-free env
+    // 2. Mechanical Module Import & Contract Non-Shadowing Boundary Check
+    if (touchedFilesContent && contractFilesContent) {
+      const boundStart = Date.now();
+      const boundaryVerdict = verifyModuleBoundaries(
+        task,
+        touchedFilesContent,
+        contractFilesContent
+      );
+      checks.push({
+        gateName: 'boundary_check',
+        passed: boundaryVerdict.valid,
+        exitCode: boundaryVerdict.valid ? 0 : 1,
+        stdout: boundaryVerdict.valid
+          ? 'Module import and contract symbol boundaries verified.'
+          : '',
+        stderr: boundaryVerdict.violations.join('\n'),
+        durationMs: Date.now() - boundStart
+      });
+
+      if (!boundaryVerdict.valid) {
+        return {
+          attemptId,
+          taskId: task.id,
+          allPassed: false,
+          checks,
+          totalDurationMs: Date.now() - suiteStart
+        };
+      }
+    }
+
+    // 3. Deterministic commands (typecheck, lint, test, build) in credential-free env
     for (const spec of commands) {
       const checkResult = await this.runSingleCommand(spec.gateName, spec.command, worktreePath);
       checks.push(checkResult);
@@ -160,6 +196,12 @@ export interface Phase1RunRequest {
   gateCommands: GateCommandSpec[];
   budgetLimits?: BudgetLimits;
   maxParallelWorkers?: number;
+  /** Phase 2 optional Evidence-Bound Cross-Family Critic loop */
+  enableCriticLoop?: boolean;
+  criticAdapters?: string[];
+  leadAdapter?: string;
+  enforceCrossFamilyCritic?: boolean;
+  maxCriticRounds?: number;
 }
 
 export interface Phase1RunOutcome {
@@ -169,15 +211,17 @@ export interface Phase1RunOutcome {
 }
 
 /**
- * Phase 1 Walking Skeleton Orchestrator
+ * Conclave Orchestrator (Phase 1 Walking Skeleton + Phase 2 Evidence-Bound Critic Pipeline)
  * Coordinates:
  *   Paperclip Control Plane + Compilable Contract-First Planner + Conflict-Serialized DAG +
- *   Parallel Sandboxed Worktree Workers + Deterministic Gates + Branch Integrator + Unified Diff Report
+ *   Parallel Sandboxed Worktree Workers + Deterministic Gates + Cross-Family Critic Loop +
+ *   Branch Integrator + Unified Diff Report
  */
 export class Phase1Orchestrator {
   private readonly controlPlane: PaperclipControlPlane;
   private readonly sandboxManager: WorktreeSandboxManager;
   private readonly gateRunner: DeterministicGateRunner;
+  private readonly criticOrchestrator: CriticLoopOrchestrator;
   private readonly auditLog: HashChainedAuditLog;
 
   public constructor(
@@ -189,6 +233,12 @@ export class Phase1Orchestrator {
     this.sandboxManager = sandboxManager;
     this.auditLog = auditLog;
     this.gateRunner = new DeterministicGateRunner(auditLog.getScanner());
+    this.criticOrchestrator = new CriticLoopOrchestrator(
+      controlPlane,
+      sandboxManager,
+      this.gateRunner,
+      auditLog
+    );
   }
 
   public async executeRun(req: Phase1RunRequest): Promise<Phase1RunOutcome> {
@@ -210,7 +260,7 @@ export class Phase1Orchestrator {
     const baseSha = await this.sandboxManager.initialize();
     this.auditLog.append(req.runId, 'orchestrator', 'run.started', { baseSha });
 
-    // 1. Compile Task DAG & Auto-Serialize Overlapping Ownership
+    // 1. Compile Task DAG & Auto-Serialize Overlapping Ownership / Symbol Dependencies
     const compiledDag = compileTaskDAG(req.tasks);
     this.auditLog.append(req.runId, 'planner', 'dag.compiled', {
       waves: compiledDag.waves,
@@ -344,33 +394,66 @@ export class Phase1Orchestrator {
               execResult.cost.totalCostUsd
             );
 
-            const { filesTouched, unifiedDiff } =
+            let { filesTouched, unifiedDiff } =
               await this.sandboxManager.inspectWorktreeChanges(wtHandle, currentBaseRef);
+            const touchedContents = await this.sandboxManager.readTouchedFileContents(
+              wtHandle.worktreePath,
+              filesTouched
+            );
 
-            const gateReport = await this.gateRunner.runTaskGateSuite(
+            let gateReport = await this.gateRunner.runTaskGateSuite(
               attemptId,
               task,
               wtHandle.worktreePath,
               filesTouched,
-              req.gateCommands
+              req.gateCommands,
+              touchedContents,
+              req.contractFiles
             );
+
+            let totalWallClockMs = execResult.wallClockDurationMs + gateReport.totalDurationMs;
+            let totalTokensUsed = execResult.usage.totalTokens;
+            let totalCostUsd = execResult.cost.totalCostUsd;
+            let criticSummary = undefined;
+
+            // Phase 2: Evidence-Bound Cross-Family Critic Loop (only runs after deterministic gates pass!)
+            if (gateReport.allPassed && req.enableCriticLoop) {
+              const criticResult = await this.criticOrchestrator.runCriticLoop({
+                runId: req.runId,
+                task,
+                authorAdapterKey: assignment.adapterKey,
+                candidateCriticAdapters: req.criticAdapters ?? req.workerAdapters,
+                leadAdapterKey: req.leadAdapter,
+                enforceCrossFamily: req.enforceCrossFamilyCritic ?? true,
+                maxCriticRounds: req.maxCriticRounds ?? 2,
+                contractFiles: req.contractFiles,
+                gateCommands: req.gateCommands as {
+                  gateName: 'typecheck' | 'lint' | 'test' | 'build';
+                  command: string;
+                }[],
+                worktreeHandle: wtHandle,
+                baseRef: currentBaseRef,
+                initialGateReport: gateReport,
+                budgetLedger
+              });
+
+              criticSummary = criticResult.summary;
+              gateReport = criticResult.finalGateReport;
+              filesTouched = criticResult.finalFilesTouched;
+              unifiedDiff = criticResult.finalUnifiedDiff;
+              totalTokensUsed += criticResult.extraTokensUsed;
+              totalCostUsd += criticResult.extraCostUsd;
+              totalWallClockMs += criticResult.extraWallClockMs;
+            }
 
             if (gateReport.allPassed) {
               await this.sandboxManager.commitWorkerAttempt(
                 wtHandle,
                 `feat(${taskId}): ${task.title}`
               );
-              this.controlPlane.updateIssueStatus(
-                issueId,
-                'done',
-                execResult.cost.totalCostUsd
-              );
+              this.controlPlane.updateIssueStatus(issueId, 'done', totalCostUsd);
             } else {
-              this.controlPlane.updateIssueStatus(
-                issueId,
-                'blocked',
-                execResult.cost.totalCostUsd
-              );
+              this.controlPlane.updateIssueStatus(issueId, 'blocked', totalCostUsd);
             }
 
             const summary: TaskDiffSummary = {
@@ -381,9 +464,10 @@ export class Phase1Orchestrator {
               filesTouched,
               unifiedDiff,
               gateReport,
-              wallClockMs: execResult.wallClockDurationMs + gateReport.totalDurationMs,
-              tokensUsed: execResult.usage.totalTokens,
-              costUsd: execResult.cost.totalCostUsd
+              criticSummary,
+              wallClockMs: totalWallClockMs,
+              tokensUsed: totalTokensUsed,
+              costUsd: totalCostUsd
             };
 
             return summary;
@@ -394,12 +478,13 @@ export class Phase1Orchestrator {
           taskSummaries.push(s);
           if (!s.gateReport.allPassed) {
             const finalSnap = budgetLedger.getSnapshot(req.runId);
+            const escalated = s.criticSummary?.escalatedToHuman ?? false;
             return {
               disclosureManifest,
               auditLog: this.auditLog,
               report: {
                 runId: req.runId,
-                status: 'failed',
+                status: escalated ? 'escalated_to_human' : 'failed',
                 baseSha,
                 contractCompiledCleanly,
                 autoSerializedConflicts: compiledDag.autoSerializedEdges,

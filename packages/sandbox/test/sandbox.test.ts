@@ -8,8 +8,8 @@ import { WorktreeSandboxManager } from '../src/index.js';
 
 const execFileAsync = promisify(execFile);
 
-describe('@conclave/sandbox — Hermetic Git Worktrees & Contract Read-Only Protection', () => {
-  it('creates isolated worktrees, disables git hooks, locks contract/ read-only, and integrates branches cleanly', async () => {
+describe('@conclave/sandbox — Hermetic Git Worktrees, Ephemeral DB & Container Protection', () => {
+  it('creates isolated worktrees, disables git hooks, locks nested contract/** read-only, provisions ephemeral DB without polluting git diff, and builds hardened Docker args', async () => {
     const tmpBase = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-sandbox-test-'));
     const repoDir = path.join(tmpBase, 'repo');
     await fs.mkdir(repoDir, { recursive: true });
@@ -34,7 +34,8 @@ describe('@conclave/sandbox — Hermetic Git Worktrees & Contract Read-Only Prot
       const baseSha = await manager.initialize();
 
       const contractCommit = await manager.commitContractFiles('run_1', baseSha, {
-        'contract/types.ts': 'export interface User { id: string; }\n'
+        'contract/types.ts': 'export interface User { id: string; }\n',
+        'contract/nested/schema.json': '{"type":"object"}\n'
       });
 
       const wt1 = await manager.createWorkerWorktree(
@@ -50,8 +51,16 @@ describe('@conclave/sandbox — Hermetic Git Worktrees & Contract Read-Only Prot
         contractCommit.contractSha
       );
 
-      // Verify distinct port ranges allocated
+      // Verify distinct port ranges & ephemeral DB URLs allocated
       expect(wt1.allocatedPortRange[0]).not.toBe(wt2.allocatedPortRange[0]);
+      expect(wt1.ephemeralDbUrl).toMatch(/^sqlite:\/\//);
+      expect(wt1.ephemeralDbPath).not.toBe(wt2.ephemeralDbPath);
+
+      // Verify hardened Docker sandbox arguments
+      const dockerArgs = manager.buildDockerSandboxArgs(wt1);
+      expect(dockerArgs).toContain('--network=none');
+      expect(dockerArgs).toContain('--security-opt=no-new-privileges');
+      expect(dockerArgs.some((a) => a.endsWith(':/workspace/contract:ro'))).toBe(true);
 
       // Write non-overlapping files concurrently in both worktrees
       await fs.mkdir(path.join(wt1.worktreePath, 'src'), { recursive: true });
@@ -60,6 +69,7 @@ describe('@conclave/sandbox — Hermetic Git Worktrees & Contract Read-Only Prot
       await fs.mkdir(path.join(wt2.worktreePath, 'src'), { recursive: true });
       await fs.writeFile(path.join(wt2.worktreePath, 'src', 'b.ts'), 'export const b = 2;\n', 'utf8');
 
+      // Verify ephemeral DB does NOT pollute inspectWorktreeChanges
       const diff1 = await manager.inspectWorktreeChanges(wt1, contractCommit.contractSha);
       expect(diff1.filesTouched).toEqual(['src/a.ts']);
 

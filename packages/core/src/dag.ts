@@ -1,12 +1,15 @@
 /**
- * @conclave/core — Compilable Contract-First DAG Compiler & Conflict Serializer
+ * @conclave/core — Compilable Contract-First DAG Compiler, Conflict Serializer & Boundary Verifier
  * Implements ADR-0006:
  * - Validates task hierarchy & cycle freedom
  * - Enforces Single Owner Per Phase for shared config files (package.json, lockfiles, schemas)
+ * - Sound prefix + suffix + segment glob intersection (no false serialization on disjoint extensions)
+ * - Symbol-level producer/consumer dataflow dependency inference (exportsSymbols / importsSymbols)
  * - Automatically serializes tasks with overlapping writeGlobs or shared mutable resources
- * - Mechanically validates post-attempt git diff file paths against ownership.yaml writeGlobs
+ * - Mechanically validates post-attempt git diff file paths AND module import/contract boundaries
  */
 
+import path from 'node:path';
 import type { CompiledTaskDAG, SerializedConflictEdge, TaskNode } from './types.js';
 
 export const PROTECTED_SHARED_CONFIGS = [
@@ -87,7 +90,43 @@ function globStaticPrefix(glob: string): string {
 }
 
 /**
- * Conservatively checks if two file globs can match the same file path.
+ * Extracts static suffix after the last wildcard `*` or `?`.
+ */
+function globStaticSuffix(glob: string): string {
+  const norm = normalizePath(glob);
+  let lastWildcard = -1;
+  for (let i = 0; i < norm.length; i++) {
+    if (norm[i] === '*' || norm[i] === '?') {
+      lastWildcard = i;
+    }
+  }
+  if (lastWildcard === -1) return norm;
+  return norm.slice(lastWildcard + 1);
+}
+
+/**
+ * Checks if two single path segments (neither containing `/` or `**`) can match the same segment string.
+ */
+function singleSegmentsOverlap(segA: string, segB: string): boolean {
+  if (segA === segB) return true;
+  if (matchesGlob(segA, segB) || matchesGlob(segB, segA)) return true;
+  const prefA = globStaticPrefix(segA);
+  const prefB = globStaticPrefix(segB);
+  if (!(prefA.startsWith(prefB) || prefB.startsWith(prefA))) {
+    return false;
+  }
+  const suffA = globStaticSuffix(segA);
+  const suffB = globStaticSuffix(segB);
+  if (!(suffA.endsWith(suffB) || suffB.endsWith(suffA))) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Soundly checks if two file globs can match the same file path.
+ * Uses static prefix compatibility + static suffix compatibility + segment-level intersection
+ * so disjoint patterns like `src/**\/*.service.ts` and `src/**\/*.test.ts` do not falsely collide.
  */
 export function globsOverlap(globA: string, globB: string): boolean {
   const normA = normalizePath(globA);
@@ -97,10 +136,33 @@ export function globsOverlap(globA: string, globB: string): boolean {
 
   const prefA = globStaticPrefix(normA);
   const prefB = globStaticPrefix(normB);
-  if (prefA.startsWith(prefB) || prefB.startsWith(prefA)) {
-    return true;
+  const prefixesCompatible = prefA.startsWith(prefB) || prefB.startsWith(prefA);
+  if (!prefixesCompatible) {
+    return false;
   }
-  return false;
+
+  const suffA = globStaticSuffix(normA);
+  const suffB = globStaticSuffix(normB);
+  const suffixesCompatible = suffA.endsWith(suffB) || suffB.endsWith(suffA);
+  if (!suffixesCompatible) {
+    return false;
+  }
+
+  // If neither glob uses `**`, both must have the exact same segment count and overlap per segment
+  if (!normA.includes('**') && !normB.includes('**')) {
+    const segsA = normA.split('/');
+    const segsB = normB.split('/');
+    if (segsA.length !== segsB.length) {
+      return false;
+    }
+    for (let i = 0; i < segsA.length; i++) {
+      if (!singleSegmentsOverlap(segsA[i]!, segsB[i]!)) {
+        return false;
+      }
+    }
+  }
+
+  return true;
 }
 
 export function taskWriteGlobsOverlap(a: TaskNode, b: TaskNode): string | null {
@@ -132,9 +194,12 @@ export function compileTaskDAG(rawTasks: TaskNode[]): CompiledTaskDAG {
   const sharedConfigOwners = new Map<string, string>();
   for (const task of rawTasks) {
     for (const cfg of PROTECTED_SHARED_CONFIGS) {
-      const touchesProtected = task.writeGlobs.some((g) => matchesGlob(cfg, g) || normalizePath(g) === cfg);
+      const touchesProtected = task.writeGlobs.some(
+        (g) => matchesGlob(cfg, g) || normalizePath(g) === cfg
+      );
       if (touchesProtected) {
-        const declaredOwner = task.sharedConfigOwnerFor?.map(normalizePath).includes(cfg) ?? false;
+        const declaredOwner =
+          task.sharedConfigOwnerFor?.map(normalizePath).includes(cfg) ?? false;
         if (!declaredOwner) {
           throw new Error(
             `Task "${task.id}" writeGlobs match protected shared config "${cfg}" without explicit sharedConfigOwnerFor declaration (ADR-0006).`
@@ -151,7 +216,21 @@ export function compileTaskDAG(rawTasks: TaskNode[]): CompiledTaskDAG {
     }
   }
 
-  // Clone tasks so we can add conflict-serialization edges cleanly
+  // 2. Validate unique symbol exports across tasks in the same phase
+  const symbolExporters = new Map<string, string>();
+  for (const task of rawTasks) {
+    for (const sym of task.exportsSymbols ?? []) {
+      const existingExporter = symbolExporters.get(sym);
+      if (existingExporter && existingExporter !== task.id) {
+        throw new Error(
+          `Symbol export collision: symbol "${sym}" is exported by both "${existingExporter}" and "${task.id}".`
+        );
+      }
+      symbolExporters.set(sym, task.id);
+    }
+  }
+
+  // Clone tasks so we can add conflict-serialization and symbol-dataflow edges cleanly
   const tasks = new Map<string, TaskNode>();
   for (const t of rawTasks) {
     if (tasks.has(t.id)) {
@@ -162,7 +241,9 @@ export function compileTaskDAG(rawTasks: TaskNode[]): CompiledTaskDAG {
       writeGlobs: [...t.writeGlobs],
       readOnlyGlobs: [...t.readOnlyGlobs],
       deps: [...t.deps],
-      resources: t.resources ? [...t.resources] : []
+      resources: t.resources ? [...t.resources] : [],
+      exportsSymbols: t.exportsSymbols ? [...t.exportsSymbols] : [],
+      importsSymbols: t.importsSymbols ? [...t.importsSymbols] : []
     });
   }
 
@@ -194,9 +275,27 @@ export function compileTaskDAG(rawTasks: TaskNode[]): CompiledTaskDAG {
     return false;
   }
 
-  // 2. Automatic Conflict Serialization for overlapping writeGlobs or shared resources
-  const orderedIds = rawTasks.map((t) => t.id);
   const autoSerializedEdges: SerializedConflictEdge[] = [];
+
+  // 3. Symbol-level producer -> consumer dataflow dependency inference
+  for (const consumer of tasks.values()) {
+    for (const sym of consumer.importsSymbols ?? []) {
+      const producerId = symbolExporters.get(sym);
+      if (producerId && producerId !== consumer.id) {
+        if (!dependsTransitively(consumer.id, producerId)) {
+          consumer.deps.push(producerId);
+          autoSerializedEdges.push({
+            fromTaskId: producerId,
+            toTaskId: consumer.id,
+            reason: `Symbol dataflow dependency: "${producerId}" exports "${sym}" imported by "${consumer.id}"`
+          });
+        }
+      }
+    }
+  }
+
+  // 4. Automatic Conflict Serialization for overlapping writeGlobs or shared resources
+  const orderedIds = rawTasks.map((t) => t.id);
 
   for (let i = 0; i < orderedIds.length; i++) {
     for (let j = i + 1; j < orderedIds.length; j++) {
@@ -221,7 +320,7 @@ export function compileTaskDAG(rawTasks: TaskNode[]): CompiledTaskDAG {
     }
   }
 
-  // 3. Compute topological parallel execution waves & verify cycle-freedom
+  // 5. Compute topological parallel execution waves & verify cycle-freedom
   const remaining = new Set<string>(tasks.keys());
   const completed = new Set<string>();
   const waves: string[][] = [];
@@ -295,6 +394,121 @@ export function verifyDiffOwnership(
       violations.push(
         `Task "${task.id}" modified file "${file}" outside its allowed writeGlobs [${task.writeGlobs.join(', ')}].`
       );
+    }
+  }
+
+  return {
+    valid: violations.length === 0,
+    violations
+  };
+}
+
+/**
+ * Extracts exported top-level symbol identifiers (`export const X`, `export interface X`, `export type X`,
+ * `export function X`, `export class X`, `export enum X`) from TypeScript/JavaScript source.
+ */
+export function extractExportedSymbols(sourceCode: string): string[] {
+  const symbols = new Set<string>();
+  const regex =
+    /\bexport\s+(?:declare\s+)?(?:const|let|var|function|class|interface|type|enum)\s+([A-Za-z_$][A-Za-z0-9_$]*)/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(sourceCode)) !== null) {
+    if (match[1]) {
+      symbols.add(match[1]);
+    }
+  }
+  return Array.from(symbols);
+}
+
+/**
+ * Extracts relative module specifiers from `import ... from './...'` or `export ... from './...'`.
+ */
+export function extractRelativeImportPaths(
+  fromFileRelPath: string,
+  sourceCode: string
+): string[] {
+  const results: string[] = [];
+  const fromDir = path.posix.dirname(normalizePath(fromFileRelPath));
+  const importRegex =
+    /\b(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\s+from\s+)?['"](\.[^'"]+)['"]/g;
+  let match: RegExpExecArray | null;
+  while ((match = importRegex.exec(sourceCode)) !== null) {
+    const spec = match[1]!;
+    const resolved = normalizePath(path.posix.normalize(path.posix.join(fromDir, spec)));
+    results.push(resolved);
+  }
+  return results;
+}
+
+/**
+ * Mechanically verifies module import boundaries and contract symbol non-shadowing:
+ * 1. Workers cannot import from files outside their `writeGlobs`, `readOnlyGlobs`, or `contract/**`.
+ * 2. Workers cannot re-declare/shadow top-level symbols already exported by `contract/**` files
+ *    unless the task explicitly declares `exportsSymbols` for that symbol (e.g. implementing a contract stub).
+ */
+export function verifyModuleBoundaries(
+  task: TaskNode,
+  touchedFilesContent: Record<string, string>,
+  contractFilesContent: Record<string, string>
+): OwnershipCheckVerdict {
+  const violations: string[] = [];
+
+  // Collect all runtime constants defined in non-.d.ts `contract/**` files
+  const contractSymbols = new Map<string, string>();
+  const runtimeConstRegex = /\bexport\s+(?:const|let|var|enum)\s+([A-Za-z_$][A-Za-z0-9_$]*)/g;
+  for (const [cPath, content] of Object.entries(contractFilesContent)) {
+    const normCPath = normalizePath(cPath);
+    if (!normCPath.startsWith('contract/') || normCPath.endsWith('.d.ts')) continue;
+    let m: RegExpExecArray | null;
+    while ((m = runtimeConstRegex.exec(content)) !== null) {
+      if (m[1]) {
+        contractSymbols.set(m[1], normCPath);
+      }
+    }
+  }
+
+  const allowedReadPatterns = [
+    'contract/**',
+    ...task.writeGlobs,
+    ...task.readOnlyGlobs
+  ];
+
+  const declaredTaskExports = new Set(task.exportsSymbols ?? []);
+
+  for (const [rawFilePath, content] of Object.entries(touchedFilesContent)) {
+    const filePath = normalizePath(rawFilePath);
+
+    // 1. Check relative imports stay within allowed boundaries (`contract/**`, `writeGlobs`, `readOnlyGlobs`)
+    const importedRelPaths = extractRelativeImportPaths(filePath, content);
+    for (const imp of importedRelPaths) {
+      // Allow matching with or without .js / .ts extension normalization
+      const candidatePaths = [
+        imp,
+        imp.replace(/\.js$/, '.ts'),
+        `${imp}.ts`,
+        `${imp}.js`,
+        `${imp}/index.ts`,
+        `${imp}/index.js`
+      ];
+      const allowed = candidatePaths.some((cand) =>
+        matchesAnyGlob(cand, allowedReadPatterns)
+      );
+      if (!allowed) {
+        violations.push(
+          `Boundary violation in "${filePath}": relative import "${imp}" reaches outside allowed writeGlobs/readOnlyGlobs/contract.`
+        );
+      }
+    }
+
+    // 2. Check contract constant/type shadowing (re-exporting/re-defining a `contract/` constant/type without importing)
+    const workerExports = extractExportedSymbols(content);
+    for (const sym of workerExports) {
+      const contractSource = contractSymbols.get(sym);
+      if (contractSource && !declaredTaskExports.has(sym)) {
+        violations.push(
+          `Contract symbol shadowing in "${filePath}": symbol "${sym}" is already authoritatively defined in "${contractSource}". Import it from contract instead of re-declaring.`
+        );
+      }
     }
   }
 

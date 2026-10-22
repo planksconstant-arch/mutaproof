@@ -3,10 +3,12 @@ import {
   BudgetLedger,
   BudgetLimitExceededError,
   compileTaskDAG,
+  globsOverlap,
   HashChainedAuditLog,
   ProviderExcludedError,
   SecretScanner,
   verifyDiffOwnership,
+  verifyModuleBoundaries,
   buildPreRunDisclosureManifest,
   type TaskNode
 } from '../src/index.js';
@@ -61,6 +63,88 @@ describe('@conclave/core — Contract-First DAG & Conflict Serialization (ADR-00
     ]);
   });
 
+  it('does NOT falsely serialize tasks with shared prefixes but disjoint file suffixes (e.g. *.service.ts vs *.test.ts)', () => {
+    expect(globsOverlap('src/**/*.service.ts', 'src/**/*.test.ts')).toBe(false);
+    expect(globsOverlap('src/*.controller.ts', 'src/*.repository.ts')).toBe(false);
+    expect(globsOverlap('src/**/*.ts', 'src/auth/*.service.ts')).toBe(true);
+
+    const tasks: TaskNode[] = [
+      {
+        id: 't_services',
+        title: 'Write service implementations',
+        prompt: 'Services',
+        type: 'core_logic',
+        depth: 1,
+        writeGlobs: ['src/**/*.service.ts'],
+        readOnlyGlobs: ['contract/**'],
+        deps: []
+      },
+      {
+        id: 't_tests',
+        title: 'Write unit tests',
+        prompt: 'Tests',
+        type: 'test',
+        depth: 1,
+        writeGlobs: ['src/**/*.test.ts'],
+        readOnlyGlobs: ['contract/**'],
+        deps: []
+      }
+    ];
+
+    const compiled = compileTaskDAG(tasks);
+    expect(compiled.autoSerializedEdges).toHaveLength(0);
+    expect(compiled.waves).toEqual([['t_services', 't_tests']]);
+  });
+
+  it('automatically infers symbol-level producer -> consumer dataflow dependencies and rejects duplicate symbol exports', () => {
+    const tasks: TaskNode[] = [
+      {
+        id: 't_consumer',
+        title: 'Consume TokenSigner',
+        prompt: 'Use TokenSigner',
+        type: 'core_logic',
+        depth: 1,
+        writeGlobs: ['src/consumer/**'],
+        readOnlyGlobs: ['contract/**', 'src/producer/**'],
+        importsSymbols: ['TokenSigner'],
+        deps: []
+      },
+      {
+        id: 't_producer',
+        title: 'Produce TokenSigner',
+        prompt: 'Export TokenSigner',
+        type: 'core_logic',
+        depth: 1,
+        writeGlobs: ['src/producer/**'],
+        readOnlyGlobs: ['contract/**'],
+        exportsSymbols: ['TokenSigner'],
+        deps: []
+      }
+    ];
+
+    const compiled = compileTaskDAG(tasks);
+    expect(compiled.waves).toEqual([['t_producer'], ['t_consumer']]);
+    expect(compiled.autoSerializedEdges[0]?.reason).toMatch(/Symbol dataflow dependency/);
+
+    // Duplicate symbol export collision
+    expect(() =>
+      compileTaskDAG([
+        ...tasks,
+        {
+          id: 't_duplicate_producer',
+          title: 'Duplicate TokenSigner',
+          prompt: 'Collision',
+          type: 'core_logic',
+          depth: 1,
+          writeGlobs: ['src/dup/**'],
+          readOnlyGlobs: [],
+          exportsSymbols: ['TokenSigner'],
+          deps: []
+        }
+      ])
+    ).toThrow(/Symbol export collision/);
+  });
+
   it('enforces Single Owner Per Phase for shared config files (package.json, lockfiles, schemas)', () => {
     const tasksWithoutOwnerFlag: TaskNode[] = [
       {
@@ -103,7 +187,7 @@ describe('@conclave/core — Contract-First DAG & Conflict Serialization (ADR-00
     expect(() => compileTaskDAG(twoOwnersSamePhase)).toThrow(/Single owner per phase/i);
   });
 
-  it('mechanically rejects diffs that modify contract/ or files outside writeGlobs', () => {
+  it('mechanically rejects diffs that modify contract/, files outside writeGlobs, illegal cross-worker imports, or shadowed contract symbols', () => {
     const task: TaskNode = {
       id: 't_ui',
       title: 'Build UI Component',
@@ -125,6 +209,40 @@ describe('@conclave/core — Contract-First DAG & Conflict Serialization (ADR-00
     const outOfBounds = verifyDiffOwnership(task, ['src/db/schema.ts']);
     expect(outOfBounds.valid).toBe(false);
     expect(outOfBounds.violations[0]).toMatch(/outside its allowed writeGlobs/);
+
+    // Verify module boundaries & contract symbol non-shadowing
+    const contractFiles = {
+      'contract/types.ts': 'export const SIGNATURE_HEADER = "x-sig";\nexport interface UserDto { id: string; }\n'
+    };
+
+    const validBoundary = verifyModuleBoundaries(
+      task,
+      {
+        'src/ui/Button.ts': 'import { SIGNATURE_HEADER } from "../../contract/types.js";\nexport const renderBtn = () => SIGNATURE_HEADER;\n'
+      },
+      contractFiles
+    );
+    expect(validBoundary.valid).toBe(true);
+
+    const illegalCrossImport = verifyModuleBoundaries(
+      task,
+      {
+        'src/ui/Button.ts': 'import { secretBilling } from "../billing/internal.js";\nexport const x = secretBilling;\n'
+      },
+      contractFiles
+    );
+    expect(illegalCrossImport.valid).toBe(false);
+    expect(illegalCrossImport.violations[0]).toMatch(/Boundary violation/);
+
+    const shadowedSymbol = verifyModuleBoundaries(
+      task,
+      {
+        'src/ui/Button.ts': 'export const SIGNATURE_HEADER = "wrong-header";\n'
+      },
+      contractFiles
+    );
+    expect(shadowedSymbol.valid).toBe(false);
+    expect(shadowedSymbol.violations[0]).toMatch(/Contract symbol shadowing/);
   });
 });
 
@@ -186,7 +304,6 @@ describe('@conclave/core — Secret Scanner & Hash-Chained Audit Log (ADR-0008)'
     // Simulate tampering
     events[0]!.payload.line = 'tampered';
     const checkAfterTamper = log.verifyIntegrity();
-    // Note: getEvents returns shallow copies of array, but payload was mutated in place
     expect(checkAfterTamper.valid).toBe(false);
     expect(checkAfterTamper.brokenAtSeq).toBe(1);
   });

@@ -7,7 +7,11 @@ import { promisify } from 'node:util';
 import { ScriptedWorkerAdapter } from '@conclave/adapters';
 import { PaperclipControlPlane } from '@conclave/paperclip-bridge';
 import { WorktreeSandboxManager } from '@conclave/sandbox';
-import { DeterministicGateRunner, Phase1Orchestrator } from '../src/index.js';
+import {
+  DeterministicGateRunner,
+  Phase1Orchestrator,
+  selectCrossFamilyCriticAdapter
+} from '../src/index.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -136,6 +140,204 @@ describe('@conclave/gates — Credential Scrubbing & Phase 1 Walking Skeleton Or
       expect(outcome.report.combinedUnifiedDiff).toContain('export const add');
       expect(outcome.report.combinedUnifiedDiff).toContain('export const formatSum');
       expect(outcome.auditLog.verifyIntegrity().valid).toBe(true);
+
+      await sandboxManager.destroyAll();
+    } finally {
+      await fs.rm(tmpBase, { recursive: true, force: true }).catch(() => {});
+    }
+  });
+});
+
+describe('@conclave/gates — Phase 2 Evidence-Bound Cross-Family Critic Pipeline (ADR-0007)', () => {
+  it('enforces cross-family critic selection and rejects same-family self-review', () => {
+    const controlPlane = new PaperclipControlPlane();
+    const claude1 = new ScriptedWorkerAdapter({
+      adapterKey: 'claude_1',
+      displayName: 'Claude 1',
+      family: 'anthropic',
+      handler: async () => ({ filesToWrite: {} })
+    });
+    const claude2 = new ScriptedWorkerAdapter({
+      adapterKey: 'claude_2',
+      displayName: 'Claude 2',
+      family: 'anthropic',
+      handler: async () => ({ filesToWrite: {} })
+    });
+    const agyCritic = new ScriptedWorkerAdapter({
+      adapterKey: 'agy_critic',
+      displayName: 'Gemini/Agy Critic',
+      family: 'google',
+      handler: async () => ({ filesToWrite: {} })
+    });
+
+    controlPlane.registerAdapter(claude1);
+    controlPlane.registerAdapter(claude2);
+    controlPlane.registerAdapter(agyCritic);
+
+    expect(() =>
+      selectCrossFamilyCriticAdapter(controlPlane, 'claude_1', ['claude_2'], true)
+    ).toThrow(/Cross-family critic violation/);
+
+    const selected = selectCrossFamilyCriticAdapter(
+      controlPlane,
+      'claude_1',
+      ['claude_2', 'agy_critic'],
+      true
+    );
+    expect(selected.criticAdapterKey).toBe('agy_critic');
+    expect(selected.crossFamilyEnforced).toBe(true);
+  });
+
+  it('mechanically discards false-alarm objections, catches real bugs via executable tests, fixes in Round 2, and caps at 2 rounds', async () => {
+    const tmpBase = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-p2-critic-'));
+    const repoDir = path.join(tmpBase, 'repo');
+    await fs.mkdir(repoDir, { recursive: true });
+
+    try {
+      await execFileAsync('git', ['init'], { cwd: repoDir });
+      await execFileAsync('git', ['config', 'user.name', 'Test'], { cwd: repoDir });
+      await execFileAsync('git', ['config', 'user.email', 'test@conclave.local'], { cwd: repoDir });
+
+      await fs.writeFile(
+        path.join(repoDir, 'package.json'),
+        JSON.stringify({ name: 'critic-test', type: 'module' }, null, 2),
+        'utf8'
+      );
+      await execFileAsync('git', ['add', '-A'], { cwd: repoDir });
+      await execFileAsync('git', ['commit', '-m', 'initial'], { cwd: repoDir });
+
+      const controlPlane = new PaperclipControlPlane();
+
+      // Author (Anthropic):
+      // - Initial attempt (`task_div_att1`) has a divide-by-zero bug (returns Infinity instead of throwing RangeError),
+      //   which passes the happy-path unit test (`divide(10, 2) === 5`).
+      // - Revision 1 (`task_div_rev1`) fixes the bug after receiving the Critic's verified failing test!
+      const authorClaude = new ScriptedWorkerAdapter({
+        adapterKey: 'claude_author',
+        displayName: 'Claude Author',
+        family: 'anthropic',
+        handler: async (input) => {
+          if (input.attemptId === 'task_div_att1') {
+            return {
+              filesToWrite: {
+                'src/divide.mjs': 'export function safeDivide(a, b) { return a / b; }\n',
+                'test/divide.test.mjs':
+                  'import test from "node:test";\nimport assert from "node:assert/strict";\nimport { safeDivide } from "../src/divide.mjs";\ntest("happy path", () => { assert.equal(safeDivide(10, 2), 5); });\n'
+              }
+            };
+          }
+          if (input.attemptId === 'task_div_rev1') {
+            return {
+              filesToWrite: {
+                'src/divide.mjs':
+                  'export function safeDivide(a, b) { if (b === 0) throw new RangeError("Division by zero"); return a / b; }\n'
+              }
+            };
+          }
+          return { filesToWrite: {} };
+        }
+      });
+
+      // Critic (Google — different model family):
+      // Round 1: emits 3 objections:
+      //  1) Prose nitpick without evidence -> MUST BE DISCARDED
+      //  2) Hallucinated bug whose test actually PASSES on candidate code -> MUST BE DISCARDED
+      //  3) Real divide-by-zero bug with an executable failing test -> MUST BE VERIFIED
+      // Round 2: approves the fixed code!
+      const criticAgy = new ScriptedWorkerAdapter({
+        adapterKey: 'agy_critic',
+        displayName: 'Antigravity Critic',
+        family: 'google',
+        handler: async (input) => {
+          if (input.attemptId === 'task_div_critic_r1') {
+            const response = {
+              approved: false,
+              objections: [
+                {
+                  id: 'obj_nitpick_prose',
+                  summary: 'Prefer arrow function syntax',
+                  severity: 'error'
+                  // Missing evidence!
+                },
+                {
+                  id: 'obj_hallucinated_passing_test',
+                  summary: 'Claimed safeDivide(20, 4) is broken',
+                  severity: 'error',
+                  evidence: {
+                    kind: 'failing_test',
+                    testFilePath: 'test/critic_hallucinated.test.mjs',
+                    testFileContent:
+                      'import test from "node:test";\nimport assert from "node:assert/strict";\nimport { safeDivide } from "../src/divide.mjs";\ntest("hallucinated", () => { assert.equal(safeDivide(20, 4), 5); });\n'
+                  }
+                },
+                {
+                  id: 'obj_div_zero',
+                  summary: 'safeDivide(10, 0) returns Infinity instead of throwing RangeError',
+                  severity: 'critical',
+                  evidence: {
+                    kind: 'failing_test',
+                    testFilePath: 'test/critic_div_zero.test.mjs',
+                    testFileContent:
+                      'import test from "node:test";\nimport assert from "node:assert/strict";\nimport { safeDivide } from "../src/divide.mjs";\ntest("throws RangeError on zero divisor", () => { assert.throws(() => safeDivide(10, 0), RangeError); });\n'
+                  }
+                }
+              ]
+            };
+            return {
+              filesToWrite: {},
+              stdoutMessage: JSON.stringify(response)
+            };
+          }
+          return {
+            filesToWrite: {},
+            stdoutMessage: JSON.stringify({ approved: true, objections: [] })
+          };
+        }
+      });
+
+      controlPlane.registerAdapter(authorClaude);
+      controlPlane.registerAdapter(criticAgy);
+
+      const sandboxManager = new WorktreeSandboxManager(repoDir, path.join(tmpBase, 'worktrees'));
+      const orchestrator = new Phase1Orchestrator(controlPlane, sandboxManager);
+
+      const outcome = await orchestrator.executeRun({
+        runId: 'run_p2_critic_test',
+        contractFiles: {
+          'contract/math.d.ts': 'export declare function safeDivide(a: number, b: number): number;\n'
+        },
+        tasks: [
+          {
+            id: 'task_div',
+            title: 'Implement safeDivide',
+            prompt: 'Implement safeDivide(a, b) that throws RangeError when b === 0',
+            type: 'core_logic',
+            depth: 1,
+            writeGlobs: ['src/**', 'test/**'],
+            readOnlyGlobs: ['contract/**'],
+            preferredAdapter: 'claude_author',
+            deps: []
+          }
+        ],
+        workerAdapters: ['claude_author'],
+        enableCriticLoop: true,
+        criticAdapters: ['agy_critic'],
+        gateCommands: [
+          {
+            gateName: 'test',
+            command: 'node --test test/divide.test.mjs'
+          }
+        ]
+      });
+
+      expect(outcome.report.status).toBe('done');
+      const taskSummary = outcome.report.taskSummaries[0]!;
+      expect(taskSummary.criticSummary).toBeDefined();
+      expect(taskSummary.criticSummary!.outcome).toBe('fixed_in_round_2');
+      expect(taskSummary.criticSummary!.roundsExecuted).toBe(2);
+      expect(taskSummary.criticSummary!.totalValidBugsCaught).toBe(1);
+      expect(taskSummary.criticSummary!.totalFalseAlarmsDiscarded).toBe(2);
+      expect(outcome.report.combinedUnifiedDiff).toContain('throw new RangeError');
 
       await sandboxManager.destroyAll();
     } finally {
