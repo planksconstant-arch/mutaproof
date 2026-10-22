@@ -1,0 +1,186 @@
+{
+  "timestamp": "2026-10-22T03:16:49.580Z",
+  "totalCases": 8,
+  "criticBlindspotBugCases": 6,
+  "phase2CriticBugsCaughtOnBlindspotSet": 0,
+  "phase3DisagreementMapBugsCaughtOnBlindspotSet": 6,
+  "additionalRealBugsCaughtOverCriticLoop": 6,
+  "minorityVoterWinsCount": 2,
+  "falseDivergencesOnCanonicalNoiseCase": 0,
+  "correlatedAllModelsHonestLimitVerified": true,
+  "phase2TotalCostUsd": 0.14,
+  "phase3TotalCostUsd": 0.211,
+  "costMultipleVsCriticLoop": 1.51,
+  "killCriterionPassed": true,
+  "killCriterionVerdict": "PASS — Disagreement Map caught +6 real correlated-blindspot bugs (6/6 vs 0/6 for Critic Loop) at a 1.51x cost multiple by leveraging lower-cost voters (Grok Build, Antigravity, Muse). Keep as opt-in high-risk module verifier.",
+  "cases": [
+    {
+      "id": "dmap_01_bankers_rounding",
+      "title": "IEEE-754 Bankers Rounding (Round-Half-To-Even Minority Voter Win)",
+      "category": "correlated_critic_blindspot",
+      "phase2CriticLoopBaseline": {
+        "passedCriticLoop": true,
+        "survivedGroundTruthOracle": false,
+        "costUsd": 0.0175,
+        "tokensUsed": 3650
+      },
+      "phase3DisagreementMap": {
+        "divergentInputCount": 2,
+        "confidenceLabel": "TIEBREAKER_RESOLVED_DIVERGENCE",
+        "winningAdapterKey": "grok_voter",
+        "winningWasMinorityVoter": true,
+        "tiebreakerInvoked": true,
+        "survivedGroundTruthOracle": true,
+        "costUsd": 0.0267,
+        "tokensUsed": 8950
+      }
+    },
+    {
+      "id": "dmap_02_rfc3986_percent_encode",
+      "title": "RFC 3986 §2.3 Strict URI Component Encoder",
+      "category": "correlated_critic_blindspot",
+      "phase2CriticLoopBaseline": {
+        "passedCriticLoop": true,
+        "survivedGroundTruthOracle": false,
+        "costUsd": 0.0175,
+        "tokensUsed": 3650
+      },
+      "phase3DisagreementMap": {
+        "divergentInputCount": 1,
+        "confidenceLabel": "TIEBREAKER_RESOLVED_DIVERGENCE",
+        "winningAdapterKey": "codex_voter",
+        "winningWasMinorityVoter": false,
+        "tiebreakerInvoked": true,
+        "survivedGroundTruthOracle": true,
+        "costUsd": 0.0267,
+        "tokensUsed": 8950
+      }
+    },
+    {
+      "id": "dmap_03_semver_prerelease_precedence",
+      "title": "SemVer 2.0.0 §11.3 Pre-Release Precedence Comparator",
+      "category": "correlated_critic_blindspot",
+      "phase2CriticLoopBaseline": {
+        "passedCriticLoop": true,
+        "survivedGroundTruthOracle": false,
+        "costUsd": 0.0175,
+        "tokensUsed": 3650
+      },
+      "phase3DisagreementMap": {
+        "divergentInputCount": 2,
+        "confidenceLabel": "TIEBREAKER_RESOLVED_DIVERGENCE",
+        "winningAdapterKey": "codex_voter",
+        "winningWasMinorityVoter": false,
+        "tiebreakerInvoked": true,
+        "survivedGroundTruthOracle": true,
+        "costUsd": 0.0267,
+        "tokensUsed": 8950
+      }
+    },
+    {
+      "id": "dmap_04_csv_rfc4180_escaped_quotes",
+      "title": "RFC 4180 CSV Row Parser (Doubled Internal Quotes)",
+      "category": "correlated_critic_blindspot",
+      "phase2CriticLoopBaseline": {
+        "passedCriticLoop": true,
+        "survivedGroundTruthOracle": false,
+        "costUsd": 0.0175,
+        "tokensUsed": 3650
+      },
+      "phase3DisagreementMap": {
+        "divergentInputCount": 1,
+        "confidenceLabel": "TIEBREAKER_RESOLVED_DIVERGENCE",
+        "winningAdapterKey": "agy_voter",
+        "winningWasMinorityVoter": false,
+        "tiebreakerInvoked": true,
+        "survivedGroundTruthOracle": true,
+        "costUsd": 0.0267,
+        "tokensUsed": 8950
+      }
+    },
+    {
+      "id": "dmap_05_interval_merge_touching",
+      "title": "Closed Interval Merger (Touching Boundary [1,2] + [2,3])",
+      "category": "correlated_critic_blindspot",
+      "phase2CriticLoopBaseline": {
+        "passedCriticLoop": true,
+        "survivedGroundTruthOracle": false,
+        "costUsd": 0.0175,
+        "tokensUsed": 3650
+      },
+      "phase3DisagreementMap": {
+        "divergentInputCount": 1,
+        "confidenceLabel": "TIEBREAKER_RESOLVED_DIVERGENCE",
+        "winningAdapterKey": "codex_voter",
+        "winningWasMinorityVoter": false,
+        "tiebreakerInvoked": true,
+        "survivedGroundTruthOracle": true,
+        "costUsd": 0.0267,
+        "tokensUsed": 8950
+      }
+    },
+    {
+      "id": "dmap_06_unicode_surrogate_truncate",
+      "title": "UTF-16 Surrogate-Safe String Truncator",
+      "category": "correlated_critic_blindspot",
+      "phase2CriticLoopBaseline": {
+        "passedCriticLoop": true,
+        "survivedGroundTruthOracle": false,
+        "costUsd": 0.0175,
+        "tokensUsed": 3650
+      },
+      "phase3DisagreementMap": {
+        "divergentInputCount": 1,
+        "confidenceLabel": "TIEBREAKER_RESOLVED_DIVERGENCE",
+        "winningAdapterKey": "grok_voter",
+        "winningWasMinorityVoter": true,
+        "tiebreakerInvoked": true,
+        "survivedGroundTruthOracle": true,
+        "costUsd": 0.0267,
+        "tokensUsed": 8950
+      }
+    },
+    {
+      "id": "dmap_07_correlated_leap_second",
+      "title": "Correlated Pretraining Blind Spot (ISO-8601 Leap Second :60Z)",
+      "category": "correlated_all_models_limit",
+      "phase2CriticLoopBaseline": {
+        "passedCriticLoop": true,
+        "survivedGroundTruthOracle": false,
+        "costUsd": 0.0175,
+        "tokensUsed": 3650
+      },
+      "phase3DisagreementMap": {
+        "divergentInputCount": 0,
+        "confidenceLabel": "EMPIRICAL_CONSENSUS_NOT_PROOF",
+        "winningAdapterKey": "grok_voter",
+        "winningWasMinorityVoter": false,
+        "tiebreakerInvoked": false,
+        "survivedGroundTruthOracle": false,
+        "costUsd": 0.0254,
+        "tokensUsed": 7000
+      }
+    },
+    {
+      "id": "dmap_08_canonical_float_key_order",
+      "title": "Portfolio Weight Calculator (Canonicalizer Suppressing False Divergence)",
+      "category": "canonicalizer_noise_suppression",
+      "phase2CriticLoopBaseline": {
+        "passedCriticLoop": true,
+        "survivedGroundTruthOracle": true,
+        "costUsd": 0.0175,
+        "tokensUsed": 3650
+      },
+      "phase3DisagreementMap": {
+        "divergentInputCount": 0,
+        "confidenceLabel": "EMPIRICAL_CONSENSUS_NOT_PROOF",
+        "winningAdapterKey": "grok_voter",
+        "winningWasMinorityVoter": false,
+        "tiebreakerInvoked": false,
+        "survivedGroundTruthOracle": true,
+        "costUsd": 0.0254,
+        "tokensUsed": 7000
+      }
+    }
+  ]
+}

@@ -1,26 +1,33 @@
 /**
- * @conclave/gates — Phase 2 Evidence-Bound Cross-Family Critic Engine (ADR-0007)
+ * @conclave/gates — Phase 2 SOTA Evidence-Bound Cross-Family Critic Engine (ADR-0007)
  * Implements:
- * 1. Strict Cross-Family Critic Selection (critic model family != author model family)
+ * 1. Cross-Family Critic Selection ranked by Empirical Bayesian Precision (`CriticPrecisionTracker`)
  * 2. Bounded Critic Input (diff + contract + deterministic gate report; never author transcripts)
- * 3. Mechanical CEGAR Evidence Verification in isolated throwaway verification worktrees
- *    - Discards prose nitpicks, non-blocking warnings, malformed critic tests, and tests that PASS on candidate code
- * 4. Hard 2-Round Critic Cap -> Squad Lead Escalation -> Human Approval Gate Escalation
+ * 3. Mechanical CEGAR Evidence Verification in isolated throwaway verification worktrees:
+ *    - Discards prose nitpicks (`missing_executable_evidence`), non-blocking warnings (`non_blocking_severity`),
+ *      path tampering (`illegal_evidence_target_path`), tautological/disconnected tests that never import the SUT
+ *      (`disconnected_or_tautological_evidence`), malformed syntax/import scripts (`malformed_critic_test`),
+ *      tests that PASS on candidate code (`evidence_did_not_fail_on_candidate`), and flaky tests (`flaky_non_reproducible_evidence`).
+ * 4. Permanent Regression Test Promotion (`promotedRegressionTests`) when a verified critic test passes after fix
+ * 5. Hard 2-Round Critic Cap -> Squad Lead Escalation -> Human Approval Gate Escalation
  */
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
+  matchesAnyGlob,
   normalizePath,
+  type BudgetLedger,
   type CriticEvidencePayload,
   type CriticLoopSummary,
   type CriticObjectionInput,
+  type CriticPrecisionStats,
   type CriticResolutionOutcome,
   type CriticRoundReport,
   type EvaluatedCriticObjection,
   type GateSuiteReport,
   type HashChainedAuditLog,
-  type BudgetLedger,
+  type ModelFamily,
   type TaskNode
 } from '@conclave/core';
 import type { PaperclipControlPlane } from '@conclave/paperclip-bridge';
@@ -49,22 +56,92 @@ export interface CriticLoopOptions {
 }
 
 /**
- * Selects a critic adapter from a different foundational model family than the author adapter (ADR-0007).
+ * Tracks empirical precision of critic adapters across runs so noisy critics lose priority.
+ */
+export class CriticPrecisionTracker {
+  private readonly stats = new Map<
+    string,
+    { family: ModelFamily; verified: number; discarded: number }
+  >();
+
+  public recordRoundOutcome(
+    criticAdapterKey: string,
+    family: ModelFamily,
+    verifiedCount: number,
+    discardedCount: number
+  ): void {
+    const existing = this.stats.get(criticAdapterKey) ?? {
+      family,
+      verified: 0,
+      discarded: 0
+    };
+    existing.verified += verifiedCount;
+    existing.discarded += discardedCount;
+    this.stats.set(criticAdapterKey, existing);
+  }
+
+  public getPrecisionStats(
+    criticAdapterKey: string,
+    family: ModelFamily = 'other'
+  ): CriticPrecisionStats {
+    const s = this.stats.get(criticAdapterKey) ?? {
+      family,
+      verified: 0,
+      discarded: 0
+    };
+    const bayesianPrecision = Number(
+      ((s.verified + 1) / (s.verified + s.discarded + 2)).toFixed(4)
+    );
+    return {
+      criticAdapterKey,
+      modelFamily: s.family,
+      verifiedObjections: s.verified,
+      discardedFalseAlarms: s.discarded,
+      bayesianPrecision
+    };
+  }
+
+  public listAllStats(): CriticPrecisionStats[] {
+    return Array.from(this.stats.entries()).map(([key, val]) =>
+      this.getPrecisionStats(key, val.family)
+    );
+  }
+}
+
+/**
+ * Selects a critic adapter from a different foundational model family than the author adapter (ADR-0007),
+ * ranking eligible cross-family candidates by empirical Bayesian precision when a tracker is provided.
  */
 export function selectCrossFamilyCriticAdapter(
   controlPlane: PaperclipControlPlane,
   authorAdapterKey: string,
   candidateCriticKeys: string[],
-  enforceCrossFamily = true
+  enforceCrossFamily = true,
+  precisionTracker?: CriticPrecisionTracker
 ): { criticAdapterKey: string; crossFamilyEnforced: boolean } {
   const authorAdapter = controlPlane.getAdapter(authorAdapterKey);
   const authorFamily = authorAdapter.capabilities().family;
 
-  for (const key of candidateCriticKeys) {
+  const crossFamilyCandidates = candidateCriticKeys.filter((key) => {
     const candidate = controlPlane.getAdapter(key);
-    if (candidate.capabilities().family !== authorFamily) {
-      return { criticAdapterKey: key, crossFamilyEnforced: true };
+    return candidate.capabilities().family !== authorFamily;
+  });
+
+  if (crossFamilyCandidates.length > 0) {
+    if (precisionTracker && crossFamilyCandidates.length > 1) {
+      crossFamilyCandidates.sort((a, b) => {
+        const pA = precisionTracker.getPrecisionStats(
+          a,
+          controlPlane.getAdapter(a).capabilities().family
+        ).bayesianPrecision;
+        const pB = precisionTracker.getPrecisionStats(
+          b,
+          controlPlane.getAdapter(b).capabilities().family
+        ).bayesianPrecision;
+        return pB - pA;
+      });
     }
+    return { criticAdapterKey: crossFamilyCandidates[0]!, crossFamilyEnforced: true };
   }
 
   if (!enforceCrossFamily && candidateCriticKeys.length > 0) {
@@ -114,7 +191,8 @@ export function buildBoundedCriticPrompt(
     `## INSTRUCTIONS (ADR-0007)`,
     `Respond ONLY with valid JSON matching {"approved": boolean, "objections": [...]}.`,
     `Every blocking objection MUST have severity "error" or "critical" and attach executable "evidence" ` +
-    `("failing_test", "repro_command", or "counterexample"). Any objection without executable evidence that fails on the candidate code will be mechanically discarded.`
+      `("failing_test", "repro_command", or "counterexample") that imports and exercises the candidate implementation. ` +
+      `Any objection without executable evidence that deterministically fails on the candidate code will be mechanically discarded.`
   ].join('\n');
 }
 
@@ -126,7 +204,6 @@ export function parseCriticOutput(rawStdout: string): CriticParsedResponse {
   const fencedMatch = /```(?:json)?\s*([\s\S]*?)```/i.exec(trimmed);
   const candidateJson = fencedMatch ? fencedMatch[1]!.trim() : trimmed;
 
-  // Locate first '{' and last '}'
   const startIdx = candidateJson.indexOf('{');
   const endIdx = candidateJson.lastIndexOf('}');
   if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) {
@@ -134,13 +211,53 @@ export function parseCriticOutput(rawStdout: string): CriticParsedResponse {
   }
 
   try {
-    const parsed = JSON.parse(candidateJson.slice(startIdx, endIdx + 1)) as Partial<CriticParsedResponse>;
+    const parsed = JSON.parse(
+      candidateJson.slice(startIdx, endIdx + 1)
+    ) as Partial<CriticParsedResponse>;
     const objections = Array.isArray(parsed.objections) ? parsed.objections : [];
-    const approved = typeof parsed.approved === 'boolean' ? parsed.approved : objections.length === 0;
+    const approved =
+      typeof parsed.approved === 'boolean' ? parsed.approved : objections.length === 0;
     return { approved, objections };
   } catch {
     return { approved: true, objections: [] };
   }
+}
+
+/**
+ * Verifies that a critic's test/counterexample actually imports or references at least one
+ * implementation file touched by the author (preventing tautological `assert.equal(1, 2)` or `process.exit(1)` cheats).
+ */
+export function verifyEvidenceTargetsCandidate(
+  evidence: CriticEvidencePayload,
+  filesTouchedByAuthor: string[]
+): boolean {
+  const implFiles = filesTouchedByAuthor
+    .map(normalizePath)
+    .filter((f) => !f.includes('.test.') && !f.includes('.spec.'));
+
+  // If the author only touched test files, allow any non-empty evidence
+  if (implFiles.length === 0) return true;
+
+  const scriptText =
+    evidence.kind === 'failing_test'
+      ? evidence.testFileContent
+      : evidence.kind === 'counterexample'
+        ? evidence.assertionScript
+        : evidence.command;
+
+  // Reject raw unconditional `process.exit` without any import/require
+  const hasImportOrRequire =
+    /\bimport\b/.test(scriptText) || /\brequire\s*\(/.test(scriptText);
+  if (evidence.kind !== 'repro_command' && !hasImportOrRequire) {
+    return false;
+  }
+
+  // Check that the script references at least one implementation file basename or stem
+  return implFiles.some((implPath) => {
+    const base = path.posix.basename(implPath);
+    const stem = base.replace(/\.[^.]+$/, '');
+    return scriptText.includes(base) || scriptText.includes(stem);
+  });
 }
 
 /**
@@ -249,7 +366,18 @@ export class EvidenceBoundCriticVerifier {
       }
     }
 
-    // 4. Materialize a clean throwaway verification worktree detached at candidateSha
+    // 4. SUT-Coupling & Anti-Tautology Check: ensure the critic test actually imports/exercises the candidate code
+    if (!verifyEvidenceTargetsCandidate(evidence, filesTouchedByAuthor)) {
+      return {
+        objection,
+        verified: false,
+        discardReason: 'disconnected_or_tautological_evidence',
+        executionOutput: `Discarded objection "${objection.id}": critic evidence does not import or reference any candidate implementation file in [${filesTouchedByAuthor.join(', ')}].`,
+        durationMs: Date.now() - start
+      };
+    }
+
+    // 5. Materialize a clean throwaway verification worktree detached at candidateSha
     const verifyWorktreePath = await this.sandboxManager.createCriticVerificationWorktree(
       runId,
       task.id,
@@ -258,11 +386,15 @@ export class EvidenceBoundCriticVerifier {
     );
 
     try {
-      const execOutcome = await this.executeEvidenceInSandbox(verifyWorktreePath, objection.id, evidence);
-      const combinedOutput = `${execOutcome.stdout}\n${execOutcome.stderr}`.trim();
+      const execOutcome1 = await this.executeEvidenceInSandbox(
+        verifyWorktreePath,
+        objection.id,
+        evidence
+      );
+      const combinedOutput = `${execOutcome1.stdout}\n${execOutcome1.stderr}`.trim();
 
       // A valid critic evidence artifact MUST FAIL (exitCode !== 0) on the defective candidate code!
-      if (execOutcome.passed) {
+      if (execOutcome1.passed) {
         return {
           objection,
           verified: false,
@@ -302,7 +434,23 @@ export class EvidenceBoundCriticVerifier {
         };
       }
 
-      // Evidence genuinely reproduced a bug on the candidate code!
+      // 6. Double-Execution Determinism Check: re-run once in the same clean worktree to filter out flaky failures
+      const execOutcome2 = await this.executeEvidenceInSandbox(
+        verifyWorktreePath,
+        objection.id,
+        evidence
+      );
+      if (execOutcome2.passed) {
+        return {
+          objection,
+          verified: false,
+          discardReason: 'flaky_non_reproducible_evidence',
+          executionOutput: `Discarded objection "${objection.id}": critic evidence failed on run 1 but passed on run 2 (flaky/non-deterministic test).`,
+          durationMs: Date.now() - start
+        };
+      }
+
+      // Evidence genuinely and deterministically reproduced a bug on the candidate code!
       return {
         objection,
         verified: true,
@@ -310,7 +458,7 @@ export class EvidenceBoundCriticVerifier {
         durationMs: Date.now() - start
       };
     } finally {
-      await fs.rm(verifyWorktreePath, { recursive: true, force: true }).catch(() => { });
+      await fs.rm(verifyWorktreePath, { recursive: true, force: true }).catch(() => {});
     }
   }
 
@@ -357,18 +505,25 @@ export class CriticLoopOrchestrator {
   private readonly gateRunner: DeterministicGateRunner;
   private readonly verifier: EvidenceBoundCriticVerifier;
   private readonly auditLog: HashChainedAuditLog;
+  private readonly precisionTracker: CriticPrecisionTracker;
 
   public constructor(
     controlPlane: PaperclipControlPlane,
     sandboxManager: WorktreeSandboxManager,
     gateRunner: DeterministicGateRunner,
-    auditLog: HashChainedAuditLog
+    auditLog: HashChainedAuditLog,
+    precisionTracker = new CriticPrecisionTracker()
   ) {
     this.controlPlane = controlPlane;
     this.sandboxManager = sandboxManager;
     this.gateRunner = gateRunner;
     this.verifier = new EvidenceBoundCriticVerifier(sandboxManager, gateRunner);
     this.auditLog = auditLog;
+    this.precisionTracker = precisionTracker;
+  }
+
+  public getPrecisionTracker(): CriticPrecisionTracker {
+    return this.precisionTracker;
   }
 
   public async runCriticLoop(opts: CriticLoopOptions): Promise<{
@@ -387,7 +542,8 @@ export class CriticLoopOrchestrator {
       this.controlPlane,
       opts.authorAdapterKey,
       opts.candidateCriticAdapters,
-      opts.enforceCrossFamily ?? true
+      opts.enforceCrossFamily ?? true,
+      this.precisionTracker
     );
 
     const authorAdapter = this.controlPlane.getAdapter(opts.authorAdapterKey);
@@ -397,6 +553,7 @@ export class CriticLoopOrchestrator {
 
     const rounds: CriticRoundReport[] = [];
     const accumulatedVerifiedObjections: EvaluatedCriticObjection[] = [];
+    const promotedRegressionTests: string[] = [];
     let currentGateReport = opts.initialGateReport;
     let extraTokensUsed = 0;
     let extraCostUsd = 0;
@@ -453,6 +610,13 @@ export class CriticLoopOrchestrator {
         currentDiffState.filesTouched
       );
 
+      this.precisionTracker.recordRoundOutcome(
+        criticAdapterKey,
+        criticFamily,
+        verifiedObjections.length,
+        discardedObjections.length
+      );
+
       for (const v of verifiedObjections) {
         accumulatedVerifiedObjections.push(v);
       }
@@ -494,6 +658,7 @@ export class CriticLoopOrchestrator {
             outcome,
             rounds,
             maxRounds,
+            promotedRegressionTests,
             false,
             false
           ),
@@ -534,6 +699,14 @@ export class CriticLoopOrchestrator {
         extraTokensUsed += revExec.usage.totalTokens;
         extraCostUsd += revExec.cost.totalCostUsd;
 
+        // Run & promote verified critic regression tests on the revised code
+        const regressionChecks = await this.runAndPromoteVerifiedRegressionSuite(
+          opts.task,
+          opts.worktreeHandle.worktreePath,
+          verifiedObjections,
+          promotedRegressionTests
+        );
+
         currentDiffState = await this.sandboxManager.inspectWorktreeChanges(
           opts.worktreeHandle,
           opts.baseRef
@@ -553,11 +726,6 @@ export class CriticLoopOrchestrator {
           opts.contractFiles
         );
 
-        // Also run the critic's verified evidence on the revised code to verify the regression is fixed!
-        const regressionChecks = await this.runVerifiedRegressionSuite(
-          opts.worktreeHandle.worktreePath,
-          verifiedObjections
-        );
         currentGateReport.checks.push(...regressionChecks);
         currentGateReport.allPassed = currentGateReport.checks.every((c) => c.passed);
       }
@@ -597,6 +765,13 @@ export class CriticLoopOrchestrator {
       extraTokensUsed += leadExec.usage.totalTokens;
       extraCostUsd += leadExec.cost.totalCostUsd;
 
+      const regressionChecks = await this.runAndPromoteVerifiedRegressionSuite(
+        opts.task,
+        opts.worktreeHandle.worktreePath,
+        accumulatedVerifiedObjections,
+        promotedRegressionTests
+      );
+
       currentDiffState = await this.sandboxManager.inspectWorktreeChanges(
         opts.worktreeHandle,
         opts.baseRef
@@ -616,10 +791,6 @@ export class CriticLoopOrchestrator {
         opts.contractFiles
       );
 
-      const regressionChecks = await this.runVerifiedRegressionSuite(
-        opts.worktreeHandle.worktreePath,
-        accumulatedVerifiedObjections
-      );
       currentGateReport.checks.push(...regressionChecks);
       currentGateReport.allPassed = currentGateReport.checks.every((c) => c.passed);
 
@@ -634,6 +805,7 @@ export class CriticLoopOrchestrator {
             'resolved_by_squad_lead',
             rounds,
             maxRounds,
+            promotedRegressionTests,
             true,
             false
           ),
@@ -663,6 +835,7 @@ export class CriticLoopOrchestrator {
         'escalated_to_human',
         rounds,
         maxRounds,
+        promotedRegressionTests,
         Boolean(opts.leadAdapterKey),
         true,
         approval.id
@@ -676,9 +849,16 @@ export class CriticLoopOrchestrator {
     };
   }
 
-  private async runVerifiedRegressionSuite(
+  /**
+   * Executes verified critic evidence on the revised author worktree.
+   * If a critic `failing_test` now PASSES and falls within the task's allowed `writeGlobs`,
+   * it is PROMOTED and retained in the permanent test suite (`promotedRegressionTests`)!
+   */
+  private async runAndPromoteVerifiedRegressionSuite(
+    task: TaskNode,
     worktreePath: string,
-    verifiedObjections: EvaluatedCriticObjection[]
+    verifiedObjections: EvaluatedCriticObjection[],
+    promotedRegressionTests: string[]
   ) {
     const results = [];
     for (const v of verifiedObjections) {
@@ -688,12 +868,23 @@ export class CriticLoopOrchestrator {
         v.objection.id,
         ev
       );
-      // Clean up temporary critic files inside the author worktree after running regression check
       if (ev.kind === 'failing_test') {
-        await fs.rm(path.join(worktreePath, normalizePath(ev.testFilePath)), { force: true }).catch(() => { });
+        const normTestPath = normalizePath(ev.testFilePath);
+        const canPromote =
+          res.passed &&
+          matchesAnyGlob(normTestPath, task.writeGlobs) &&
+          !normTestPath.startsWith('__conclave_critic_');
+
+        if (canPromote) {
+          if (!promotedRegressionTests.includes(normTestPath)) {
+            promotedRegressionTests.push(normTestPath);
+          }
+        } else {
+          await fs.rm(path.join(worktreePath, normTestPath), { force: true }).catch(() => {});
+        }
       } else if (ev.kind === 'counterexample') {
         const scriptName = `__conclave_critic_ce_${v.objection.id.replace(/[^a-zA-Z0-9_-]/g, '_')}.mjs`;
-        await fs.rm(path.join(worktreePath, scriptName), { force: true }).catch(() => { });
+        await fs.rm(path.join(worktreePath, scriptName), { force: true }).catch(() => {});
       }
       results.push(res);
     }
@@ -730,6 +921,7 @@ export class CriticLoopOrchestrator {
     outcome: CriticResolutionOutcome,
     rounds: CriticRoundReport[],
     maxRoundsAllowed: number,
+    promotedRegressionTests: string[],
     escalatedToLead: boolean,
     escalatedToHuman: boolean,
     humanApprovalId?: string
@@ -750,6 +942,7 @@ export class CriticLoopOrchestrator {
       rounds,
       totalValidBugsCaught,
       totalFalseAlarmsDiscarded,
+      promotedRegressionTests: [...promotedRegressionTests],
       escalatedToLead,
       escalatedToHuman,
       humanApprovalId

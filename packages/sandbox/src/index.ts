@@ -42,6 +42,7 @@ export class WorktreeSandboxManager {
   private readonly worktreesRootDir: string;
   private readonly emptyHooksDir: string;
   private nextPortBase = 41000;
+  private repoLockChain: Promise<unknown> = Promise.resolve();
 
   public constructor(repoPath: string, worktreesRootDir?: string) {
     this.repoPath = path.resolve(repoPath);
@@ -437,10 +438,26 @@ export class WorktreeSandboxManager {
     await this.setModeRecursive(dir, 0o666);
   }
 
+  private withRepoAdminLock<T>(fn: () => Promise<T>): Promise<T> {
+    const next = this.repoLockChain.then(fn, fn);
+    this.repoLockChain = next.then(
+      () => undefined,
+      () => undefined
+    );
+    return next;
+  }
+
   private async git(cwd: string, args: string[]): Promise<{ stdout: string; stderr: string }> {
-    return execFileAsync('git', ['-c', `core.hooksPath=${this.emptyHooksDir}`, ...args], {
-      cwd,
-      maxBuffer: 16 * 1024 * 1024
-    });
+    const runGit = () =>
+      execFileAsync('git', ['-c', `core.hooksPath=${this.emptyHooksDir}`, ...args], {
+        cwd,
+        maxBuffer: 16 * 1024 * 1024
+      });
+    // Serialize administrative git worktree / branch creation commands on the shared .git dir
+    // so parallel Promise.all workers never collide on .git/worktrees/*/commondir on Windows NTFS.
+    if (cwd === this.repoPath || args[0] === 'worktree') {
+      return this.withRepoAdminLock(runGit);
+    }
+    return runGit();
   }
 }

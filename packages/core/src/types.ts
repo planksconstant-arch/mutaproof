@@ -195,8 +195,10 @@ export type DiscardReason =
   | 'non_blocking_severity'
   | 'missing_executable_evidence'
   | 'illegal_evidence_target_path'
+  | 'disconnected_or_tautological_evidence'
   | 'malformed_critic_test'
-  | 'evidence_did_not_fail_on_candidate';
+  | 'evidence_did_not_fail_on_candidate'
+  | 'flaky_non_reproducible_evidence';
 
 export interface EvaluatedCriticObjection {
   objection: CriticObjectionInput;
@@ -204,6 +206,15 @@ export interface EvaluatedCriticObjection {
   discardReason?: DiscardReason;
   executionOutput: string;
   durationMs: number;
+}
+
+export interface CriticPrecisionStats {
+  criticAdapterKey: string;
+  modelFamily: ModelFamily;
+  verifiedObjections: number;
+  discardedFalseAlarms: number;
+  /** Laplace-smoothed Bayesian precision: (verified + 1) / (verified + discarded + 2) */
+  bayesianPrecision: number;
 }
 
 export interface CriticRoundReport {
@@ -236,9 +247,87 @@ export interface CriticLoopSummary {
   rounds: CriticRoundReport[];
   totalValidBugsCaught: number;
   totalFalseAlarmsDiscarded: number;
+  /** Critic failing_test files that failed on buggy Round 1 code and passed on fixed Round 2 code, promoted into permanent test suite */
+  promotedRegressionTests: string[];
   escalatedToLead: boolean;
   escalatedToHuman: boolean;
   humanApprovalId?: string;
+}
+
+/**
+ * Phase 3: Disagreement Map (N-Version Differential Testing) Types (ADR-0013)
+ */
+export type DisagreementConfidenceLabel =
+  | 'EMPIRICAL_CONSENSUS_NOT_PROOF'
+  | 'ORACLE_VERIFIED_CONSENSUS'
+  | 'TIEBREAKER_RESOLVED_DIVERGENCE'
+  | 'ESCALATED_AMBIGUITY';
+
+export interface CanonicalizedExecutionValue {
+  kind: 'return' | 'throw';
+  /** Canonical JSON representation of return value (sorted keys, normalized -0/floats, stripped volatile fields) */
+  canonicalJson?: string;
+  /** Canonical error class name when kind === 'throw' (e.g. 'RangeError', 'TypeError', 'Error') */
+  errorName?: string;
+  /** Optional error code when kind === 'throw' */
+  errorCode?: string;
+  /** Raw error message (preserved for debugging, not used for equivalence key unless strictErrorMessage is set) */
+  rawErrorMessage?: string;
+  /** Deterministic equivalence hash/key used to cluster agreeing versions */
+  equivalenceKey: string;
+}
+
+export interface DisagreementCluster {
+  equivalenceKey: string;
+  representativeOutput: CanonicalizedExecutionValue;
+  voterAdapterKeys: string[];
+  voterFamilies: ModelFamily[];
+  includesReferenceOracle: boolean;
+}
+
+export interface DivergentInputCase {
+  inputIndex: number;
+  inputDescription: string;
+  inputArgsJson: string;
+  clusters: DisagreementCluster[];
+}
+
+export interface ModelVoterReliabilityRecord {
+  adapterKey: string;
+  modelFamily: ModelFamily;
+  passedDeterministicGates: boolean;
+  agreedWithWinningClusterCount: number;
+  totalInputsEvaluated: number;
+  agreementRate: number;
+  selectedAsWinner: boolean;
+  tokensUsed: number;
+  costUsd: number;
+}
+
+export interface DisagreementMapReport {
+  runId: string;
+  taskId: string;
+  seed: number;
+  voterCount: number;
+  distinctFamiliesCount: number;
+  totalInputsGenerated: number;
+  unanimousInputCount: number;
+  divergentInputCount: number;
+  divergentCases: DivergentInputCase[];
+  confidenceLabel: DisagreementConfidenceLabel;
+  confidenceDisclaimer: string;
+  winningAdapterKey?: string;
+  winningModelFamily?: ModelFamily;
+  winningWasMinorityVoter: boolean;
+  tiebreakerInvoked: boolean;
+  tiebreakerAdapterKey?: string;
+  tiebreakerReasoning?: string;
+  escalatedToHuman: boolean;
+  humanApprovalId?: string;
+  voterReliability: ModelVoterReliabilityRecord[];
+  totalTokens: number;
+  totalCostUsd: number;
+  wallClockMs: number;
 }
 
 export interface TaskDiffSummary {
@@ -250,6 +339,7 @@ export interface TaskDiffSummary {
   unifiedDiff: string;
   gateReport: GateSuiteReport;
   criticSummary?: CriticLoopSummary;
+  disagreementMapReport?: DisagreementMapReport;
   wallClockMs: number;
   tokensUsed: number;
   costUsd: number;

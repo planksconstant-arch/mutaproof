@@ -8,9 +8,11 @@ import { ScriptedWorkerAdapter } from '@conclave/adapters';
 import { PaperclipControlPlane } from '@conclave/paperclip-bridge';
 import { WorktreeSandboxManager } from '@conclave/sandbox';
 import {
+  CriticPrecisionTracker,
   DeterministicGateRunner,
   Phase1Orchestrator,
-  selectCrossFamilyCriticAdapter
+  selectCrossFamilyCriticAdapter,
+  verifyEvidenceTargetsCandidate
 } from '../src/index.js';
 
 const execFileAsync = promisify(execFile);
@@ -148,8 +150,8 @@ describe('@conclave/gates — Credential Scrubbing & Phase 1 Walking Skeleton Or
   });
 });
 
-describe('@conclave/gates — Phase 2 Evidence-Bound Cross-Family Critic Pipeline (ADR-0007)', () => {
-  it('enforces cross-family critic selection and rejects same-family self-review', () => {
+describe('@conclave/gates — Phase 2 SOTA Evidence-Bound Cross-Family Critic Pipeline (ADR-0007)', () => {
+  it('enforces cross-family critic selection, ranks critics by empirical Bayesian precision, and rejects tautological tests', () => {
     const controlPlane = new PaperclipControlPlane();
     const claude1 = new ScriptedWorkerAdapter({
       adapterKey: 'claude_1',
@@ -169,26 +171,62 @@ describe('@conclave/gates — Phase 2 Evidence-Bound Cross-Family Critic Pipelin
       family: 'google',
       handler: async () => ({ filesToWrite: {} })
     });
+    const grokCritic = new ScriptedWorkerAdapter({
+      adapterKey: 'grok_critic',
+      displayName: 'Grok Critic',
+      family: 'xai',
+      handler: async () => ({ filesToWrite: {} })
+    });
 
     controlPlane.registerAdapter(claude1);
     controlPlane.registerAdapter(claude2);
     controlPlane.registerAdapter(agyCritic);
+    controlPlane.registerAdapter(grokCritic);
 
     expect(() =>
       selectCrossFamilyCriticAdapter(controlPlane, 'claude_1', ['claude_2'], true)
     ).toThrow(/Cross-family critic violation/);
 
+    const tracker = new CriticPrecisionTracker();
+    // Suppose agy_critic spammed 5 false alarms while grok_critic caught 4 real bugs with 0 false alarms
+    tracker.recordRoundOutcome('agy_critic', 'google', 0, 5);
+    tracker.recordRoundOutcome('grok_critic', 'xai', 4, 0);
+
     const selected = selectCrossFamilyCriticAdapter(
       controlPlane,
       'claude_1',
-      ['claude_2', 'agy_critic'],
-      true
+      ['claude_2', 'agy_critic', 'grok_critic'],
+      true,
+      tracker
     );
-    expect(selected.criticAdapterKey).toBe('agy_critic');
+    expect(selected.criticAdapterKey).toBe('grok_critic');
     expect(selected.crossFamilyEnforced).toBe(true);
+
+    // Verify anti-tautology SUT coupling check
+    expect(
+      verifyEvidenceTargetsCandidate(
+        {
+          kind: 'failing_test',
+          testFilePath: 'test/tautology.test.mjs',
+          testFileContent: 'import assert from "node:assert"; assert.equal(1, 2);'
+        },
+        ['src/divide.mjs']
+      )
+    ).toBe(false);
+
+    expect(
+      verifyEvidenceTargetsCandidate(
+        {
+          kind: 'failing_test',
+          testFilePath: 'test/real.test.mjs',
+          testFileContent: 'import { safeDivide } from "../src/divide.mjs"; safeDivide(1, 0);'
+        },
+        ['src/divide.mjs']
+      )
+    ).toBe(true);
   });
 
-  it('mechanically discards false-alarm objections, catches real bugs via executable tests, fixes in Round 2, and caps at 2 rounds', async () => {
+  it('mechanically discards false-alarm & tautological objections, catches real bugs via executable tests, promotes verified regression tests, and fixes in Round 2', async () => {
     const tmpBase = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-p2-critic-'));
     const repoDir = path.join(tmpBase, 'repo');
     await fs.mkdir(repoDir, { recursive: true });
@@ -208,10 +246,6 @@ describe('@conclave/gates — Phase 2 Evidence-Bound Cross-Family Critic Pipelin
 
       const controlPlane = new PaperclipControlPlane();
 
-      // Author (Anthropic):
-      // - Initial attempt (`task_div_att1`) has a divide-by-zero bug (returns Infinity instead of throwing RangeError),
-      //   which passes the happy-path unit test (`divide(10, 2) === 5`).
-      // - Revision 1 (`task_div_rev1`) fixes the bug after receiving the Critic's verified failing test!
       const authorClaude = new ScriptedWorkerAdapter({
         adapterKey: 'claude_author',
         displayName: 'Claude Author',
@@ -238,12 +272,6 @@ describe('@conclave/gates — Phase 2 Evidence-Bound Cross-Family Critic Pipelin
         }
       });
 
-      // Critic (Google — different model family):
-      // Round 1: emits 3 objections:
-      //  1) Prose nitpick without evidence -> MUST BE DISCARDED
-      //  2) Hallucinated bug whose test actually PASSES on candidate code -> MUST BE DISCARDED
-      //  3) Real divide-by-zero bug with an executable failing test -> MUST BE VERIFIED
-      // Round 2: approves the fixed code!
       const criticAgy = new ScriptedWorkerAdapter({
         adapterKey: 'agy_critic',
         displayName: 'Antigravity Critic',
@@ -257,7 +285,17 @@ describe('@conclave/gates — Phase 2 Evidence-Bound Cross-Family Critic Pipelin
                   id: 'obj_nitpick_prose',
                   summary: 'Prefer arrow function syntax',
                   severity: 'error'
-                  // Missing evidence!
+                },
+                {
+                  id: 'obj_tautological_cheat',
+                  summary: 'Tautological assert(1 === 2) that never imports divide.mjs',
+                  severity: 'critical',
+                  evidence: {
+                    kind: 'failing_test',
+                    testFilePath: 'test/critic_tautology.test.mjs',
+                    testFileContent:
+                      'import test from "node:test";\nimport assert from "node:assert/strict";\ntest("fake failure", () => { assert.equal(1, 2); });\n'
+                  }
                 },
                 {
                   id: 'obj_hallucinated_passing_test',
@@ -336,7 +374,11 @@ describe('@conclave/gates — Phase 2 Evidence-Bound Cross-Family Critic Pipelin
       expect(taskSummary.criticSummary!.outcome).toBe('fixed_in_round_2');
       expect(taskSummary.criticSummary!.roundsExecuted).toBe(2);
       expect(taskSummary.criticSummary!.totalValidBugsCaught).toBe(1);
-      expect(taskSummary.criticSummary!.totalFalseAlarmsDiscarded).toBe(2);
+      expect(taskSummary.criticSummary!.totalFalseAlarmsDiscarded).toBe(3);
+      // Verify the passing critic test was promoted into the permanent regression suite!
+      expect(taskSummary.criticSummary!.promotedRegressionTests).toEqual([
+        'test/critic_div_zero.test.mjs'
+      ]);
       expect(outcome.report.combinedUnifiedDiff).toContain('throw new RangeError');
 
       await sandboxManager.destroyAll();

@@ -28,6 +28,7 @@ import type { WorktreeSandboxManager } from '@conclave/sandbox';
 import { CriticLoopOrchestrator } from './critic.js';
 
 export * from './critic.js';
+export * from './disagreement-map.js';
 
 const execAsync = promisify(exec);
 
