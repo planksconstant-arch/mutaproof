@@ -1,0 +1,24 @@
+diff --git a/tests/test_itsdangerous/test_signer.py b/tests/test_itsdangerous/test_signer.py
+index 9f8a2f0..d4c6c21 100644
+--- a/tests/test_itsdangerous/test_signer.py
++++ b/tests/test_itsdangerous/test_signer.py
+@@ -49,6 +49,19 @@ class TestSigner:
+             signer.unsign(bad_signed)
+ 
+         assert exc_info.value.payload == b"b"
++
++    def test_malformed_base64_signature(self, signer):
++        assert not signer.verify_signature(b"b", b"a")
++        assert not signer.validate(b"b.a")
++
++        with pytest.raises(BadSignature) as exc_info:
++            signer.unsign(b"b.a")
++
++        assert exc_info.value.payload == b"b"
++
++    def test_default_and_custom_salt(self):
++        assert Signer("secret-key").salt == b"itsdangerous.Signer"
++        assert Signer("secret-key", salt="custom-salt").salt == b"custom-salt"
+ 
+     def test_changed_value(self, signer):
+         signed = signer.sign("my string")

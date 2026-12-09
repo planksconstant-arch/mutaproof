@@ -1,23 +1,57 @@
 {
-  "name": "conclave-monorepo",
-  "version": "0.1.0",
-  "private": true,
-  "description": "Conclave — Open-Source Multi-Agent Coding Orchestrator Built on Paperclip",
+  "name": "conclave",
+  "version": "2.0.0",
+  "description": "Conclave — Open-Source ACH ('Verify, Don't Opine'): Hybrid Semantic + AST diff-scoped fault injection, warm Python & Vitest runners, mechanically verified latent-bug detection, auto-verified regression tests, 1-tool coding-agent MCP server, and tiny zero-dep MCP schema hash pinning.",
   "license": "Apache-2.0",
   "type": "module",
+  "bin": {
+    "conclave": "./bin/conclave.mjs"
+  },
+  "files": [
+    "bin/conclave.mjs",
+    "packages/check-diff/dist/conclave-diff.cjs",
+    "packages/mcp-pin/bin/mcp-pin.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "mutation-testing",
+    "semantic-mutation",
+    "ach",
+    "in-toto",
+    "ai-code-review",
+    "mcp",
+    "mcp-pin",
+    "typescript",
+    "python"
+  ],
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=22.14.0"
   },
   "scripts": {
     "build": "node scripts/run-all.mjs build",
+    "bundle:standalone": "node scripts/bundle-standalone.mjs",
     "typecheck": "tsc -b tsconfig.json",
     "lint": "node scripts/lint.mjs",
     "test": "vitest run",
-    "bench:phase1": "node --import tsx bench/run-phase1-benchmark.ts",
-    "bench:phase2": "node --import tsx bench/run-phase2-benchmark.ts",
-    "bench:phase3": "node --import tsx bench/run-phase3-benchmark.ts",
-    "bench:phase4": "node --import tsx bench/run-phase4-benchmark.ts",
-    "bench:phase5": "node --import tsx bench/run-phase5-benchmark.ts"
+    "conclave": "node bin/conclave.mjs",
+    "mcp": "node bin/conclave.mjs check-diff --mcp",
+    "bench:ach-vs-ast": "node --import tsx bench/run-ach-vs-syntactic-benchmark.ts",
+    "bench:ach-live-llm": "node --import tsx bench/run-ach-live-llm-proof.ts",
+    "bench:warm-runners": "node --import tsx bench/run-warm-runner-benchmark.ts",
+    "bench:jittest-live": "node --import tsx bench/run-jittest-live-proof.ts",
+    "bench:wild-torture": "node --import tsx bench/run-wild-torture-suite.ts",
+    "bench:popular-oss": "node --import tsx bench/run-popular-oss-field-test.ts",
+    "bench:open-pr-hunt": "node --import tsx bench/run-open-pr-hunt.ts",
+    "bench:held-out-eval": "node --import tsx bench/run-held-out-eval.ts",
+    "bench:held-out-v2": "node --import tsx bench/run-held-out-v2.ts",
+    "bench:held-out-v3": "node --import tsx bench/run-held-out-v3.ts",
+    "bench:held-out-v4": "node --import tsx bench/run-held-out-v4.ts",
+    "bench:go-rust-live": "node bench/run-go-rust-live-bench.mjs",
+    "bench:antigravity-claude": "node --import tsx bench/run-antigravity-claude-bench.ts",
+    "bench:direct-http-latency": "node --import tsx bench/run-direct-http-latency-bench.ts",
+    "bench:stryker-h2h": "node --import tsx bench/run-stryker-head-to-head.ts",
+    "verify:real-bugs": "node contrib/real-world-bugs/verify-real-bugs.mjs"
   },
   "devDependencies": {
     "@types/node": "24.0.0",

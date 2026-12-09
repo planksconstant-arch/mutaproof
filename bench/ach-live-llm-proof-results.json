@@ -1,0 +1,114 @@
+{
+  "benchmark": "conclave-ach-live-llm-and-verified-tests",
+  "executedAt": "2026-12-02T13:33:43.328Z",
+  "model": "agy:gemini-4-hydrogen-low",
+  "totalDurationMs": 452122.4,
+  "totals": {
+    "cases": 3,
+    "llmSemanticFaultsEvaluated": 10,
+    "provenUncaughtFaults": 11,
+    "autoVerifiedRegressionTests": 6,
+    "allInTotoAttestationsValid": true
+  },
+  "cases": [
+    {
+      "id": "click_f58ca3e8_live_llm",
+      "repo": "pallets/click",
+      "targetFile": "src/click/_utils.py",
+      "baselineTestsPassed": true,
+      "llmFaultsEvaluated": 3,
+      "builtinBehavioralEvaluated": 3,
+      "astFaultsEvaluated": 0,
+      "invalidSyntaxDiscarded": 0,
+      "equivalentFiltered": 0,
+      "provenUncaughtFaults": 6,
+      "verifiedRegressionTestsCount": 3,
+      "inTotoSignatureValid": true,
+      "durationMs": 187559.3,
+      "sampleVerifiedTests": [
+        {
+          "faultId": "sem_ach_2",
+          "filePath": "src/click/_utils.py",
+          "line": 24,
+          "description": "__deepcopy__ returns the underlying object() value instead of the Sentinel enum member, breaking identity checks (copy.deepcopy(UNSET) is UNSET).",
+          "status": "VERIFIED_KILLS_MUTANT",
+          "suggestedTestCode": "import copy\nfrom click._utils import FLAG_NEEDS_VALUE, UNSET\n\n\ndef test_ach_regression():\n    assert copy.deepcopy(UNSET) is UNSET\n    assert copy.deepcopy(FLAG_NEEDS_VALUE) is FLAG_NEEDS_VALUE\n"
+        },
+        {
+          "faultId": "sem_ach_1",
+          "filePath": "src/click/_utils.py",
+          "line": 21,
+          "description": "__copy__ returns the underlying object() value instead of the Sentinel enum member, breaking identity checks (copy.copy(UNSET) is UNSET).",
+          "status": "VERIFIED_KILLS_MUTANT",
+          "suggestedTestCode": "import copy\nfrom click._utils import FLAG_NEEDS_VALUE, UNSET\n\n\ndef test_ach_regression():\n    assert copy.copy(UNSET) is UNSET\n    assert copy.copy(FLAG_NEEDS_VALUE) is FLAG_NEEDS_VALUE\n"
+        },
+        {
+          "faultId": "sem_ach_3",
+          "filePath": "src/click/_utils.py",
+          "line": 27,
+          "description": "__reduce_ex__ attempts to reconstruct Sentinel by calling Sentinel(self.name) instead of getattr(Sentinel, self.name), which raises ValueError during unpickling.",
+          "status": "VERIFIED_KILLS_MUTANT",
+          "suggestedTestCode": "import pickle\nfrom click._utils import FLAG_NEEDS_VALUE, UNSET\n\n\ndef test_ach_regression():\n    for protocol in range(pickle.HIGHEST_PROTOCOL + 1):\n        assert pickle.loads(pickle.dumps(UNSET, protocol=protocol)) is UNSET\n        assert (\n            pickle.loads(pickle.dumps(FLAG_NEEDS_VALUE, protocol=protocol))\n            is FLAG_NEEDS_VALUE\n        )\n"
+        }
+      ]
+    },
+    {
+      "id": "click_93ba0075_live_llm",
+      "repo": "pallets/click",
+      "targetFile": "src/click/termui.py",
+      "baselineTestsPassed": true,
+      "llmFaultsEvaluated": 3,
+      "builtinBehavioralEvaluated": 1,
+      "astFaultsEvaluated": 0,
+      "invalidSyntaxDiscarded": 0,
+      "equivalentFiltered": 0,
+      "provenUncaughtFaults": 3,
+      "verifiedRegressionTestsCount": 2,
+      "inTotoSignatureValid": true,
+      "durationMs": 144697.4,
+      "sampleVerifiedTests": [
+        {
+          "faultId": "sem_ach_1",
+          "filePath": "src/click/termui.py",
+          "line": 94,
+          "description": "Checks stdout instead of stderr (and vice versa) when deciding whether to strip ANSI codes from the prompt.",
+          "status": "VERIFIED_KILLS_MUTANT",
+          "suggestedTestCode": "import sys\nfrom click import _compat\nfrom click.termui import _readline_prompt\n\n\ndef test_ach_regression(monkeypatch):\n    seen_streams = []\n\n    def fake_should_strip(stream, color=None):\n        seen_streams.append(stream)\n        return stream is sys.stderr\n\n    monkeypatch.setattr(_compat, \"should_strip_ansi\", fake_should_strip)\n    received = []\n    _readline_prompt(lambda t: (received.append(t), \"ok\")[1], \"\\x1b[31mhi\\x1b[0m\", err=True)\n    assert seen_streams == [sys.stderr]\n    assert received == [\"hi\"]\n"
+        },
+        {
+          "faultId": "sem_ach_3",
+          "filePath": "src/click/termui.py",
+          "line": 98,
+          "description": "Calls strip_ansi(text) without assigning its return value, leaving ANSI escape sequences in the prompt.",
+          "status": "VERIFIED_KILLS_MUTANT",
+          "suggestedTestCode": "from click import _compat\nfrom click.termui import _readline_prompt\n\n\ndef test_ach_regression(monkeypatch):\n    monkeypatch.setattr(_compat, \"should_strip_ansi\", lambda stream, color=None: True)\n    received = []\n    _readline_prompt(lambda t: (received.append(t), \"ok\")[1], \"\\x1b[32mhi\\x1b[0m\", err=False)\n    assert received == [\"hi\"]\n"
+        }
+      ]
+    },
+    {
+      "id": "itsdangerous_signer_live_llm",
+      "repo": "pallets/itsdangerous",
+      "targetFile": "src/itsdangerous/signer.py",
+      "baselineTestsPassed": true,
+      "llmFaultsEvaluated": 4,
+      "builtinBehavioralEvaluated": 2,
+      "astFaultsEvaluated": 8,
+      "invalidSyntaxDiscarded": 2,
+      "equivalentFiltered": 0,
+      "provenUncaughtFaults": 2,
+      "verifiedRegressionTestsCount": 1,
+      "inTotoSignatureValid": true,
+      "durationMs": 114895,
+      "sampleVerifiedTests": [
+        {
+          "faultId": "sem_ach_2",
+          "filePath": "src/itsdangerous/signer.py",
+          "line": 70,
+          "description": "String secret keys are not treated as single keys and are instead iterated character-by-character into single-character keys.",
+          "status": "VERIFIED_KILLS_MUTANT",
+          "suggestedTestCode": "from itsdangerous.signer import Signer\n\ndef test_ach_regression():\n    signer = Signer(\"my-secret-key\")\n    assert signer.secret_keys == [b\"my-secret-key\"]\n"
+        }
+      ]
+    }
+  ]
+}

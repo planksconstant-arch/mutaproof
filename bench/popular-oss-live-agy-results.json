@@ -1,0 +1,53 @@
+[
+  {
+    "name": "hono (src/utils/url.ts + live agy)",
+    "baselineTestsPassed": true,
+    "runner": "warm-vitest",
+    "crossFileSymbolsResolved": 8,
+    "validFaultsEvaluated": 6,
+    "equivalentFilteredCount": 0,
+    "verifiedRegressionTestsCount": 0,
+    "provenProductionBugs": [],
+    "provenUncaughtFaults": [
+      {
+        "id": "sem_builtin_1",
+        "filePath": "src/utils/url.ts",
+        "line": 60,
+        "category": "regex_anchor_bypass",
+        "severity": "high",
+        "originalSnippet": "  const match = label.match(/^\\:([^\\{\\}]+)(?:\\{(.+)\\})?$/)",
+        "mutatedSnippet": "  const match = label.match(/\\:([^\\{\\}]+)(?:\\{(.+)\\})?/)",
+        "description": "Strips start/end anchors (`^...$`) from validation regex so partial/smuggled payloads pass validation.",
+        "suggestedTest": "Test an invalid payload containing a valid substring plus leading/trailing junk and assert rejection.",
+        "source": "builtin_semantic",
+        "status": "SURVIVED",
+        "durationMs": 2221.2,
+        "equivalenceVerdict": "REAL_GAP",
+        "equivalenceReason": "Removing ^ and $ anchors causes labels containing ':' anywhere (e.g. 'foo:bar') to falsely match as parameter patterns instead of only labels starting with ':'.",
+        "suggestedTestVerified": false,
+        "suggestedTestVerificationStatus": "NOT_ATTEMPTED"
+      }
+    ],
+    "githubReview": {
+      "event": "COMMENT",
+      "body": "Conclave found **1 high-signal untested edge case(s)** where `vitest run src/utils/url.test.ts src/hono.test.ts src/middleware/mount/index.test.ts src/utils/mount.test.ts` stayed green under fault injection.",
+      "comments": [
+        {
+          "path": "src/utils/url.ts",
+          "line": 60,
+          "side": "RIGHT",
+          "body": "### Conclave: **PROVEN UNTESTED EDGE CASE**\n\nStrips start/end anchors (`^...$`) from validation regex so partial/smuggled payloads pass validation.\n\n> Mechanically verified: injecting this fault kept `vitest run src/utils/url.test.ts src/hono.test.ts src/middleware/mount/index.test.ts src/utils/mount.test.ts` green (`exit 0`).\n\n```diff\n-   const match = label.match(/^\\:([^\\{\\}]+)(?:\\{(.+)\\})?$/)\n+   const match = label.match(/\\:([^\\{\\}]+)(?:\\{(.+)\\})?/)\n```\n\n**Suggested test:** Test an invalid payload containing a valid substring plus leading/trailing junk and assert rejection.",
+          "kind": "VERIFIED_TEST_GAP",
+          "hasVerifiedFix": false
+        }
+      ],
+      "suppressedLowPriorityCount": 0
+    },
+    "durationSec": 162.79
+  },
+  {
+    "name": "nanoid (PR 055d170~1 + live agy)",
+    "error": "Command failed: C:\\Program Files\\nodejs\\node.exe N:\\codeauthmcp\\packages\\check-diff\\dist\\conclave-diff.cjs --diff 055d170~1 index.js --test C:\\Program Files\\nodejs\\node.exe --test test/index.test.js --local-agy --llm-model gemini-4-hydrogen-low --max-ast 2 --max-semantic 2 --concurrency 1\n",
+    "stderr": ""
+  }
+]

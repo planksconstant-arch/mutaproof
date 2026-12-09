@@ -1,0 +1,31 @@
+{
+  "name": "@conclave/check-diff",
+  "version": "2.0.0",
+  "description": "Self-contained, zero-dependency Open-Source ACH ('Verify, Don't Opine') — Hybrid Semantic + AST diff-scoped fault injection, warm Python & Vitest runners, mechanically verified latent-bug detection, auto-verified 1-click regression tests, 1-tool MCP server, and CI-only Ed25519 in-toto v1 attestations.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "conclave-diff": "./dist/conclave-diff.cjs"
+  },
+  "files": [
+    "dist/conclave-diff.cjs",
+    "README.md"
+  ],
+  "keywords": [
+    "mutation-testing",
+    "semantic-mutation",
+    "ach",
+    "in-toto",
+    "ai-code-review",
+    "mcp",
+    "claude-code",
+    "cursor",
+    "github-actions"
+  ],
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "dependencies": {}
+}

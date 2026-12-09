@@ -1,0 +1,330 @@
+{
+  "generatedAt": "2026-12-02T09:13:06.538Z",
+  "repoCacheDir": "C:\\Users\\NAMISH\\AppData\\Local\\Temp\\conclave-oss-bugbench-repos",
+  "pythonBinary": "C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\python.exe",
+  "totalVerifiedTasks": 15,
+  "tasks": [
+    {
+      "taskId": "markupsafe-3d809aed",
+      "repoSlug": "pallets/markupsafe",
+      "repoUrl": "https://github.com/pallets/markupsafe.git",
+      "commitSha": "3d809aed7b7b6af5c371bab68666857087335af9",
+      "parentSha": "37c44e554b1b05f8cec09424ad6057b79a0d88b0",
+      "commitDate": "2021-06-11",
+      "commitSubject": "raise error on missing single placeholder",
+      "commitBody": "",
+      "sourceFiles": [
+        "src/markupsafe/__init__.py"
+      ],
+      "testFiles": [
+        "tests/test_markupsafe.py"
+      ],
+      "changedSourceLines": 7,
+      "pytestTargets": [
+        "tests/test_markupsafe.py"
+      ],
+      "pythonPathRoot": "src"
+    },
+    {
+      "taskId": "click-c53d3732",
+      "repoSlug": "pallets/click",
+      "repoUrl": "https://github.com/pallets/click.git",
+      "commitSha": "c53d3732b98c764932e146c007146ad402acb229",
+      "parentSha": "bb695aaecdef95832d167fc1d508921745aa824e",
+      "commitDate": "2026-10-06",
+      "commitSubject": "Fix `show_envvar` output for a sequence or an empty `envvar`",
+      "commitBody": "",
+      "sourceFiles": [
+        "src/click/core.py"
+      ],
+      "testFiles": [
+        "tests/test_options.py"
+      ],
+      "changedSourceLines": 23,
+      "pytestTargets": [
+        "tests/test_options.py"
+      ],
+      "pythonPathRoot": "src"
+    },
+    {
+      "taskId": "click-f67c2bb6",
+      "repoSlug": "pallets/click",
+      "repoUrl": "https://github.com/pallets/click.git",
+      "commitSha": "f67c2bb6c2f055c1c7a57cd46c3697fc26a7742e",
+      "parentSha": "6d5bac5c712195cbfa9666ba0ecbf0573cdea356",
+      "commitDate": "2026-09-11",
+      "commitSubject": "Fix short help abbreviation",
+      "commitBody": "",
+      "sourceFiles": [
+        "src/click/utils.py"
+      ],
+      "testFiles": [
+        "tests/test_utils/test_make_default_short_help.py"
+      ],
+      "changedSourceLines": 52,
+      "pytestTargets": [
+        "tests/test_utils/test_make_default_short_help.py"
+      ],
+      "pythonPathRoot": "src"
+    },
+    {
+      "taskId": "click-f58ca3e8",
+      "repoSlug": "pallets/click",
+      "repoUrl": "https://github.com/pallets/click.git",
+      "commitSha": "f58ca3e81424a35626c8a475eb59ab95589008ce",
+      "parentSha": "420c8fb44eeadb537cae69d2fee3796e808558dd",
+      "commitDate": "2026-08-28",
+      "commitSubject": "Fix `copy`, `deepcopy` and `pickle` of `Sentinel` members",
+      "commitBody": "",
+      "sourceFiles": [
+        "src/click/_utils.py"
+      ],
+      "testFiles": [
+        "tests/test_utils/test_sentinel.py"
+      ],
+      "changedSourceLines": 9,
+      "pytestTargets": [
+        "tests/test_utils/test_sentinel.py"
+      ],
+      "pythonPathRoot": "src"
+    },
+    {
+      "taskId": "click-047adef2",
+      "repoSlug": "pallets/click",
+      "repoUrl": "https://github.com/pallets/click.git",
+      "commitSha": "047adef258fc25566163ffc3efd14effc0ef7352",
+      "parentSha": "00e592cea702e0b2caa0dee42489fdb1c22cd845",
+      "commitDate": "2026-07-31",
+      "commitSubject": "Preserve declaration order of help option names",
+      "commitBody": "Co-authored-by: Jochen Sprickerhof <git@jochen.sprickerhof.de>",
+      "sourceFiles": [
+        "src/click/core.py"
+      ],
+      "testFiles": [
+        "tests/test_commands.py"
+      ],
+      "changedSourceLines": 15,
+      "pytestTargets": [
+        "tests/test_commands.py"
+      ],
+      "pythonPathRoot": "src"
+    },
+    {
+      "taskId": "click-07c909f2",
+      "repoSlug": "pallets/click",
+      "repoUrl": "https://github.com/pallets/click.git",
+      "commitSha": "07c909f23f0f83b5ca137c167b9a134d66201f67",
+      "parentSha": "7925a3410d7098c28cfca3b2baa6c852666bbd14",
+      "commitDate": "2026-07-08",
+      "commitSubject": "Validate style() color arguments, fix explicit black color argument",
+      "commitBody": "",
+      "sourceFiles": [
+        "src/click/termui.py"
+      ],
+      "testFiles": [
+        "tests/test_utils/test_style.py"
+      ],
+      "changedSourceLines": 42,
+      "pytestTargets": [
+        "tests/test_utils/test_style.py"
+      ],
+      "pythonPathRoot": "src"
+    },
+    {
+      "taskId": "click-93ba0075",
+      "repoSlug": "pallets/click",
+      "repoUrl": "https://github.com/pallets/click.git",
+      "commitSha": "93ba0075f4881b858b61f89a753c7c10e330027e",
+      "parentSha": "240603f240a9ff179d834fede836060d897c6980",
+      "commitDate": "2026-06-30",
+      "commitSubject": "Strip ANSI from `confirm()` and `prompt()` when the stream don't support them",
+      "commitBody": "Closes #3572\nRefs #2969",
+      "sourceFiles": [
+        "src/click/termui.py"
+      ],
+      "testFiles": [
+        "tests/test_termui.py"
+      ],
+      "changedSourceLines": 14,
+      "pytestTargets": [
+        "tests/test_termui.py"
+      ],
+      "pythonPathRoot": "src"
+    },
+    {
+      "taskId": "click-399919f7",
+      "repoSlug": "pallets/click",
+      "repoUrl": "https://github.com/pallets/click.git",
+      "commitSha": "399919f740bfd26cb30d544877fafd03cfcd9091",
+      "parentSha": "ffcc7494c991c9197902fdf4995e11b2da3e9762",
+      "commitDate": "2026-05-29",
+      "commitSubject": "Support incremental output in the pager",
+      "commitBody": "Closes #3242 and #2542",
+      "sourceFiles": [
+        "src/click/termui.py"
+      ],
+      "testFiles": [
+        "tests/test_termui.py"
+      ],
+      "changedSourceLines": 4,
+      "pytestTargets": [
+        "tests/test_termui.py"
+      ],
+      "pythonPathRoot": "src"
+    },
+    {
+      "taskId": "click-82f377c5",
+      "repoSlug": "pallets/click",
+      "repoUrl": "https://github.com/pallets/click.git",
+      "commitSha": "82f377c547e1867d073f02bb8f476214d07e245b",
+      "parentSha": "648d7c403829013ade629d63ddbfe808f6b2b770",
+      "commitDate": "2026-05-23",
+      "commitSubject": "Fix deprecated label formatting",
+      "commitBody": "",
+      "sourceFiles": [
+        "src/click/core.py"
+      ],
+      "testFiles": [
+        "tests/test_commands.py",
+        "tests/test_options.py"
+      ],
+      "changedSourceLines": 5,
+      "pytestTargets": [
+        "tests/test_commands.py",
+        "tests/test_options.py"
+      ],
+      "pythonPathRoot": "src"
+    },
+    {
+      "taskId": "click-b7e5fd4c",
+      "repoSlug": "pallets/click",
+      "repoUrl": "https://github.com/pallets/click.git",
+      "commitSha": "b7e5fd4cc7de70280eccd39f2bb956df617e5519",
+      "parentSha": "5b1aba82745cbde04c75e0bab995e5ddf0804196",
+      "commitDate": "2026-05-23",
+      "commitSubject": "Fix broken fish completion and multiline help string",
+      "commitBody": "Fix regression introduced in 8.4.0 by #3126 and properly fix #3043 and #3502",
+      "sourceFiles": [
+        "src/click/shell_completion.py"
+      ],
+      "testFiles": [
+        "tests/test_shell_completion.py"
+      ],
+      "changedSourceLines": 26,
+      "pytestTargets": [
+        "tests/test_shell_completion.py"
+      ],
+      "pythonPathRoot": "src"
+    },
+    {
+      "taskId": "click-4d3db84b",
+      "repoSlug": "pallets/click",
+      "repoUrl": "https://github.com/pallets/click.git",
+      "commitSha": "4d3db84b251518e97299a38a5ca4bab3d01873a2",
+      "parentSha": "d42f15b71757de791a5781fb179fd972da9169f5",
+      "commitDate": "2026-05-21",
+      "commitSubject": "handle empty bytes in echo",
+      "commitBody": "",
+      "sourceFiles": [
+        "src/click/utils.py"
+      ],
+      "testFiles": [
+        "tests/test_utils.py"
+      ],
+      "changedSourceLines": 16,
+      "pytestTargets": [
+        "tests/test_utils.py"
+      ],
+      "pythonPathRoot": "src"
+    },
+    {
+      "taskId": "click-7d05a59b",
+      "repoSlug": "pallets/click",
+      "repoUrl": "https://github.com/pallets/click.git",
+      "commitSha": "7d05a59b9d46a415d85937630d1d812cf477f60a",
+      "parentSha": "4b24a6c8f6658ef89fd6db4dcaf8ee88eef75dfa",
+      "commitDate": "2026-05-19",
+      "commitSubject": "Fix get_parameter_source() during type conversion and eager callbacks",
+      "commitBody": "Record parameter source on the context immediately after consume_value(),\nbefore process_value() runs. In 8.4.0, set_parameter_source() was deferred\nuntil after type conversion and flag-group arbitration (0f71fe7, #3403), so\nget_parameter_source() returned None inside ParamType.convert() and eager\ncallbacks (#3458).\n\nWhen several options share one parameter name, the losing option still sets a\nprovisional source before process_value(); restore the previous source if\narbitration rejects it so the winner's origin is not replaced unintentionally.",
+      "sourceFiles": [
+        "src/click/core.py"
+      ],
+      "testFiles": [
+        "tests/test_defaults.py",
+        "tests/test_options.py"
+      ],
+      "changedSourceLines": 14,
+      "pytestTargets": [
+        "tests/test_defaults.py",
+        "tests/test_options.py"
+      ],
+      "pythonPathRoot": "src"
+    },
+    {
+      "taskId": "jmespath.py-b893fc2b",
+      "repoSlug": "jmespath/jmespath.py",
+      "repoUrl": "https://github.com/jmespath/jmespath.py.git",
+      "commitSha": "b893fc2bdd52fdd227a8cec3b7a26574de813e67",
+      "parentSha": "de035093b7e52c6a6ea4411f41d2aec10d499dcb",
+      "commitDate": "2017-03-09",
+      "commitSubject": "Add back support for order comparisons against strings",
+      "commitBody": "The validation added in 0.9.1 to make this compliant with the\nspec actually broke a number of people.  I've added this back\nand will work on getting the spec updated.\n\nFixes #124.",
+      "sourceFiles": [
+        "jmespath/visitor.py"
+      ],
+      "testFiles": [
+        "tests/test_search.py"
+      ],
+      "changedSourceLines": 13,
+      "pytestTargets": [
+        "tests/test_search.py"
+      ],
+      "pythonPathRoot": "."
+    },
+    {
+      "taskId": "jmespath.py-f23b1965",
+      "repoSlug": "jmespath/jmespath.py",
+      "repoUrl": "https://github.com/jmespath/jmespath.py.git",
+      "commitSha": "f23b1965bbb94ec66aecad0ab9f631f1072f9471",
+      "parentSha": "57263557099df8e8cf83368448936c147aebd3c7",
+      "commitDate": "2015-04-07",
+      "commitSubject": "Fix invalid-type error messages",
+      "commitBody": "Was always saying that the actual type was a string, which is\nwrong.",
+      "sourceFiles": [
+        "jmespath/functions.py"
+      ],
+      "testFiles": [
+        "tests/test_functions.py"
+      ],
+      "changedSourceLines": 8,
+      "pytestTargets": [
+        "tests/test_functions.py"
+      ],
+      "pythonPathRoot": "."
+    },
+    {
+      "taskId": "jmespath.py-90210baa",
+      "repoSlug": "jmespath/jmespath.py",
+      "repoUrl": "https://github.com/jmespath/jmespath.py.git",
+      "commitSha": "90210baa58bcb8316cfbd1e386222cc84861f937",
+      "parentSha": "9257f4ee961bd2aab31226e845f9e3730355175c",
+      "commitDate": "2014-10-18",
+      "commitSubject": "Fix lexer bug when lexing an empty string",
+      "commitBody": "",
+      "sourceFiles": [
+        "jmespath/exceptions.py",
+        "jmespath/lexer.py"
+      ],
+      "testFiles": [
+        "tests/test_lexer.py",
+        "tests/test_parser.py"
+      ],
+      "changedSourceLines": 10,
+      "pytestTargets": [
+        "tests/test_lexer.py",
+        "tests/test_parser.py"
+      ],
+      "pythonPathRoot": "."
+    }
+  ]
+}

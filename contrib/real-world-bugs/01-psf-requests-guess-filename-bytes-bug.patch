@@ -1,0 +1,37 @@
+diff --git a/src/requests/utils.py b/src/requests/utils.py
+index fff6edf..6196255 100644
+--- a/src/requests/utils.py
++++ b/src/requests/utils.py
+@@ -283,8 +283,12 @@ def get_netrc_auth(
+ def guess_filename(obj: Any) -> str | None:
+     """Tries to guess the filename of the given object."""
+     name = getattr(obj, "name", None)
+-    if name and isinstance(name, (str, bytes)) and name[0] != "<" and name[-1] != ">":
+-        return os.path.basename(name)  # type: ignore[return-value]  # urllib3 accepts bytes but types str only
++    if name and isinstance(name, (str, bytes)):
++        if isinstance(name, bytes):
++            if not name.startswith(b"<") and not name.endswith(b">"):
++                return os.path.basename(name)  # type: ignore[return-value]  # urllib3 accepts bytes but types str only
++        elif name[0] != "<" and name[-1] != ">":
++            return os.path.basename(name)
+ 
+ 
+ def extract_zipped_paths(path: str) -> str:
+diff --git a/tests/test_utils.py b/tests/test_utils.py
+index 091a9fd..f572dfa 100644
+--- a/tests/test_utils.py
++++ b/tests/test_utils.py
+@@ -320,7 +320,12 @@ class TestAddressInNetwork:
+ class TestGuessFilename:
+     @pytest.mark.parametrize(
+         "value",
+-        (1, type("Fake", (object,), {"name": 1})()),
++        (
++            1,
++            type("Fake", (object,), {"name": 1})(),
++            type("Fake", (object,), {"name": "<stdin>"})(),
++            type("Fake", (object,), {"name": b"<stdin>"})(),
++        ),
+     )
+     def test_guess_filename_invalid(self, value):
+         assert guess_filename(value) is None

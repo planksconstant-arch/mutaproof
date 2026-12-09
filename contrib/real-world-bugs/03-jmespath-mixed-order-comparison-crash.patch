@@ -1,0 +1,36 @@
+diff --git a/jmespath/visitor.py b/jmespath/visitor.py
+index 15fb177..d27a2a0 100644
+--- a/jmespath/visitor.py
++++ b/jmespath/visitor.py
+@@ -151,9 +151,11 @@ class TreeInterpreter(Visitor):
+             # will yield a None value.
+             left = self.visit(node['children'][0], value)
+             right = self.visit(node['children'][1], value)
+-            num_types = (int, float)
+-            if not (_is_comparable(left) and
+-                    _is_comparable(right)):
++            same_comparable_kind = (
++                (_is_actual_number(left) and _is_actual_number(right)) or
++                (isinstance(left, string_type) and isinstance(right, string_type))
++            )
++            if not same_comparable_kind:
+                 return None
+             return comparator_func(left, right)
+ 
+diff --git a/tests/test_search.py b/tests/test_search.py
+index 4832079..3af29ad 100644
+--- a/tests/test_search.py
++++ b/tests/test_search.py
+@@ -52,6 +52,12 @@ class TestPythonSpecificCases(unittest.TestCase):
+         # yet, but this was regression from 0.9.0 so it's been added back.
+         self.assertTrue(jmespath.search('a < b', {'a': '2016', 'b': '2017'}))
+ 
++    def test_mixed_number_and_string_order_comparison_returns_none(self):
++        self.assertIsNone(jmespath.search('a < b', {'a': 1, 'b': '2'}))
++        self.assertIsNone(jmespath.search('a > b', {'a': '2', 'b': 1}))
++        self.assertIsNone(jmespath.search('a <= b', {'a': 1, 'b': '2'}))
++        self.assertIsNone(jmespath.search('a >= b', {'a': '2', 'b': 1}))
++
+     @unittest.skipIf(not hasattr(sys, 'maxint'), 'Test requires long() type')
+     def test_can_handle_long_ints(self):
+         result = sys.maxint + 1

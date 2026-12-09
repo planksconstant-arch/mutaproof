@@ -1,0 +1,21 @@
+diff --git a/tests/test_markupsafe.py b/tests/test_markupsafe.py
+index 6f1f6de..c7c3e42 100644
+--- a/tests/test_markupsafe.py
++++ b/tests/test_markupsafe.py
+@@ -201,6 +201,16 @@ def test_escape_return_type() -> None:
+ 
+     assert isinstance(escape(Foo()), Markup)
+ 
++
++def test_subclass_escape_preserves_type() -> None:
++    class CustomMarkup(Markup):
++        pass
++
++    result = CustomMarkup.escape("<b>")
++    assert type(result) is CustomMarkup
++    assert result == "&lt;b&gt;"
++    assert type(Markup.escape("<b>")) is Markup
++
+ 
+ def test_soft_str() -> None:
+     assert type(soft_str("")) is str  # noqa: E721

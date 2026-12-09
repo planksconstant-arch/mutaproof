@@ -1,0 +1,62 @@
+{
+  "generatedAt": "2026-12-09T15:34:50.301Z",
+  "frozenBundleSha256": "5588BA07FC260E800E04D8EC6B1B01F97EA9D0FE9D552E1CBF53EA9D367546AF",
+  "results": [
+    {
+      "id": "sv-bug-1-sonnet",
+      "model": "claude-sonnet-5-5-low",
+      "repo": "python-semver",
+      "baselinePassed": true,
+      "provenBugsCount": 1,
+      "provenBugSignatures": [
+        "IndexError: string index out of range"
+      ],
+      "provenGapsCount": 1,
+      "verifiedTestsCount": 1,
+      "verifiedFixesCount": 1,
+      "inlineCommentsCount": 2,
+      "suppressedUnverifiedCount": 0,
+      "llmCallsCount": 2,
+      "totalTokens": 2913,
+      "estimatedUsdCost": 0.015123,
+      "llmMs": 88086.8,
+      "totalDurationMs": 115849.6
+    },
+    {
+      "id": "pathe-bug-2-sonnet",
+      "model": "claude-sonnet-5-5-low",
+      "repo": "pathe",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapsCount": 1,
+      "verifiedTestsCount": 0,
+      "verifiedFixesCount": 0,
+      "inlineCommentsCount": 0,
+      "suppressedUnverifiedCount": 1,
+      "llmCallsCount": 4,
+      "totalTokens": 6175,
+      "estimatedUsdCost": 0.044889,
+      "llmMs": 181581,
+      "totalDurationMs": 203765
+    },
+    {
+      "id": "pathe-bug-2-opus",
+      "model": "claude-opus-5-5-low",
+      "repo": "pathe",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapsCount": 2,
+      "verifiedTestsCount": 0,
+      "verifiedFixesCount": 0,
+      "inlineCommentsCount": 0,
+      "suppressedUnverifiedCount": 2,
+      "llmCallsCount": 4,
+      "totalTokens": 7235,
+      "estimatedUsdCost": 0.262905,
+      "llmMs": 187765,
+      "totalDurationMs": 218912.4
+    }
+  ]
+}

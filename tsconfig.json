@@ -1,11 +1,8 @@
 {
   "files": [],
   "references": [
-    { "path": "./packages/core" },
-    { "path": "./packages/adapters" },
-    { "path": "./packages/paperclip-bridge" },
-    { "path": "./packages/sandbox" },
-    { "path": "./packages/gates" },
+    { "path": "./packages/check-diff" },
     { "path": "./bench" }
   ]
 }
+

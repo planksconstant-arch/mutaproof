@@ -1,0 +1,105 @@
+{
+  "generatedAt": "2026-12-09T06:52:11.837Z",
+  "frozenBundleSha256": "B85305C5C4E5D3D7624DD00D0DA7D1294A94B1A3C1B4C834DE420DF890C44C17",
+  "strykerVersion": "10.1.1",
+  "rows": [
+    {
+      "id": "ms-bug-1",
+      "label": "BUGGY",
+      "description": "Calls `(options.long as boolean).valueOf()` when `options` is provided — crashes with TypeError when `options = {}`",
+      "conclave": {
+        "durationMs": 24318.4,
+        "mutantsTotal": 1,
+        "killed": 1,
+        "provenBugs": 1,
+        "provenGaps": 0,
+        "inlineComments": 1,
+        "detectedIssue": true,
+        "signalKinds": [
+          "BUG:differential_jittest"
+        ]
+      },
+      "stryker": {
+        "durationMs": 180064.2,
+        "mutantsTotal": 3,
+        "killed": 3,
+        "survived": 0,
+        "mutationScore": 1,
+        "detectedIssue": false
+      }
+    },
+    {
+      "id": "ms-bug-2",
+      "label": "BUGGY",
+      "description": "Changes `msAbs >= n * 1.5` to `msAbs > n * 1.5` in plural() — exact 1.5x boundary formats singular instead of plural",
+      "conclave": {
+        "durationMs": 24049.4,
+        "mutantsTotal": 1,
+        "killed": 0,
+        "provenBugs": 0,
+        "provenGaps": 1,
+        "inlineComments": 0,
+        "detectedIssue": true,
+        "signalKinds": [
+          "GAP:syntactic_ast"
+        ]
+      },
+      "stryker": {
+        "durationMs": 180057.7,
+        "mutantsTotal": 5,
+        "killed": 4,
+        "survived": 1,
+        "mutationScore": 0.8,
+        "detectedIssue": true
+      }
+    },
+    {
+      "id": "ms-bug-3",
+      "label": "BUGGY",
+      "description": "Changes `str.length > 100` to `str.length >= 100` in parse() — rejects valid 100-char string",
+      "conclave": {
+        "durationMs": 50324.2,
+        "mutantsTotal": 6,
+        "killed": 4,
+        "provenBugs": 0,
+        "provenGaps": 1,
+        "inlineComments": 1,
+        "detectedIssue": true,
+        "signalKinds": [
+          "GAP:differential_behavior_drift"
+        ]
+      },
+      "stryker": {
+        "durationMs": 180047.4,
+        "mutantsTotal": 13,
+        "killed": 12,
+        "survived": 1,
+        "mutationScore": 0.9231,
+        "detectedIssue": true
+      }
+    },
+    {
+      "id": "ms-clean-1",
+      "label": "CLEAN",
+      "description": "Clean typeof local variable extraction in ms()",
+      "conclave": {
+        "durationMs": 31806.6,
+        "mutantsTotal": 2,
+        "killed": 2,
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "inlineComments": 0,
+        "detectedIssue": false,
+        "signalKinds": []
+      },
+      "stryker": {
+        "durationMs": 180060.1,
+        "mutantsTotal": 9,
+        "killed": 8,
+        "survived": 1,
+        "mutationScore": 0.8889,
+        "detectedIssue": true
+      }
+    }
+  ]
+}

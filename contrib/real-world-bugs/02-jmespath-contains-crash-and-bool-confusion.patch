@@ -1,0 +1,39 @@
+diff --git a/jmespath/functions.py b/jmespath/functions.py
+index 627b569..f4c0e1b 100644
+--- a/jmespath/functions.py
++++ b/jmespath/functions.py
+@@ -212,7 +212,14 @@ class Functions(metaclass=FunctionRegistry):
+ 
+     @signature({'types': ['array', 'string']}, {'types': []})
+     def _func_contains(self, subject, search):
+-        return search in subject
++        if isinstance(subject, STRING_TYPE):
++            if not isinstance(search, STRING_TYPE):
++                return False
++            return search in subject
++        return any(
++            item == search and not (isinstance(item, bool) ^ isinstance(search, bool))
++            for item in subject
++        )
+ 
+     @signature({'types': ['string', 'array', 'object']})
+     def _func_length(self, arg):
+diff --git a/tests/test_functions.py b/tests/test_functions.py
+index a352d69..314bf00 100644
+--- a/tests/test_functions.py
++++ b/tests/test_functions.py
+@@ -55,3 +55,14 @@ class TestFunctions(unittest.TestCase):
+         self.assertEqual(
+             str(exception),
+             'Expected at least 1 argument for function not_null(), received 0')
++
++    def test_contains_string_with_non_string_search_returns_false(self):
++        self.assertFalse(jmespath.search('contains(a, `123`)', {'a': 'foobar'}))
++        self.assertFalse(jmespath.search('contains(a, `null`)', {'a': 'foobar'}))
++        self.assertTrue(jmespath.search('contains(a, `"bar"`)', {'a': 'foobar'}))
++
++    def test_contains_array_does_not_conflate_bool_and_int(self):
++        self.assertFalse(jmespath.search('contains(`[true]`, `1`)', {}))
++        self.assertFalse(jmespath.search('contains(`[0]`, `false`)', {}))
++        self.assertTrue(jmespath.search('contains(`[true]`, `true`)', {}))
++        self.assertTrue(jmespath.search('contains(`[1]`, `1`)', {}))

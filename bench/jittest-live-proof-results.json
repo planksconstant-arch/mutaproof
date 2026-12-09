@@ -1,0 +1,102 @@
+{
+  "benchmark": "conclave-v3-jittest-active-fuzz-and-verified-fixes",
+  "executedAt": "2026-12-02T16:57:24.464Z",
+  "fixModel": "agy:gemini-4-hydrogen-low",
+  "totalDurationMs": 131056,
+  "totals": {
+    "reposTested": 2,
+    "provenProductionBugs": 3,
+    "mechanicallyVerified1ClickFixes": 3
+  },
+  "results": [
+    {
+      "repo": "psf/requests (HEAD 3c7baaa)",
+      "targetFile": "src/requests/utils.py",
+      "baselinePassed": true,
+      "usedWarmPythonRunner": true,
+      "provenBugsCount": 1,
+      "verifiedFixesCount": 1,
+      "inlineCommentsCount": 1,
+      "durationMs": 40258.4,
+      "bugs": [
+        {
+          "line": 283,
+          "source": "deterministic_probe",
+          "title": "Python 3 `bytes` indexing compared against `str` in `guess_filename()`",
+          "errorSignature": "AssertionError: str returned None but bytes returned b'<stdin>'",
+          "hasVerifiedFix": true,
+          "verifiedFixRationale": "Use 1-element slicing and check against both str and bytes angle-bracket literals so bytes pseudo-filenames are ignored like str ones.",
+          "githubSuggestionBlock": "```suggestion\n    if name and isinstance(name, (str, bytes)) and name[:1] not in (\"<\", b\"<\") and name[-1:] not in (\">\", b\">\"):\n```"
+        }
+      ],
+      "githubReviewPayload": {
+        "event": "COMMENT",
+        "body": "Conclave mechanically reproduced **1 production bug(s)** on unmodified PR code (1 with verified 1-click fixes).",
+        "comments": [
+          {
+            "path": "src/requests/utils.py",
+            "line": 283,
+            "side": "RIGHT",
+            "body": "### Conclave: **PROVEN PRODUCTION BUG** (`ASSERTION_FAILED`)\n\n**Python 3 `bytes` indexing compared against `str` in `guess_filename()`**\n\n`guess_filename` accepts `(str, bytes)` but indexes `[0]`/`[-1]` and compares against a `str` literal. In Python 3, indexing `bytes` yields an `int`, so `int != str` is always `True`, breaking the guard for `bytes` inputs.\n\n**Observed failure on unmodified PR code:** `AssertionError: str returned None but bytes returned b'<stdin>'`\n\n<details><summary>Minimal executable reproduction (verified in isolated sandbox)</summary>\n\n```python\nfrom types import SimpleNamespace\nfrom requests.utils import guess_filename\ns_out = guess_filename(SimpleNamespace(name=\"<stdin>\"))\nb_out = guess_filename(SimpleNamespace(name=b\"<stdin>\"))\nassert (s_out is None) == (b_out is None), f\"str returned {s_out!r} but bytes returned {b_out!r}\"\n```\n</details>\n\n### **VERIFIED 1-CLICK FIX** *(repro PASSES + `C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\python.exe -c import os, sys, pytest; sys.path.insert(0, os.path.abspath(\"src\")); raise SystemExit(pytest.main([\"-q\", \"tests/test_utils.py\", \"-k\", \"TestGuessFilename\"]))` PASSES 100%)*\n\nUse 1-element slicing and check against both str and bytes angle-bracket literals so bytes pseudo-filenames are ignored like str ones.\n\n```suggestion\n    if name and isinstance(name, (str, bytes)) and name[:1] not in (\"<\", b\"<\") and name[-1:] not in (\">\", b\">\"):\n```",
+            "kind": "PROVEN_PRODUCTION_BUG",
+            "hasVerifiedFix": true
+          }
+        ],
+        "suppressedLowPriorityCount": 0
+      }
+    },
+    {
+      "repo": "jmespath/jmespath.py (HEAD 2812594)",
+      "targetFile": "jmespath/functions.py",
+      "baselinePassed": true,
+      "usedWarmPythonRunner": false,
+      "provenBugsCount": 2,
+      "verifiedFixesCount": 2,
+      "inlineCommentsCount": 2,
+      "durationMs": 90354.5,
+      "bugs": [
+        {
+          "line": 214,
+          "source": "deterministic_probe",
+          "title": "Unguarded `in` substring check on `str` crashes with `TypeError` in `_func_contains()`",
+          "errorSignature": "TypeError: 'in <string>' requires string as left operand, not int",
+          "hasVerifiedFix": true,
+          "verifiedFixRationale": "Return False when subject is a string and search is not a string to prevent TypeError on `in`.",
+          "githubSuggestionBlock": "```suggestion\n    def _func_contains(self, subject, search):\n        if isinstance(subject, str) and not isinstance(search, str):\n            return False\n        return search in subject\n```"
+        },
+        {
+          "line": 215,
+          "source": "active_fuzzer",
+          "title": "Unhandled TypeError in _func_contains() on edge-case input ('foobar', None)",
+          "errorSignature": "TypeError: 'in <string>' requires string as left operand, not NoneType",
+          "hasVerifiedFix": true,
+          "verifiedFixRationale": "Catch TypeError when `search` is not a valid operand for `in` (such as `None` with a string `subject`) and return `False` instead of crashing.",
+          "githubSuggestionBlock": "```suggestion\n    def _func_contains(self, subject, search):\n        try:\n            return search in subject\n        except TypeError:\n            return False\n```"
+        }
+      ],
+      "githubReviewPayload": {
+        "event": "COMMENT",
+        "body": "Conclave mechanically reproduced **2 production bug(s)** on unmodified PR code (2 with verified 1-click fixes). *(1 lower-priority item(s) suppressed by noise budget.)*",
+        "comments": [
+          {
+            "path": "jmespath/functions.py",
+            "line": 214,
+            "side": "RIGHT",
+            "body": "### Conclave: **PROVEN PRODUCTION BUG** (`UNHANDLED_EXCEPTION`)\n\n**Unguarded `in` substring check on `str` crashes with `TypeError` in `_func_contains()`**\n\n`_func_contains` executes `search in subject` directly without verifying `isinstance(search, str)` when `subject` is a `str`, crashing with `TypeError` on non-string search targets.\n\n**Observed failure on unmodified PR code:** `TypeError: 'in <string>' requires string as left operand, not int`\n\n<details><summary>Minimal executable reproduction (verified in isolated sandbox)</summary>\n\n```python\nimport jmespath.functions as mod\nfn = None\nfor attr in dir(mod):\n    obj = getattr(mod, attr)\n    if callable(obj) and attr == \"_func_contains\":\n        fn = obj\n        break\n    if isinstance(obj, type) and hasattr(obj, \"_func_contains\"):\n        fn = getattr(obj(), \"_func_contains\")\n        break\nassert fn is not None\nres = fn(\"foobar\", 123)\nassert res is False\n```\n</details>\n\n### **VERIFIED 1-CLICK FIX** *(repro PASSES + `C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\python.exe -c import os, sys, pytest; sys.path.insert(0, os.path.abspath(\".\")); raise SystemExit(pytest.main([\"-q\", \"tests/test_functions.py\", \"tests/test_search.py\"]))` PASSES 100%)*\n\nReturn False when subject is a string and search is not a string to prevent TypeError on `in`.\n\n```suggestion\n    def _func_contains(self, subject, search):\n        if isinstance(subject, str) and not isinstance(search, str):\n            return False\n        return search in subject\n```",
+            "kind": "PROVEN_PRODUCTION_BUG",
+            "hasVerifiedFix": true
+          },
+          {
+            "path": "jmespath/functions.py",
+            "line": 215,
+            "side": "RIGHT",
+            "body": "### Conclave: **PROVEN PRODUCTION BUG** (`UNHANDLED_EXCEPTION`)\n\n**Unhandled TypeError in _func_contains() on edge-case input ('foobar', None)**\n\nCalling mod.Functions()._func_contains('foobar', None) triggers an implicit unhandled TypeError: 'in <string>' requires string as left operand, not NoneType at jmespath/functions.py:215 (not an explicit validation raise).\n\n**Observed failure on unmodified PR code:** `TypeError: 'in <string>' requires string as left operand, not NoneType`\n\n<details><summary>Minimal executable reproduction (verified in isolated sandbox)</summary>\n\n```python\nfrom types import SimpleNamespace\nimport jmespath.functions as mod\nmod.Functions()._func_contains('foobar', None)\n```\n</details>\n\n### **VERIFIED 1-CLICK FIX** *(repro PASSES + `C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\python.exe -c import os, sys, pytest; sys.path.insert(0, os.path.abspath(\".\")); raise SystemExit(pytest.main([\"-q\", \"tests/test_functions.py\", \"tests/test_search.py\"]))` PASSES 100%)*\n\nCatch TypeError when `search` is not a valid operand for `in` (such as `None` with a string `subject`) and return `False` instead of crashing.\n\n```suggestion\n    def _func_contains(self, subject, search):\n        try:\n            return search in subject\n        except TypeError:\n            return False\n```",
+            "kind": "PROVEN_PRODUCTION_BUG",
+            "hasVerifiedFix": true
+          }
+        ],
+        "suppressedLowPriorityCount": 1
+      }
+    }
+  ]
+}

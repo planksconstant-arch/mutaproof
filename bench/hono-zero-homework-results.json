@@ -1,0 +1,43 @@
+[
+  {
+    "file": "src/utils/url.ts",
+    "durationSec": 43.62,
+    "engineDurationSec": 43.36,
+    "runner": "warm-vitest",
+    "crossFileSymbolsResolved": 8,
+    "verifiedRegressionTestsCount": 1,
+    "provenProductionBugsCount": 0,
+    "survivors": [
+      {
+        "id": "sem_builtin_1",
+        "line": 60,
+        "source": "builtin_semantic",
+        "category": "regex_anchor_bypass",
+        "suggestedTestVerified": true,
+        "suggestedTestVerificationStatus": "VERIFIED_KILLS_MUTANT",
+        "suggestedTestCode": "import { describe, it, expect } from 'vitest'\nimport { getPattern } from './url'\n\ndescribe('getPattern', () => {\n  it('returns null when colon is not at the start of the label', () => {\n    expect(getPattern('foo:bar')).toBeNull()\n  })\n})"
+      }
+    ],
+    "githubReviewComments": [
+      {
+        "path": "src/utils/url.ts",
+        "line": 60,
+        "side": "RIGHT",
+        "body": "### Conclave: **PROVEN UNTESTED EDGE CASE** · **VERIFIED 1-CLICK TEST**\n\nStrips start/end anchors (`^...$`) from validation regex so partial/smuggled payloads pass validation.\n\n> Mechanically verified: injecting this fault kept `vitest run src/utils/url.test.ts src/hono.test.ts src/middleware/mount/index.test.ts src/utils/mount.test.ts` green (`exit 0`).\n\n```diff\n-   const match = label.match(/^\\:([^\\{\\}]+)(?:\\{(.+)\\})?$/)\n+   const match = label.match(/\\:([^\\{\\}]+)(?:\\{(.+)\\})?/)\n```\n\n**Verified Regression Test** *(mechanically verified: PASS on PR, FAIL on injected bug)*:\n```ts\nimport { describe, it, expect } from 'vitest'\nimport { getPattern } from './url'\n\ndescribe('getPattern', () => {\n  it('returns null when colon is not at the start of the label', () => {\n    expect(getPattern('foo:bar')).toBeNull()\n  })\n})\n```",
+        "kind": "VERIFIED_TEST_GAP",
+        "hasVerifiedFix": false
+      }
+    ]
+  },
+  {
+    "file": "src/utils/cookie.ts",
+    "durationSec": 76.23,
+    "engineDurationSec": 75.99,
+    "runner": "warm-vitest",
+    "crossFileSymbolsResolved": 5,
+    "verifiedRegressionTestsCount": 0,
+    "provenProductionBugsCount": 0,
+    "survivors": [],
+    "githubReviewComments": []
+  }
+]

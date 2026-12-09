@@ -1,0 +1,186 @@
+{
+  "generatedAt": "2026-12-09T17:29:08.231Z",
+  "platform": "linux-x64",
+  "frozenBundleSha256": "F62701DCADB68757480F513C748FC03954FB299CE2811CBB4F611B434A32D5F5",
+  "totalCases": 8,
+  "baselinePassCount": 8,
+  "strictBugDetection": {
+    "tp": 2,
+    "fp": 0,
+    "fn": 2,
+    "tn": 4,
+    "precision": 1,
+    "recall": 0.5,
+    "f1": 0.6667
+  },
+  "inlineCommentAlerting": {
+    "tp": 4,
+    "fp": 0,
+    "fn": 0,
+    "tn": 4,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+  },
+  "anyProvenSignal": {
+    "tp": 4,
+    "fp": 1,
+    "fn": 0,
+    "tn": 3,
+    "precision": 0.8,
+    "recall": 1,
+    "f1": 0.8889
+  },
+  "results": [
+    {
+      "id": "uuid-bug-1",
+      "repo": "uuid",
+      "repoSlug": "google/uuid",
+      "ecosystem": "go",
+      "category": "BUGGY",
+      "description": "Adds unguarded `if s[0] == '#'` fast-path in Parse() — panics with index out of range on \"\" (base returned error)",
+      "baselinePassed": true,
+      "provenBugsCount": 1,
+      "provenBugSources": [
+        "active_fuzzer"
+      ],
+      "provenBugSignatures": [
+        "panic: runtime error: index out of range [0] with length 0"
+      ],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 5456.1
+    },
+    {
+      "id": "uuid-bug-2",
+      "repo": "uuid",
+      "repoSlug": "google/uuid",
+      "ecosystem": "go",
+      "category": "BUGGY",
+      "description": "Changes Parse() to silently return Nil UUID on \"foobar\" instead of error",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSources": [],
+      "provenBugSignatures": [],
+      "provenGapsCount": 1,
+      "provenGapCategories": [
+        "differential_behavior_drift"
+      ],
+      "verifiedTestsCount": 1,
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 4506.8
+    },
+    {
+      "id": "uuid-clean-1",
+      "repo": "uuid",
+      "repoSlug": "google/uuid",
+      "ecosystem": "go",
+      "category": "CLEAN",
+      "description": "Clean local variable extraction in Parse()",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSources": [],
+      "provenBugSignatures": [],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 2350.1
+    },
+    {
+      "id": "uuid-clean-2",
+      "repo": "uuid",
+      "repoSlug": "google/uuid",
+      "ecosystem": "go",
+      "category": "CLEAN",
+      "description": "Intentional tested feature: Parse() strips single leading \"id:\" prefix + accompanying Go test",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSources": [],
+      "provenBugSignatures": [],
+      "provenGapsCount": 1,
+      "provenGapCategories": [
+        "syntactic_ast"
+      ],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 3925.6
+    },
+    {
+      "id": "rs-bug-1",
+      "repo": "semver",
+      "repoSlug": "dtolnay/semver",
+      "ecosystem": "rust",
+      "category": "BUGGY",
+      "description": "Rust panic regression: drops empty-string guard in `parse_prefix_major(&str)` — panics with index out of bounds on \"\" (base returned Err)",
+      "baselinePassed": true,
+      "provenBugsCount": 1,
+      "provenBugSources": [
+        "active_fuzzer"
+      ],
+      "provenBugSignatures": [
+        "panic: index out of bounds: the len is 0 but the index is 0"
+      ],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 15380.1
+    },
+    {
+      "id": "rs-bug-2",
+      "repo": "semver",
+      "repoSlug": "dtolnay/semver",
+      "ecosystem": "rust",
+      "category": "BUGGY",
+      "description": "Rust off-by-one boundary bug: changes `>= 1` to `> 1` in `conclave_is_stable_major(n: u64)` — silently returns false for v1.x",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSources": [],
+      "provenBugSignatures": [],
+      "provenGapsCount": 1,
+      "provenGapCategories": [
+        "differential_behavior_drift"
+      ],
+      "verifiedTestsCount": 1,
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 6057.8
+    },
+    {
+      "id": "rs-clean-1",
+      "repo": "semver",
+      "repoSlug": "dtolnay/semver",
+      "ecosystem": "rust",
+      "category": "CLEAN",
+      "description": "Clean Rust refactor in `conclave_is_stable_major(major: u64)`",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSources": [],
+      "provenBugSignatures": [],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 2642.5
+    },
+    {
+      "id": "rs-clean-2",
+      "repo": "semver",
+      "repoSlug": "dtolnay/semver",
+      "ecosystem": "rust",
+      "category": "CLEAN",
+      "description": "Intentional tested Rust feature: `conclave_parse_major` trims spaces + accompanying unit test",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSources": [],
+      "provenBugSignatures": [],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 2287.9
+    }
+  ]
+}

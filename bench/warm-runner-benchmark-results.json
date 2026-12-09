@@ -1,0 +1,38 @@
+{
+  "benchmark": "conclave-warm-runners-and-latent-bug-verifier",
+  "executedAt": "2026-12-02T15:36:32.578Z",
+  "warmRunners": [
+    {
+      "caseId": "pallets/itsdangerous (signer.py)",
+      "ecosystem": "python-pytest",
+      "faultsEvaluated": 20,
+      "coldDurationMs": 26657.8,
+      "warmDurationMs": 14328,
+      "speedup": "1.86x",
+      "warmMsPerFault": 716,
+      "usedWarmRunner": true,
+      "killScoreCold": 0.85,
+      "killScoreWarm": 0.85,
+      "exactKillParity": true
+    },
+    {
+      "caseId": "TypeScript Vitest (pricing.ts)",
+      "ecosystem": "typescript-vitest",
+      "faultsEvaluated": 10,
+      "coldDurationMs": 38942.5,
+      "warmDurationMs": 13500.3,
+      "speedup": "2.88x",
+      "warmMsPerFault": 1350,
+      "usedWarmRunner": true,
+      "killScoreCold": 0.2,
+      "killScoreWarm": 0.2,
+      "exactKillParity": true
+    }
+  ],
+  "liveLatentBugVerification": {
+    "provenProductionBugs": 1,
+    "bugTitles": [
+      "src/requests/utils.py:283 Python 3 `bytes` indexing compared against `str` in `guess_filename()` (AssertionError: str returned None but bytes returned b'<stdin>')"
+    ]
+  }
+}

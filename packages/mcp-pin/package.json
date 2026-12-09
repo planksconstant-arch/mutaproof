@@ -1,0 +1,26 @@
+{
+  "name": "@conclave/mcp-pin",
+  "version": "1.0.0",
+  "description": "Tiny (~300-line, zero-dependency) standalone MCP tool-schema SHA-256 hash-pinning proxy (stdio + keep-alive HTTP/SSE) with rug-pull quarantine, invisible Unicode blocking, and response secret redaction.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "mcp-pin": "./bin/mcp-pin.mjs"
+  },
+  "files": [
+    "bin/mcp-pin.mjs",
+    "README.md"
+  ],
+  "keywords": [
+    "mcp",
+    "mcp-proxy",
+    "schema-pinning",
+    "rug-pull",
+    "security",
+    "zero-dependencies"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {}
+}

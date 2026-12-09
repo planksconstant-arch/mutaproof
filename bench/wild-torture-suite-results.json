@@ -1,0 +1,68 @@
+{
+  "suite": "conclave-v3-wild-torture-suite",
+  "executable": "packages/check-diff/dist/conclave-diff.cjs (0 runtime deps)",
+  "executedAt": "2026-12-02T18:08:49.726Z",
+  "allPassed": true,
+  "rows": [
+    {
+      "repo": "psf/requests (HEAD 3c7baaa)",
+      "ecosystem": "Python / pytest (real OSS)",
+      "exitCode": 0,
+      "baselinePassed": true,
+      "usedWarmRunner": "warm-pytest",
+      "provenBugs": 1,
+      "inlineComments": 3,
+      "crossFileSymbols": 8,
+      "durationSec": 23.37,
+      "verdict": "PASS — caught real unfixed bytes bug"
+    },
+    {
+      "repo": "jmespath/jmespath.py (HEAD 2812594)",
+      "ecosystem": "Python / pytest (real OSS)",
+      "exitCode": 0,
+      "baselinePassed": true,
+      "usedWarmRunner": "warm-pytest",
+      "provenBugs": 1,
+      "inlineComments": 1,
+      "crossFileSymbols": 8,
+      "durationSec": 15.03,
+      "verdict": "PASS — caught real unfixed TypeError crash"
+    },
+    {
+      "repo": "pallets/itsdangerous (HEAD 672971d)",
+      "ecosystem": "Python / pytest (real OSS clean module)",
+      "exitCode": 0,
+      "baselinePassed": true,
+      "usedWarmRunner": "subprocess",
+      "provenBugs": 0,
+      "inlineComments": 1,
+      "crossFileSymbols": 5,
+      "durationSec": 11.54,
+      "verdict": "PASS — 0 false-positive bugs (caught 1 real untested BadData raise)"
+    },
+    {
+      "repo": "Async DI TS Middleware (+ E2E decoy)",
+      "ecosystem": "TypeScript / node --test (auto-detected)",
+      "exitCode": 0,
+      "baselinePassed": true,
+      "usedWarmRunner": "auto-import-sliced",
+      "provenBugs": 1,
+      "inlineComments": 1,
+      "crossFileSymbols": 1,
+      "durationSec": 4.32,
+      "verdict": "PASS — skipped E2E, auto-stubbed DI, caught async crash"
+    },
+    {
+      "repo": "Git PR Differential Regression (toSlug)",
+      "ecosystem": "TypeScript / git diff HEAD (zero-config)",
+      "exitCode": 0,
+      "baselinePassed": true,
+      "usedWarmRunner": "differential-jittest",
+      "provenBugs": 1,
+      "inlineComments": 1,
+      "crossFileSymbols": 1,
+      "durationSec": 4.95,
+      "verdict": "PASS — caught Dodgy-Diff regression (base OK -> PR crash)"
+    }
+  ]
+}

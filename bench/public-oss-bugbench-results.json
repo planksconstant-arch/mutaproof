@@ -1,0 +1,877 @@
+{
+  "benchmark": "conclave-public-oss-historical-bugbench",
+  "executedAt": "2026-12-02T10:46:11.491Z",
+  "progress": "15/15",
+  "models": {
+    "primary": "agy:gemini-4-hydrogen-low",
+    "cascadeSecond": "agy:gemini-4-neon-medium"
+  },
+  "minMutationKillThreshold": 0.75,
+  "totalDurationMs": 1617266.1,
+  "arms": {
+    "arm1_single_pass": {
+      "oraclePass": 6,
+      "rate": 0.4,
+      "wilson95": [
+        0.1982,
+        0.6425
+      ],
+      "meanCalls": 1,
+      "meanTokens": 54179.4,
+      "meanWallMs": 96870.4
+    },
+    "arm2_best_of_2_matched": {
+      "oraclePass": 7,
+      "rate": 0.4667,
+      "wilson95": [
+        0.2481,
+        0.6988
+      ],
+      "meanCalls": 2,
+      "meanTokens": 99789.4,
+      "meanWallMs": 187128.65
+    },
+    "arm3_mutation_gate_single": {
+      "oraclePass": 7,
+      "rate": 0.4667,
+      "wilson95": [
+        0.2481,
+        0.6988
+      ],
+      "earlyExitCount": 4,
+      "meanCalls": 1.73,
+      "meanTokens": 94910.93,
+      "meanWallMs": 239576.57
+    },
+    "arm4_mutation_gate_cascade": {
+      "oraclePass": 7,
+      "rate": 0.4667,
+      "wilson95": [
+        0.2481,
+        0.6988
+      ],
+      "earlyExitCount": 4,
+      "meanCalls": 1.73,
+      "meanTokens": 121059.33,
+      "meanWallMs": 301625.17
+    }
+  },
+  "gateDiagnostics": {
+    "r1CleanOracleTrueCount": 6,
+    "falseBlocksCount": 4,
+    "falseBlockRate": 0.6667,
+    "r1RepoTestsPassedButOracleFailedCount": 6,
+    "silentBugsCaughtByMutationGate": 4,
+    "silentBugCatchRate": 0.6667
+  },
+  "pairwiseMcNemar": {
+    "arm3_vs_arm2_bestOf2": {
+      "pOnly": 0,
+      "qOnly": 0,
+      "pValue": 1
+    },
+    "arm4_vs_arm2_bestOf2": {
+      "pOnly": 0,
+      "qOnly": 0,
+      "pValue": 1
+    },
+    "arm4_vs_arm3_cascadeVsSingleMut": {
+      "pOnly": 0,
+      "qOnly": 0,
+      "pValue": 1
+    },
+    "arm3_vs_arm1_singlePass": {
+      "pOnly": 1,
+      "qOnly": 0,
+      "pValue": 1
+    },
+    "arm4_vs_arm1_singlePass": {
+      "pOnly": 1,
+      "qOnly": 0,
+      "pValue": 1
+    }
+  },
+  "tasks": [
+    {
+      "taskId": "click-047adef2",
+      "repoSlug": "pallets/click",
+      "commitSha": "047adef258fc25566163ffc3efd14effc0ef7352",
+      "commitSubject": "Preserve declaration order of help option names",
+      "sourceFiles": [
+        "src/click/core.py"
+      ],
+      "r1MutationKillScore": 0.75,
+      "r1SurvivingCount": 3,
+      "r1TotalMutants": 12,
+      "arm1": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "calls": 1,
+        "tokens": 56055,
+        "wallClockMs": 61998.5
+      },
+      "arm2": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "calls": 2,
+        "tokens": 110089,
+        "wallClockMs": 161129.5
+      },
+      "arm3": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "mutationKillScore": 0.75,
+        "gateCertified": true,
+        "earlyExit": true,
+        "calls": 1,
+        "tokens": 56055,
+        "wallClockMs": 78370.4,
+        "r1OraclePassed": true,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": true
+      },
+      "arm4": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "mutationKillScore": 0.75,
+        "gateCertified": true,
+        "earlyExit": true,
+        "calls": 1,
+        "tokens": 56055,
+        "wallClockMs": 78370.4,
+        "r1OraclePassed": true,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": true
+      }
+    },
+    {
+      "taskId": "click-07c909f2",
+      "repoSlug": "pallets/click",
+      "commitSha": "07c909f23f0f83b5ca137c167b9a134d66201f67",
+      "commitSubject": "Validate style() color arguments, fix explicit black color argument",
+      "sourceFiles": [
+        "src/click/termui.py"
+      ],
+      "r1MutationKillScore": 0.1667,
+      "r1SurvivingCount": 10,
+      "r1TotalMutants": 12,
+      "arm1": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "calls": 1,
+        "tokens": 57491,
+        "wallClockMs": 93043.9
+      },
+      "arm2": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "calls": 2,
+        "tokens": 105110,
+        "wallClockMs": 233892
+      },
+      "arm3": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "mutationKillScore": 0.75,
+        "gateCertified": true,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 105859,
+        "wallClockMs": 367702.2,
+        "r1OraclePassed": false,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": false
+      },
+      "arm4": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "mutationKillScore": 0.1667,
+        "gateCertified": false,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 112379,
+        "wallClockMs": 421812.4,
+        "r1OraclePassed": false,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": false
+      }
+    },
+    {
+      "taskId": "click-399919f7",
+      "repoSlug": "pallets/click",
+      "commitSha": "399919f740bfd26cb30d544877fafd03cfcd9091",
+      "commitSubject": "Support incremental output in the pager",
+      "sourceFiles": [
+        "src/click/termui.py"
+      ],
+      "r1MutationKillScore": 0.5833,
+      "r1SurvivingCount": 5,
+      "r1TotalMutants": 12,
+      "arm1": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "calls": 1,
+        "tokens": 0,
+        "wallClockMs": 17701.2
+      },
+      "arm2": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "calls": 2,
+        "tokens": 0,
+        "wallClockMs": 31744.7
+      },
+      "arm3": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "mutationKillScore": 1,
+        "gateCertified": true,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 51235,
+        "wallClockMs": 370745.8,
+        "r1OraclePassed": false,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": false
+      },
+      "arm4": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "mutationKillScore": 1,
+        "gateCertified": true,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 91229,
+        "wallClockMs": 391577,
+        "r1OraclePassed": false,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": false
+      }
+    },
+    {
+      "taskId": "click-4d3db84b",
+      "repoSlug": "pallets/click",
+      "commitSha": "4d3db84b251518e97299a38a5ca4bab3d01873a2",
+      "commitSubject": "handle empty bytes in echo",
+      "sourceFiles": [
+        "src/click/utils.py"
+      ],
+      "r1MutationKillScore": 0.75,
+      "r1SurvivingCount": 3,
+      "r1TotalMutants": 12,
+      "arm1": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "calls": 1,
+        "tokens": 49052,
+        "wallClockMs": 96196.9
+      },
+      "arm2": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "calls": 2,
+        "tokens": 95284,
+        "wallClockMs": 198447.9
+      },
+      "arm3": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "mutationKillScore": 0.75,
+        "gateCertified": true,
+        "earlyExit": true,
+        "calls": 1,
+        "tokens": 49052,
+        "wallClockMs": 151289.9,
+        "r1OraclePassed": true,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": true
+      },
+      "arm4": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "mutationKillScore": 0.75,
+        "gateCertified": true,
+        "earlyExit": true,
+        "calls": 1,
+        "tokens": 49052,
+        "wallClockMs": 151289.9,
+        "r1OraclePassed": true,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": true
+      }
+    },
+    {
+      "taskId": "click-7d05a59b",
+      "repoSlug": "pallets/click",
+      "commitSha": "7d05a59b9d46a415d85937630d1d812cf477f60a",
+      "commitSubject": "Fix get_parameter_source() during type conversion and eager callbacks",
+      "sourceFiles": [
+        "src/click/core.py"
+      ],
+      "r1MutationKillScore": 0.5,
+      "r1SurvivingCount": 6,
+      "r1TotalMutants": 12,
+      "arm1": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "calls": 1,
+        "tokens": 66354,
+        "wallClockMs": 122096
+      },
+      "arm2": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "calls": 2,
+        "tokens": 92664,
+        "wallClockMs": 260380.1
+      },
+      "arm3": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "mutationKillScore": 1,
+        "gateCertified": true,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 164248,
+        "wallClockMs": 326807.8,
+        "r1OraclePassed": true,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": false
+      },
+      "arm4": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "mutationKillScore": 1,
+        "gateCertified": true,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 159598,
+        "wallClockMs": 426821.5,
+        "r1OraclePassed": true,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": false
+      }
+    },
+    {
+      "taskId": "click-82f377c5",
+      "repoSlug": "pallets/click",
+      "commitSha": "82f377c547e1867d073f02bb8f476214d07e245b",
+      "commitSubject": "Fix deprecated label formatting",
+      "sourceFiles": [
+        "src/click/core.py"
+      ],
+      "r1MutationKillScore": 0.75,
+      "r1SurvivingCount": 3,
+      "r1TotalMutants": 12,
+      "arm1": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "calls": 1,
+        "tokens": 77129,
+        "wallClockMs": 173517.3
+      },
+      "arm2": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "calls": 2,
+        "tokens": 143080,
+        "wallClockMs": 287066.7
+      },
+      "arm3": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "mutationKillScore": 0.75,
+        "gateCertified": true,
+        "earlyExit": true,
+        "calls": 1,
+        "tokens": 77129,
+        "wallClockMs": 263357,
+        "r1OraclePassed": false,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": true
+      },
+      "arm4": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "mutationKillScore": 0.75,
+        "gateCertified": true,
+        "earlyExit": true,
+        "calls": 1,
+        "tokens": 77129,
+        "wallClockMs": 263357,
+        "r1OraclePassed": false,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": true
+      }
+    },
+    {
+      "taskId": "click-93ba0075",
+      "repoSlug": "pallets/click",
+      "commitSha": "93ba0075f4881b858b61f89a753c7c10e330027e",
+      "commitSubject": "Strip ANSI from `confirm()` and `prompt()` when the stream don't support them",
+      "sourceFiles": [
+        "src/click/termui.py"
+      ],
+      "r1MutationKillScore": 0,
+      "r1SurvivingCount": 12,
+      "r1TotalMutants": 12,
+      "arm1": {
+        "oraclePassed": false,
+        "repoTestsPassed": false,
+        "calls": 1,
+        "tokens": 58128,
+        "wallClockMs": 213505.9
+      },
+      "arm2": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "calls": 2,
+        "tokens": 114993,
+        "wallClockMs": 335213.7
+      },
+      "arm3": {
+        "oraclePassed": false,
+        "repoTestsPassed": false,
+        "mutationKillScore": 0,
+        "gateCertified": false,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 112991,
+        "wallClockMs": 360832.2,
+        "r1OraclePassed": false,
+        "r1RepoTestsPassed": false,
+        "r1GateCertified": false
+      },
+      "arm4": {
+        "oraclePassed": false,
+        "repoTestsPassed": false,
+        "mutationKillScore": 0,
+        "gateCertified": false,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 165680,
+        "wallClockMs": 456326.8,
+        "r1OraclePassed": false,
+        "r1RepoTestsPassed": false,
+        "r1GateCertified": false
+      }
+    },
+    {
+      "taskId": "click-b7e5fd4c",
+      "repoSlug": "pallets/click",
+      "commitSha": "b7e5fd4cc7de70280eccd39f2bb956df617e5519",
+      "commitSubject": "Fix broken fish completion and multiline help string",
+      "sourceFiles": [
+        "src/click/shell_completion.py"
+      ],
+      "r1MutationKillScore": 0,
+      "r1SurvivingCount": 12,
+      "r1TotalMutants": 12,
+      "arm1": {
+        "oraclePassed": false,
+        "repoTestsPassed": false,
+        "calls": 1,
+        "tokens": 56058,
+        "wallClockMs": 99458
+      },
+      "arm2": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "calls": 2,
+        "tokens": 136634,
+        "wallClockMs": 194887.9
+      },
+      "arm3": {
+        "oraclePassed": false,
+        "repoTestsPassed": false,
+        "mutationKillScore": 0,
+        "gateCertified": false,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 118579,
+        "wallClockMs": 225845.9,
+        "r1OraclePassed": false,
+        "r1RepoTestsPassed": false,
+        "r1GateCertified": false
+      },
+      "arm4": {
+        "oraclePassed": false,
+        "repoTestsPassed": false,
+        "mutationKillScore": 0,
+        "gateCertified": false,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 149825,
+        "wallClockMs": 321241.6,
+        "r1OraclePassed": false,
+        "r1RepoTestsPassed": false,
+        "r1GateCertified": false
+      }
+    },
+    {
+      "taskId": "click-c53d3732",
+      "repoSlug": "pallets/click",
+      "commitSha": "c53d3732b98c764932e146c007146ad402acb229",
+      "commitSubject": "Fix `show_envvar` output for a sequence or an empty `envvar`",
+      "sourceFiles": [
+        "src/click/core.py"
+      ],
+      "r1MutationKillScore": 0.6667,
+      "r1SurvivingCount": 4,
+      "r1TotalMutants": 12,
+      "arm1": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "calls": 1,
+        "tokens": 66980,
+        "wallClockMs": 105862.2
+      },
+      "arm2": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "calls": 2,
+        "tokens": 121980,
+        "wallClockMs": 190545.4
+      },
+      "arm3": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "mutationKillScore": 1,
+        "gateCertified": true,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 117482,
+        "wallClockMs": 368562.9,
+        "r1OraclePassed": false,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": false
+      },
+      "arm4": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "mutationKillScore": 1,
+        "gateCertified": true,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 205770,
+        "wallClockMs": 492487.5,
+        "r1OraclePassed": false,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": false
+      }
+    },
+    {
+      "taskId": "click-f58ca3e8",
+      "repoSlug": "pallets/click",
+      "commitSha": "f58ca3e81424a35626c8a475eb59ab95589008ce",
+      "commitSubject": "Fix `copy`, `deepcopy` and `pickle` of `Sentinel` members",
+      "sourceFiles": [
+        "src/click/_utils.py"
+      ],
+      "r1MutationKillScore": 0,
+      "r1SurvivingCount": 0,
+      "r1TotalMutants": 0,
+      "arm1": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "calls": 1,
+        "tokens": 50606,
+        "wallClockMs": 67388.6
+      },
+      "arm2": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "calls": 2,
+        "tokens": 93337,
+        "wallClockMs": 151774.8
+      },
+      "arm3": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "mutationKillScore": 0,
+        "gateCertified": false,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 92495,
+        "wallClockMs": 171022.3,
+        "r1OraclePassed": true,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": false
+      },
+      "arm4": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "mutationKillScore": 0,
+        "gateCertified": false,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 120920,
+        "wallClockMs": 284868.3,
+        "r1OraclePassed": true,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": false
+      }
+    },
+    {
+      "taskId": "click-f67c2bb6",
+      "repoSlug": "pallets/click",
+      "commitSha": "f67c2bb6c2f055c1c7a57cd46c3697fc26a7742e",
+      "commitSubject": "Fix short help abbreviation",
+      "sourceFiles": [
+        "src/click/utils.py"
+      ],
+      "r1MutationKillScore": 0.3333,
+      "r1SurvivingCount": 8,
+      "r1TotalMutants": 12,
+      "arm1": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "calls": 1,
+        "tokens": 53610,
+        "wallClockMs": 85735.8
+      },
+      "arm2": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "calls": 2,
+        "tokens": 95751,
+        "wallClockMs": 148394.9
+      },
+      "arm3": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "mutationKillScore": 0.8333,
+        "gateCertified": true,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 106505,
+        "wallClockMs": 246808.4,
+        "r1OraclePassed": false,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": false
+      },
+      "arm4": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "mutationKillScore": 0.8333,
+        "gateCertified": true,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 168143,
+        "wallClockMs": 340547.4,
+        "r1OraclePassed": false,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": false
+      }
+    },
+    {
+      "taskId": "jmespath.py-90210baa",
+      "repoSlug": "jmespath/jmespath.py",
+      "commitSha": "90210baa58bcb8316cfbd1e386222cc84861f937",
+      "commitSubject": "Fix lexer bug when lexing an empty string",
+      "sourceFiles": [
+        "jmespath/exceptions.py",
+        "jmespath/lexer.py"
+      ],
+      "r1MutationKillScore": 0.8333,
+      "r1SurvivingCount": 2,
+      "r1TotalMutants": 12,
+      "arm1": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "calls": 1,
+        "tokens": 57891,
+        "wallClockMs": 76005
+      },
+      "arm2": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "calls": 2,
+        "tokens": 72883,
+        "wallClockMs": 137390.4
+      },
+      "arm3": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "mutationKillScore": 0.8333,
+        "gateCertified": true,
+        "earlyExit": true,
+        "calls": 1,
+        "tokens": 57891,
+        "wallClockMs": 87966.7,
+        "r1OraclePassed": false,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": true
+      },
+      "arm4": {
+        "oraclePassed": false,
+        "repoTestsPassed": true,
+        "mutationKillScore": 0.8333,
+        "gateCertified": true,
+        "earlyExit": true,
+        "calls": 1,
+        "tokens": 57891,
+        "wallClockMs": 87966.7,
+        "r1OraclePassed": false,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": true
+      }
+    },
+    {
+      "taskId": "jmespath.py-b893fc2b",
+      "repoSlug": "jmespath/jmespath.py",
+      "commitSha": "b893fc2bdd52fdd227a8cec3b7a26574de813e67",
+      "commitSubject": "Add back support for order comparisons against strings",
+      "sourceFiles": [
+        "jmespath/visitor.py"
+      ],
+      "r1MutationKillScore": 0.0833,
+      "r1SurvivingCount": 11,
+      "r1TotalMutants": 12,
+      "arm1": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "calls": 1,
+        "tokens": 48455,
+        "wallClockMs": 78724.2
+      },
+      "arm2": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "calls": 2,
+        "tokens": 95937,
+        "wallClockMs": 153525.9
+      },
+      "arm3": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "mutationKillScore": 0.6667,
+        "gateCertified": false,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 95250,
+        "wallClockMs": 207718.5,
+        "r1OraclePassed": true,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": false
+      },
+      "arm4": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "mutationKillScore": 1,
+        "gateCertified": true,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 128396,
+        "wallClockMs": 288994.5,
+        "r1OraclePassed": true,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": false
+      }
+    },
+    {
+      "taskId": "jmespath.py-f23b1965",
+      "repoSlug": "jmespath/jmespath.py",
+      "commitSha": "f23b1965bbb94ec66aecad0ab9f631f1072f9471",
+      "commitSubject": "Fix invalid-type error messages",
+      "sourceFiles": [
+        "jmespath/functions.py"
+      ],
+      "r1MutationKillScore": 0.5,
+      "r1SurvivingCount": 6,
+      "r1TotalMutants": 12,
+      "arm1": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "calls": 1,
+        "tokens": 60392,
+        "wallClockMs": 102330.4
+      },
+      "arm2": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "calls": 2,
+        "tokens": 111891,
+        "wallClockMs": 182394
+      },
+      "arm3": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "mutationKillScore": 0.9167,
+        "gateCertified": true,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 107574,
+        "wallClockMs": 188537.2,
+        "r1OraclePassed": true,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": false
+      },
+      "arm4": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "mutationKillScore": 0.9167,
+        "gateCertified": true,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 142465,
+        "wallClockMs": 257049.6,
+        "r1OraclePassed": true,
+        "r1RepoTestsPassed": true,
+        "r1GateCertified": false
+      }
+    },
+    {
+      "taskId": "markupsafe-3d809aed",
+      "repoSlug": "pallets/markupsafe",
+      "commitSha": "3d809aed7b7b6af5c371bab68666857087335af9",
+      "commitSubject": "raise error on missing single placeholder",
+      "sourceFiles": [
+        "src/markupsafe/__init__.py"
+      ],
+      "r1MutationKillScore": 0,
+      "r1SurvivingCount": 6,
+      "r1TotalMutants": 6,
+      "arm1": {
+        "oraclePassed": false,
+        "repoTestsPassed": false,
+        "calls": 1,
+        "tokens": 54490,
+        "wallClockMs": 59492.1
+      },
+      "arm2": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "calls": 2,
+        "tokens": 107208,
+        "wallClockMs": 140141.9
+      },
+      "arm3": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "mutationKillScore": 0.6667,
+        "gateCertified": false,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 111319,
+        "wallClockMs": 178081.4,
+        "r1OraclePassed": false,
+        "r1RepoTestsPassed": false,
+        "r1GateCertified": false
+      },
+      "arm4": {
+        "oraclePassed": true,
+        "repoTestsPassed": true,
+        "mutationKillScore": 0.75,
+        "gateCertified": true,
+        "earlyExit": false,
+        "calls": 2,
+        "tokens": 131358,
+        "wallClockMs": 261666.9,
+        "r1OraclePassed": false,
+        "r1RepoTestsPassed": false,
+        "r1GateCertified": false
+      }
+    }
+  ]
+}

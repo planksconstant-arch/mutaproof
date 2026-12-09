@@ -1,79 +1,46 @@
-# Conclave — Project Status & Gate Ledger
+# Conclave — Project Status
 
-Last Updated: **2026-10-22** (Phase 4 Hardened to SOTA + Phase 5 Adapters & Conformance Suite Complete — Stopped at Gate 5)
-
----
-
-## 1. Current Phase: Phase 5 — New Adapters (Grok Build, Meta Muse, OpenCode, OpenClaw Gateway) & Conformance Suite
-
-- **Gate Status:** **STOPPED AT GATE 5 — Awaiting User Approval to Start Phase 6 (Speculative Execution, Failure-to-Skill Compiler, Clean-Room Site-Study Mode & 50-Run Load/Chaos Suites).**
-- **Test & Benchmark Status:**
-  - `pnpm run build`: **PASS** (All TypeScript project-reference packages compiled cleanly)
-  - `pnpm run lint`: **PASS** (42 TypeScript files, 0 architectural or security violations)
-  - `pnpm test`: **PASS** (All Phase 1–5 unit, integration, and conformance suites passing)
-  - `pnpm run bench:phase1`: **PASS — Phase 1 Kill Criterion Satisfied** (`51.2%` faster critical-path time, `10/10` vs. `8/10` pass rate, `0.78x` cost vs. single-agent baseline).
-  - `pnpm run bench:phase2`: **PASS — Gate 2 Seeded-Bug & False-Alarm Benchmark Satisfied** (`8/8` (`100%`) seeded security/boundary bugs caught vs. `0/8` (`0%`) for the deterministic-gates-only baseline; `100%` of noisy/hallucinated/tautological critic objections mechanically discarded with `0` false alarms leaked to the author).
-  - `pnpm run bench:phase3`: **PASS — Phase 3 Kill Criterion Satisfied** (`+6` additional real correlated-blindspot bugs caught that the 1-on-1 Critic Loop missed [`6/6` vs `0/6`], including **2 minority-voter [1-of-4] wins** over a wrong 3-of-4 majority, `0` false divergences on key-order/float/timestamp noise, at **`1.51x` cost multiple** vs. the Phase 2 Critic Loop).
-  - `pnpm run bench:phase4`: **PASS — Gate 4 Failover & Learned Routing Benchmark Satisfied** (`6/6` (`100%`) scenarios passed across `claude -> codex`, `codex -> agy`, `agy -> grok`, and multi-hop `claude -> codex -> grok`; **`6/6` (`100%`) zero lost work**; **`6/6` (`100%`) zero raw transcript leakage**; **`6/6` (`100%`) Causal-Blame posterior protection**; plus SOTA Torn-Write AST/Syntax Quarantine & Hierarchical Complexity-Tier Routing).
-  - `pnpm run bench:phase5`: **PASS — Gate 5 Universal 7-Adapter 5-Method Conformance Matrix Satisfied** (`7/7` (`100%`) adapters passed `health()`, `run_task()`, `report_usage()`, `report_limits()`, and `cancel()` in `5ms–9ms`; `7/7` (`100%`) sub-agent fan-out disablement & runtime stream watchdog verified; Meta Muse regional geo-restriction guard (`EU`/`UK`/`BR`) verified; OpenClaw Gateway human chat front-door (`/task`, `/approve`, portable `SKILL.md` sync) verified).
+**Updated:** 2026-12-09  
+**License:** Apache-2.0  
+**Category:** **Unit-Level Execution-Verified PR Hardening & Catching** — `@conclave/check-diff` (`0` runtime deps; complementary to hosted E2E sandboxes like Greptile TREX and CodeRabbit Verify) + optional companion `@conclave/mcp-pin`.
 
 ---
 
-## 2. Completed Phases & Deliverables
+## Verified Engineering Status
 
-### Phase 0: Discovery, Competitive Research & Architecture (Approved)
-- [x] Deep competitive & moat research documented in [`docs/COMPETITIVE_RESEARCH_AND_MOAT.md`](./docs/COMPETITIVE_RESEARCH_AND_MOAT.md).
-- [x] Paperclip extension audit & Provider Terms Matrix documented in [`docs/PROVIDERS.md`](./docs/PROVIDERS.md).
-- [x] System Architecture (`docs/ARCHITECTURE.md`), Threat Model (`docs/THREAT_MODEL.md`), Risk Register (`docs/RISKS.md`), Adapter Interface (`docs/ADAPTER_INTERFACE.md`), and ADRs `0001`–`0015`.
-
-### Phase 1: Walking Skeleton + SOTA Hardening (Complete & Approved)
-- [x] Sound Glob Prefix + Suffix + Segment Intersection (`globsOverlap`), Symbol-Level Producer $\rightarrow$ Consumer Dataflow Ordering (`exportsSymbols` / `importsSymbols`), Mechanical Module Import & Contract Non-Shadowing Gate (`verifyModuleBoundaries`), Recursive Read-Only Contract Locking, Per-Worktree Ephemeral SQLite DB, and Hardened Docker Sandbox Builder (`buildDockerSandboxArgs`).
-- [x] 10-Task Parallel Benchmark (`bench/PHASE1_BENCHMARK_REPORT.md`): `10/10` pass rate vs `8/10` single-agent baseline, `51.2%` critical-path speedup, `0.78x` cost multiple.
-
-### Phase 2: Verification — Evidence-Bound Cross-Family Critics + SOTA Hardening (Complete & Approved)
-- [x] Anti-Tautology SUT-Coupling Verification (`verifyEvidenceTargetsCandidate`), Double-Execution Determinism Check (`flaky_non_reproducible_evidence`), Permanent Regression Test Promotion (`promotedRegressionTests`), and Empirical Bayesian Critic Precision Tracker (`CriticPrecisionTracker`).
-- [x] 8-Task Seeded Bug & False-Alarm Benchmark (`bench/PHASE2_BENCHMARK_REPORT.md`): `8/8 (100%)` bugs caught, `6/6 (100%)` false alarms discarded.
-
-### Phase 3: Disagreement Map — Property-Guided N-Version Differential Testing + SOTA Hardening (Complete & Approved)
-- [x] Automatic `.d.ts` Contract Signature Parser & Type-Directed Boundary/Fuzz Input Synthesizer (`synthesizeInputsFromContract`), Counterexample Shrinking / Minimal Input Complexity Ranking (`computeInputComplexityScore`), Tiebreaker Hybrid Patch Synthesis (`synthesizedPatchFiles` / `tiebreakerSynthesizedFix`), and Per-Input Execution Timeout Guard (`2500ms`).
-
-### Phase 4: Learned Router, Causal-Blame Attribution & Zero-Transcript Failover + SOTA Hardening (Complete & Approved)
-- [x] **SOTA Upgrade 1 — Hierarchical Empirical-Bayes Complexity-Stratified Routing (`inferTaskComplexityTier`, `getOrCreateTierBucket`):** Classifies tasks into `'low' | 'medium' | 'high'` complexity from token estimates, `writeGlobs` breadth, symbol coupling, and domain risk keywords, and shrinks fine-grained `(adapter, taskType, complexityTier)` posteriors toward parent `(adapter, taskType)` posteriors ($w = \frac{n}{n + \kappa}$).
-- [x] **SOTA Upgrade 2 — Dynamic Budget-Pressure & Deadline-Aware Pareto Scaling (`effectiveLambdaCost`, `effectiveLambdaLatency`):** Smoothly scales $\lambda_{\text{cost}}$ and $\lambda_{\text{latency}}$ (up to $3\times$) as `remainingBudgetRatio` or `remainingTimeRatio` tightens so the router shifts automatically along the Pareto frontier toward cost-efficient models before exhausting the run budget.
-- [x] **SOTA Upgrade 3 — Tamper-Evident Cross-Run State Persistence (`exportState` / `importState`):** Serializes and restores all learned posteriors and causal fault counters with a deterministic SHA-256 integrity hash (`integritySha256`), rejecting tampered snapshots.
-- [x] **SOTA Upgrade 4 — Torn-Write AST/Syntax Checkpoint Verification (`verifyPreservedFileSyntax`, `tornWriteFilesRolledBack`) + Full `Phase1Orchestrator` Integration:** On mid-task `429`/timeout interruptions, verifies every touched file with `node --check` / delimiter balance; intact files remain on disk, while truncated half-written files are automatically rolled back from the worktree and attached as bounded `tornWriteSnippets` so the backup model never inherits broken syntax.
-
-### Phase 5: New Adapters (Grok Build, Meta Muse, OpenCode, OpenClaw Gateway) & Conformance Suite (Complete — Pending Gate 5 Sign-Off)
-- [x] **xAI Grok Build Adapter (`GrokBuildAdapter` in `packages/adapters/src/grok-adapter.ts`):**
-  - Supports headless CLI (`grok -p <prompt> --output-format streaming-json`) and ACP mode (`--acp`) with `XAI_API_KEY` authentication.
-  - Enforces single-worker execution via `--no-subagents --max-subagents 0`, `GROK_DISABLE_SUBAGENTS=1`, AND a real-time JSONL stream watchdog (`detectIllegalSubagentFanout`) that terminates the child process immediately on `SUBAGENT_FANOUT_VIOLATION`.
-- [x] **Meta Muse Adapter (`MetaMuseAdapter` in `packages/adapters/src/muse-adapter.ts`):**
-  - Supports Meta Model API (`https://api.llama.com/compat/v1`) and OpenCode CLI runner (`--model meta/muse-spark`) with `MODEL_API_KEY` authentication.
-  - Enforces regional geo-restriction checks (`verifyMuseRegionAllowed`: blocks `EU`/`EEA`/`UK`/`BR` pre-egress with `status: 'geo_restricted'`, `exitCode: 451`) and runtime sub-agent fan-out suppression (`MUSE_DISABLE_CONCURRENT_AGENTS=1`).
-- [x] **OpenCode Multi-Provider CLI Adapter (`OpenCodeAdapter` in `packages/adapters/src/opencode-adapter.ts`):**
-  - Wraps `opencode run <prompt> --format json --model <provider>/<model>` with skill file injection, secret redaction, and sub-agent disablement.
-- [x] **OpenClaw Messaging Gateway Adapter (`OpenClawGatewayAdapter` in `packages/adapters/src/openclaw-adapter.ts`):**
-  - Implements Paperclip's human-facing chat front door (`handleInboundChatCommand` for `/task`, `/approve`, `/reject`, `/status`; `dispatchApprovalCardToChat` for gated approvals; and `syncPortableSkillFile` for portable `SKILL.md` synchronization across OpenClaw, Grok Build, and Claude Code) plus full 5-method `ProviderAdapter` conformance.
-- [x] **Universal 7-Adapter 5-Method Conformance Suite (`packages/adapters/test/conformance.test.ts` & `bench/PHASE5_BENCHMARK_REPORT.md`):**
-  - Verifies `health()`, `run_task()` (with live secret redaction), `report_usage()`, `report_limits()`, and mid-flight `cancel()` (`5ms–9ms` termination latency, `exitCode: 130`) across all 7 registered adapters (`7/7 = 100%`).
+| Check | Status | Details |
+| :--- | :---: | :--- |
+| TypeScript Build (`pnpm run build`) | **PASS** | `0` errors across `packages/check-diff` (11 focused modules) and `bench` |
+| Standalone Bundle & npm Tarballs | **PASS** | `packages/check-diff/dist/conclave-diff.cjs` (`0` runtime deps, `1.1 MB` tarball) & `@conclave/mcp-pin` (`4.7 kB` tarball) verified via `npm pack --dry-run` |
+| Security & Hygiene Linter (`pnpm run lint`) | **PASS** | `0` violations across `32` source files |
+| Full Vitest Suite (`pnpm test`) | **PASS** | `2/2` test files, **`28/28` tests** (v6.2 transpiled-stack `isExplicitThrowOrigin` anti-FP, stateful HTTP auth-bypass/5xx Fetch probe, diff-scoped SQL/GHA/Terraform/K8s contract gate, Babel-ESM `.js` + `export default function` fuzzing, `Record<string, string>` clean seeding, Go/Rust differential fuzzers & function-scoped base-revert splicer, plus all 23 v5.0 tests) |
+| Live External Go & Rust OSS Benchmark (`npm run bench:go-rust-live`, WSL2 Linux) | **PASS** | Frozen v6.2 (`SHA-256: F62701DC...`, `N=8`, zero-LLM, zero post-hoc tuning) on **`google/uuid`** (Go `1.27.5`) + **`dtolnay/semver`** (Rust `1.100.1`): **`8/8` baselines PASS**, **Inline Alerting `4/4` recall, `0/4` FP (`F1 = 1.000`, `2.3s–15.4s`)** — caught both Go & Rust panics + verified 1-click Go/Rust regression tests via Base-Revert |
+| Strictly Frozen v6.0 Held-Out v4, v6.2 Ablation, Direct HTTP & Antigravity Claude Benchmarks | **PASS** | Held-Out v4 (`N=16`): **Stateful HTTP `3/3` bugs, `0/3` bug FPs**; **SQL/GHA/Terraform/K8s `3/3` bugs, `0/3` FPs (`F1 = 1.000`)**; v6.2 `isExplicitThrowOrigin` ablation eliminated both `validator.js` `assertString` FPs (**Strict Bug `7/8` TP, `0/8` FP = `100%` precision, `F1 = 0.9333`**); Direct HTTP Ollama (`qwen2.5-coder:7b`) ran **`2.02×` faster** (`68.1s` mean, `16–19s` LLM, verified 1-click fix & test); Antigravity `claude-sonnet-5-5-low` proved `sv-bug-1` + verified fix & pytest test (`$0.0151`) |
+| Strictly Frozen v5.0 Held-Out v3 (`npm run bench:held-out-v3`) | **PASS** | `24/24` baselines PASS across 4 brand-new untouched repos (`python-semver`, `voluptuous`, `unjs/pathe`, `validatorjs/validator.js`; `12` silent bugs incl. `3` mixed-PR files + `6` clean refactors + `6` tested features; frozen `SHA-256: 4FA823E4...`, ZERO post-hoc tuning): **`6/6` live `--noconftest` auto-recoveries**, **`0/12` (`0.0%`) FP rate** across all metrics, **`91.7%` (`11/12`, `F1 = 0.9565`)** zero-LLM Any Proven Signal recall, **`50.0%` (`6/12`, `F1 = 0.6667`)** Inline Alerting recall, **`3/3` mixed-PR files caught**; live-LLM (`N=4`) proved `sv-bug-1` + `pathe-bug-2` with `2` verified 1-click fixes & `4` verified 1-click tests (`0` unverified leakage), **`$0.0011/PR` mean COGS** |
+| v4.0 → v5.0 Ablation on v2 (`bench/v5-ablation-on-v2-results.json`) | **PASS** | Explicitly labeled seen-in-v2 ablation (`N=24`): `dateutil/easter.py` `%` FPs `2/12 → 0/12` (`100%` Strict Bug precision), `unjs/ufo` `0/3 → 2/3` caught (`0/3` FP), zero-LLM Inline Alerting `F1 0.444 → 0.632`, Any Proven Signal `F1 0.609 → 0.783` |
+| Strictly Frozen v4.0 Held-Out v2 (`npm run bench:held-out-v2`) | **PASS** | Prior frozen v4.0 baseline (`SHA-256: B85305C5...`, `N=24`): `24/24` baselines (`2.8s` median), `0/12` Base-Revert FP, `58.3%` audited recall, `$0.00135/PR` mean COGS |
+| Real Head-to-Head vs. StrykerJS 10.1.1 (`npm run bench:stryker-h2h`) | **PASS** | On `4` `vercel/ms` PR diffs (`Jest 30`): frozen Conclave v4.0 (zero-LLM) scored **`3/3` recall, `0/1` FP (`F1 = 1.000`, `130.4s` total)** vs. **`StrykerJS 10.1.1`** at **`2/3` recall, `1/1` FP (`F1 = 0.667`, `720.3s` total)** — Conclave caught the `ms-bug-1` `TypeError` crash Stryker missed, stayed silent on `ms-clean-1` where Stryker false-positived, and ran `5.5×` faster |
+| v3.1 → v4.0 Ablation on v1 (`npm run bench:held-out-eval`) | **PASS** | On v1 `N=24` (`packaging`, `jinja`, `ms`, `js-yaml`, explicitly labeled ablation): zero-LLM bug catching `F1 0.235 → 0.588` (`0` FPs), actionable inline alerting `F1 0.235 → 0.800` (`66.7%` recall, `100%` precision), combined proven signal **`75.0%` recall / `0.0%` FP (`F1 = 0.857`)** |
+| Wild 5-Repo Bundle Torture Suite (`pnpm run bench:wild-torture`) | **PASS** | `5/5` PASS with **`0` false-positive bugs** across `psf/requests`, `jmespath/jmespath.py`, `pallets/itsdangerous`, Async DI TS Middleware (+ E2E decoy), and Git PR Differential Regression |
+| Popular 6-Repo OSS Field Test (`pnpm run bench:popular-oss`) | **PASS** | `6/6` baseline PASS with **`0` false-positive bugs** across `honojs/hono` (`warm-vitest`, Vitest 5), `pmndrs/zustand` (`warm-vitest`, Vitest 5.1), `ai/nanoid` (`node --test`), `urllib3/urllib3` (`warm-pytest`), `encode/httpx` (`warm-pytest`), and `Textualize/rich` (`warm-pytest`) |
+| Live Active Open-PR Hunt & Zero-Homework Proof (`pnpm run bench:open-pr-hunt`) | **PASS** | `3.75×` speedup on `hono` (`162.8s -> 43.4s`) + **`27.6s`** with LLM on `urllib3#5388`; **`5` verified 1-click tests** (`hono`, `requests#7068`, `requests#7520`) + **`1` proven `OverflowError` & verified 1-click fix** on active open PR `Textualize/rich#4157` (`0` false positives across 11 clean-baseline open PRs) |
+| Live OSS Catch + Verified 1-Click Fix Proof (`pnpm run bench:jittest-live`) | **PASS** | Automatically caught unfixed bugs & mechanically verified 1-click GitHub ```` ```suggestion ```` fixes on unmodified `psf/requests` (`HEAD 3c7baaa`) and `jmespath/jmespath.py` (`HEAD 2812594`) |
+| Upstream Real-Bug Patch Verifier (`pnpm run verify:real-bugs`) | **PASS** | `3/3` real unfixed bugs reproduced on `HEAD`, fixed by patch, passing full upstream `pytest` (`230`, `993`, `992` passed) — ready to file via `contrib/real-world-bugs/FILE_UPSTREAM_ISSUES.md` |
 
 ---
 
-## 3. Explicit Stubs & Items Deferred to Later Phases (No Hidden Placeholders)
+## Shipped Core Pillars (Conclave v3)
 
-- **Speculative Execution, Failure-to-Skill Compiler, Clean-Room Site-Study Mode, and 50-Run Load/Chaos Suites:** Scheduled for **Phase 6** (next phase).
-- **Production Readiness Docs, SLOs, Runbooks, Release Signing, and Human-Only Checklist:** Scheduled for **Phase 7**.
-
----
-
-## 4. Known Issues & Risks at Gate 5
-
-1. **Vendor CLI Flag Evolution (`grok`, `opencode`, `agy`):** Vendor CLIs occasionally rename headless flags across minor releases. Conclave mitigates this by pinning supported semver ranges (`pinnedVersionRange`) in `capabilities()`, checking `versionMatchesPin` in `health()`, and layering both CLI flags (`--no-subagents`), environment variables (`GROK_DISABLE_SUBAGENTS=1`), and the runtime JSONL stream watchdog (`detectIllegalSubagentFanout`) so sub-agent fan-out remains bounded even if a CLI flag changes.
-2. **Meta Muse Regional Restrictions (`EU`/`UK`/`BR`):** Users located in EU/EEA, UK, or Brazil cannot legally invoke the Meta Model API (`api.llama.com`). Conclave's `verifyMuseRegionAllowed` guard detects restricted regions in `health()` (`regionAllowed: false`) and marks `muse_api` ineligible in `LearnedRouter` so tasks route seamlessly to `claude_local`, `codex_local`, `agy_local`, or `grok_build`.
-
----
-
-## 5. Decisions Needing Your Confirmation to Pass Gate 5
-
-1. **Approve Phase 4 SOTA Hardening + Phase 5 Adapters & Conformance Report:** Confirm acceptance of the Phase 4 SOTA upgrades and the Phase 5 Universal 7-Adapter Conformance Report in [`bench/PHASE5_BENCHMARK_REPORT.md`](./bench/PHASE5_BENCHMARK_REPORT.md) (`7/7` adapters passing all 5 methods, `7/7` anti-fanout verified, Meta Muse geo-restriction verified, OpenClaw chat front-door verified).
-2. **Proceed to Phase 6 (Speculative Execution, Failure-to-Skill Compiler, Clean-Room Site-Study Mode + 50-Run Load & Chaos Suites):** Confirm approval to begin **Phase 6**.
+1. **Catch (`jittest-fuzzer.ts` + `bug-triage.ts`):**
+   - Zero-LLM type-aware edge-case crash fuzzer supporting sync & `async` functions, exported class methods with auto-stubbed DI constructors (`MagicMock` / JS `Proxy`), structured HTTP/options objects, and strict type-annotation + public-API contract discipline (`0` false positives on explicit `raise`/`throw` guards or custom domain types).
+   - Meta-style **Differential "Dodgy Diff" JiTTests** (`PASS` on `git base`, `CRASH` on PR → `differential_regression_bug`).
+   - Deterministic high-precision bug probes + bounded 2-turn self-repairing LLM Catching-JiTTest loop.
+2. **Cross-File Call-Graph Context (`repo-context.ts`) & Verified 1-Click Fixes (`fix-verifier.ts`):**
+   - Fast zero-dep cross-file context slicer resolving local imported definitions/types + up to 6 cross-file call sites in TypeScript/JS and Python.
+   - Mechanically proves every proposed fix: *(1) repro FAILS on PR → (2) repro PASSES after fix → (3) full repo test suite PASSES 100%* → attaches `VERIFIED_FIX` + native GitHub ```` ```suggestion ```` block.
+3. **Strict Zero-Unverified Inline Policy + Always-On ROI & COGS Ledger (`github-review.ts`, `ach-engine.ts`):**
+   - Strict `--max-comments 3` priority ranker (`VERIFIED_FIX` bugs > Proven Bugs > Verified 1-Click Tests); **suppresses** any generated test that failed verification (`DID_NOT_KILL_MUTANT` / `FAILED_ON_ORIGINAL`) after bounded 1-turn self-repair; stays silent in PR threads on clean PRs while emitting an always-on ROI + real token/USD COGS + stage wall-time `checkRunSummary` to `$GITHUB_STEP_SUMMARY` via fork-safe `pull_request` workflow (`.github/workflows/conclave-diff.yml`).
+4. **Warm Multi-Language Runners & Import-Graph Unit-Test Slicing (`warm-runners.ts`, `ach-engine.ts`):**
+   - Warm Python `pytest` (`1.86×`–`2.81×` faster, 100% kill parity), warm TypeScript `Vitest` `vmThreads` (`2.88×`–`5.24×` faster, 100% kill parity), warm in-process `Jest` `runCLI`, import-graph unit-test slicing (skips slow `e2e`/`integration` decoys), Go (`-count=1 -failfast`), and Rust (`--lib`) + `--apply-tests` with automatic regression rollback.
+5. **Strict CI-Only `in-toto` v1 Attestations (`attestation.ts`) & Zero-Dep `@conclave/mcp-pin`:**
+   - Refuses local same-host signing; requires isolated CI runner + `CONCLAVE_AUTHORITY_PRIVATE_KEY_PEM`.

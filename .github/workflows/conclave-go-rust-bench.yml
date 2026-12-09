@@ -1,0 +1,32 @@
+name: Conclave Go & Rust Live OSS Benchmark
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'packages/check-diff/src/go-rust-fuzzer.ts'
+      - 'packages/check-diff/src/ast-mutators.ts'
+      - 'bench/run-go-rust-live-bench.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  go-rust-live-bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run Live Go & Rust External OSS Benchmark
+        run: node bench/run-go-rust-live-bench.mjs
+      - name: Upload Raw Benchmark JSON
+        uses: actions/upload-artifact@v4
+        with:
+          name: conclave-go-rust-live-results
+          path: bench/go-rust-live-results.json

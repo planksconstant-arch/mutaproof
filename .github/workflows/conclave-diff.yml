@@ -1,0 +1,98 @@
+name: Conclave PR Proof Check (Catch, Harden & Prove)
+
+# Security Architecture (GitHub Security Lab Fork-Safe Two-Job Pattern):
+#   1. Strictly triggers on `pull_request` (NEVER `pull_request_target`).
+#   2. Job 1 (`conclave-verify`) runs untrusted PR code inside an ephemeral container with
+#      `contents: read` ONLY, zero write tokens, and zero repository secrets.
+#   3. Job 2 (`publish-inline-review`) never checks out PR code; it only reads the JSON
+#      payload artifact on same-repo non-fork PRs to post strictly verified inline comments.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  conclave-verify:
+    runs-on: ubuntu-latest
+    container:
+      image: node:22-bookworm-slim
+      options: --pids-limit=256 --memory=2g
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Conclave Diff Hardening & Catching Check (Isolated Container, Read-Only Token)
+        run: |
+          node packages/check-diff/dist/conclave-diff.cjs \
+            --diff origin/${{ github.base_ref }} \
+            --max-comments 3 \
+            --time-budget-ms 60000 \
+            --github-review-json > .conclave-review.json
+
+      - name: Publish Always-On ROI Check Run Summary (Zero PR Noise)
+        if: always() && hashFiles('.conclave-review.json') != ''
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const payload = JSON.parse(fs.readFileSync(".conclave-review.json", "utf8"));
+            if (payload.checkRunSummary && process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, payload.checkRunSummary + "\n");
+            }
+          '
+
+      - name: Upload Verification Payload Artifact
+        if: always() && hashFiles('.conclave-review.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: conclave-review-payload
+          path: .conclave-review.json
+          retention-days: 3
+
+  publish-inline-review:
+    needs: conclave-verify
+    if: always() && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Download Verification Payload (No PR Code Checkout)
+        uses: actions/download-artifact@v4
+        with:
+          name: conclave-review-payload
+
+      - name: Post Inline Proven Findings (Zero Unverified Opinions)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            if (!fs.existsSync(".conclave-review.json")) process.exit(0);
+            const payload = JSON.parse(fs.readFileSync(".conclave-review.json", "utf8"));
+            if (!payload.comments || payload.comments.length === 0) {
+              console.log("Clean PR: 0 proven bugs, 0 verified test gaps — staying silent on PR thread.");
+              process.exit(0);
+            }
+            const clean = {
+              event: "COMMENT",
+              body: payload.body,
+              comments: payload.comments.map(({ path, line, side, body }) => ({ path, line, side, body }))
+            };
+            fetch(`https://api.github.com/repos/${process.env.REPO}/pulls/${process.env.PR_NUMBER}/reviews`, {
+              method: "POST",
+              headers: {
+                authorization: `Bearer ${process.env.GH_TOKEN}`,
+                accept: "application/vnd.github+json",
+                "content-type": "application/json"
+              },
+              body: JSON.stringify(clean)
+            }).then(async (r) => {
+              if (!r.ok) throw new Error(`GitHub review POST ${r.status}: ${await r.text()}`);
+              console.log(`Posted ${clean.comments.length} mechanically proven inline PR comment(s).`);
+            });
+          '

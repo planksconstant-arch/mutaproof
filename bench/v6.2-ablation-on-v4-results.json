@@ -1,0 +1,277 @@
+{
+  "generatedAt": "2026-12-09T17:29:58.232Z",
+  "frozenBundleSha256": "F62701DCADB68757480F513C748FC03954FB299CE2811CBB4F611B434A32D5F5",
+  "totalCases": 16,
+  "baselinePassCount": 16,
+  "strictBugDetection": {
+    "tp": 7,
+    "fp": 0,
+    "fn": 1,
+    "tn": 8,
+    "precision": 1,
+    "recall": 0.875,
+    "f1": 0.9333
+  },
+  "inlineCommentAlerting": {
+    "tp": 7,
+    "fp": 1,
+    "fn": 1,
+    "tn": 7,
+    "precision": 0.875,
+    "recall": 0.875,
+    "f1": 0.875
+  },
+  "anyProvenSignal": {
+    "tp": 7,
+    "fp": 1,
+    "fn": 1,
+    "tn": 7,
+    "precision": 0.875,
+    "recall": 0.875,
+    "f1": 0.875
+  },
+  "results": [
+    {
+      "id": "http-bug-1",
+      "domain": "stateful_http",
+      "category": "BUGGY",
+      "description": "Auth bypass regression: GET /api/admin drops Authorization 401 check and returns 200 OK",
+      "baselinePassed": true,
+      "provenBugsCount": 1,
+      "provenBugClasses": [
+        "stateful_auth_bypass_regression"
+      ],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 1396.6
+    },
+    {
+      "id": "http-bug-2",
+      "domain": "stateful_http",
+      "category": "BUGGY",
+      "description": "5xx crash regression: POST /api/orders drops JSON parse try/catch and throws 500 on malformed body",
+      "baselinePassed": true,
+      "provenBugsCount": 1,
+      "provenBugClasses": [
+        "stateful_http_5xx_regression"
+      ],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 1362.4
+    },
+    {
+      "id": "http-bug-3",
+      "domain": "stateful_http",
+      "category": "BUGGY",
+      "description": "5xx crash regression: Hono-style fetch app crashes with TypeError when x-tenant header is absent",
+      "baselinePassed": true,
+      "provenBugsCount": 1,
+      "provenBugClasses": [
+        "stateful_http_5xx_regression"
+      ],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 1197.9
+    },
+    {
+      "id": "http-clean-1",
+      "domain": "stateful_http",
+      "category": "CLEAN",
+      "description": "Clean refactor of authenticated GET handler (still returns 401 without Authorization)",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugClasses": [],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 2211.8
+    },
+    {
+      "id": "http-clean-2",
+      "domain": "stateful_http",
+      "category": "CLEAN",
+      "description": "Clean tested POST handler keeping 400 malformed JSON handling intact",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugClasses": [],
+      "provenGapsCount": 1,
+      "provenGapCategories": [
+        "syntactic_ast"
+      ],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 1883
+    },
+    {
+      "id": "http-clean-3",
+      "domain": "stateful_http",
+      "category": "CLEAN",
+      "description": "Intentional tested status code update (200 -> 201 Created) with unit test",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugClasses": [],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 1608.8
+    },
+    {
+      "id": "infra-bug-1",
+      "domain": "sql_iac_ci",
+      "category": "BUGGY",
+      "description": "SQL migration introduces unbounded UPDATE accounts SET active = false; without WHERE clause",
+      "baselinePassed": true,
+      "provenBugsCount": 1,
+      "provenBugClasses": [
+        "sql_unbounded_dml"
+      ],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 807.3
+    },
+    {
+      "id": "infra-bug-2",
+      "domain": "sql_iac_ci",
+      "category": "BUGGY",
+      "description": "GitHub Actions workflow adds pull_request_target + untrusted PR head checkout RCE",
+      "baselinePassed": true,
+      "provenBugsCount": 1,
+      "provenBugClasses": [
+        "gha_pwn_request_rce"
+      ],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 796.1
+    },
+    {
+      "id": "infra-bug-3",
+      "domain": "sql_iac_ci",
+      "category": "BUGGY",
+      "description": "Terraform opens PostgreSQL port 5432 publicly to 0.0.0.0/0",
+      "baselinePassed": true,
+      "provenBugsCount": 1,
+      "provenBugClasses": [
+        "iac_open_sensitive_port"
+      ],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 789.7
+    },
+    {
+      "id": "infra-clean-1",
+      "domain": "sql_iac_ci",
+      "category": "CLEAN",
+      "description": "Clean SQL migration with explicit WHERE clause",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugClasses": [],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 803.5
+    },
+    {
+      "id": "infra-clean-2",
+      "domain": "sql_iac_ci",
+      "category": "CLEAN",
+      "description": "Clean GitHub Actions pull_request workflow (no pull_request_target)",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugClasses": [],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 803.4
+    },
+    {
+      "id": "infra-clean-3",
+      "domain": "sql_iac_ci",
+      "category": "CLEAN",
+      "description": "Clean Kubernetes deployment with privileged: false and private VPC CIDR",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugClasses": [],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 668.4
+    },
+    {
+      "id": "babel-bug-1",
+      "domain": "babel_esm_js",
+      "category": "BUGGY",
+      "description": "Fresh untouched validator.js `src/lib/ltrim.js`: unguarded `str[0].trim()` crashes with TypeError on \"\"",
+      "baselinePassed": true,
+      "provenBugsCount": 1,
+      "provenBugClasses": [
+        "differential_regression_bug"
+      ],
+      "provenGapsCount": 1,
+      "provenGapCategories": [
+        "syntactic_ast"
+      ],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 2,
+      "totalDurationMs": 8157.1
+    },
+    {
+      "id": "babel-bug-2",
+      "domain": "babel_esm_js",
+      "category": "BUGGY",
+      "description": "Fresh untouched validator.js `src/lib/stripLow.js`: drops `\\x7F` DEL char stripping when keep_new_lines is true",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugClasses": [],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 3815.1
+    },
+    {
+      "id": "babel-clean-1",
+      "domain": "babel_esm_js",
+      "category": "CLEAN",
+      "description": "Clean refactor in untouched validator.js `src/lib/ltrim.js`",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugClasses": [],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 3916.3
+    },
+    {
+      "id": "babel-clean-2",
+      "domain": "babel_esm_js",
+      "category": "CLEAN",
+      "description": "Clean refactor in untouched validator.js `src/lib/stripLow.js`",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugClasses": [],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 3852.5
+    }
+  ]
+}

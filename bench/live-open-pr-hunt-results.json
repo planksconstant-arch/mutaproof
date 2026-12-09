@@ -1,0 +1,636 @@
+{
+  "suite": "conclave-v3.1-live-open-pr-hunt",
+  "executable": "packages/check-diff/dist/conclave-diff.cjs (0 runtime deps)",
+  "llmModel": "agy:gemini-4-hydrogen-low (single-shot batched)",
+  "executedAt": "2026-12-03T14:24:15.318Z",
+  "results": [
+    {
+      "repo": "honojs/hono",
+      "prNumber": 5629,
+      "url": "https://github.com/honojs/hono/pull/5629",
+      "title": "feat: compose middleware in onError() and notFound()",
+      "headSha": "c4e28d6",
+      "baseSha": "1a1613c",
+      "targetFiles": [
+        "src/hono-base.ts"
+      ],
+      "exitCode": 0,
+      "baselinePassed": true,
+      "runnerMode": "warm-vitest",
+      "crossFileSymbolsResolved": 1,
+      "validFaultsEvaluated": 4,
+      "killScore": 1,
+      "provenBugsCount": 0,
+      "verifiedFixesCount": 0,
+      "verifiedRegressionTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "durationSec": 66.03,
+      "provenProductionBugs": [],
+      "provenUncaughtFaults": [],
+      "githubReview": {
+        "event": "COMMENT",
+        "body": "Conclave verified this PR in 65.1s: **0 proven bugs, 0 high-signal blind spots.**",
+        "comments": [],
+        "suppressedLowPriorityCount": 0
+      }
+    },
+    {
+      "repo": "encode/httpx",
+      "prNumber": 3890,
+      "url": "https://github.com/encode/httpx/pull/3890",
+      "title": "Fix _parse_header_links() when parameter value contains '='",
+      "headSha": "913d367",
+      "diffBase": "e347fb5e93",
+      "targetFiles": [
+        "httpx/_models.py"
+      ],
+      "exitCode": 0,
+      "baselinePassed": true,
+      "runnerMode": "warm-pytest",
+      "crossFileSymbolsResolved": 1,
+      "validFaultsEvaluated": 3,
+      "killScore": 1,
+      "provenBugsCount": 0,
+      "verifiedFixesCount": 0,
+      "verifiedRegressionTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "durationSec": 94.23,
+      "provenProductionBugs": [],
+      "provenUncaughtFaults": [],
+      "githubReview": {
+        "event": "COMMENT",
+        "body": "Conclave verified this PR in 93.7s: **0 proven bugs, 0 high-signal blind spots.**",
+        "comments": [],
+        "suppressedLowPriorityCount": 0
+      }
+    },
+    {
+      "repo": "encode/httpx",
+      "prNumber": 3889,
+      "url": "https://github.com/encode/httpx/pull/3889",
+      "title": "Bound the memory of decoding compressed responses (CVE-2026-142228)",
+      "headSha": "0fc84c9",
+      "baseSha": "f203941",
+      "targetFiles": [
+        "httpx/_decoders.py"
+      ],
+      "exitCode": 2,
+      "baselinePassed": false,
+      "runnerMode": "subprocess",
+      "crossFileSymbolsResolved": 0,
+      "validFaultsEvaluated": 0,
+      "killScore": 0,
+      "provenBugsCount": 0,
+      "verifiedFixesCount": 0,
+      "verifiedRegressionTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "durationSec": 44.31,
+      "provenProductionBugs": [],
+      "provenUncaughtFaults": [],
+      "githubReview": {
+        "event": "COMMENT",
+        "body": "Conclave verified this PR in 43.8s: **0 proven bugs, 0 high-signal blind spots.**",
+        "comments": [],
+        "suppressedLowPriorityCount": 0
+      },
+      "error": "Command failed: C:\\Program Files\\nodejs\\node.exe N:\\codeauthmcp\\packages\\check-diff\\dist\\conclave-diff.cjs --diff HEAD~1 --intent Bound the memory of decoding compressed responses (CVE-2026-142228) --local-agy --llm-model gemini-4-hydrogen-low --max-ast 4 --max-semantic 3 --concurrency 1 httpx/_decoders.py --test \"C:\\Users\\NAMISH\\AppData\\Local\\Temp\\conclave-popular-oss-field-test\\httpx\\.venv\\Scrip"
+    },
+    {
+      "repo": "encode/httpx",
+      "prNumber": 3883,
+      "url": "https://github.com/encode/httpx/pull/3883",
+      "title": "Raise InvalidURL for out-of-range ports",
+      "headSha": "c7086b8",
+      "baseSha": "b44e1d8",
+      "targetFiles": [
+        "httpx/_urlparse.py"
+      ],
+      "exitCode": 0,
+      "baselinePassed": true,
+      "runnerMode": "warm-pytest",
+      "crossFileSymbolsResolved": 1,
+      "validFaultsEvaluated": 4,
+      "killScore": 1,
+      "provenBugsCount": 0,
+      "verifiedFixesCount": 0,
+      "verifiedRegressionTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "durationSec": 42.58,
+      "provenProductionBugs": [],
+      "provenUncaughtFaults": [],
+      "githubReview": {
+        "event": "COMMENT",
+        "body": "Conclave verified this PR in 42.0s: **0 proven bugs, 0 high-signal blind spots.**",
+        "comments": [],
+        "suppressedLowPriorityCount": 0
+      }
+    },
+    {
+      "repo": "Textualize/rich",
+      "prNumber": 4110,
+      "url": "https://github.com/Textualize/rich/pull/4110",
+      "title": "Fix hyperlinks being split into multiple links when text is highlighted",
+      "headSha": "53d3585",
+      "baseSha": "266bde4",
+      "targetFiles": [
+        "rich/style.py"
+      ],
+      "exitCode": 0,
+      "baselinePassed": true,
+      "runnerMode": "warm-pytest",
+      "crossFileSymbolsResolved": 1,
+      "validFaultsEvaluated": 4,
+      "killScore": 0.75,
+      "provenBugsCount": 0,
+      "verifiedFixesCount": 0,
+      "verifiedRegressionTestsCount": 0,
+      "inlineCommentsCount": 1,
+      "durationSec": 90.15,
+      "provenProductionBugs": [],
+      "provenUncaughtFaults": [
+        {
+          "id": "sem_ach_2",
+          "filePath": "rich/style.py",
+          "line": 767,
+          "category": "return_value_corruption",
+          "source": "llm_ach",
+          "description": "Failing to reset _ansi to None on the copied linked style causes cached ANSI codes from the first color system to be reused across different consoles.",
+          "equivalenceReason": "Omitting the _ansi reset causes a linked style combined with None or an empty style to retain cached ANSI codes from a previous color system.",
+          "suggestedTestVerified": false,
+          "suggestedTestVerificationStatus": "DID_NOT_KILL_MUTANT",
+          "suggestedTestCode": "from io import StringIO\nfrom rich.console import Console\nfrom rich.style import Style\nfrom rich.text import Text\n\n\ndef test_ach_regression():\n    text = Text(\"value\", style=Style(color=\"#123456\", link=\"https://example.com\"))\n    for color_system, expected in [(\"truecolor\", \"38;2;18;52;86\"), (\"standard\", \"90\")]:\n        buf = StringIO()\n        console = Console(\n            file=buf,\n            force_terminal=True,\n            color_system=color_system,\n            legacy_windows=False,\n            no_color=False,\n            _environ={},\n        )\n        console.print(text)\n        assert f\"\\x1b[{expected}mvalue\" in buf.getvalue()\n"
+        }
+      ],
+      "githubReview": {
+        "event": "COMMENT",
+        "body": "Conclave found **1 high-signal untested edge case(s)** where `C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\python.exe -m pytest -q tests/test_text.py tests/test_style.py` stayed green under fault injection.",
+        "comments": [
+          {
+            "path": "rich/style.py",
+            "line": 767,
+            "side": "RIGHT",
+            "body": "### Conclave: **PROVEN UNTESTED EDGE CASE**\n\nFailing to reset _ansi to None on the copied linked style causes cached ANSI codes from the first color system to be reused across different consoles.\n\n> Mechanically verified: injecting this fault kept `C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\python.exe -m pytest -q tests/test_text.py tests/test_style.py` green (`exit 0`).\n\n```diff\n-         linked_style = combined_style.copy()\n-         linked_style._link_id = combined_style._link_id\n-         linked_style._ansi = None\n-         return linked_style\n+         linked_style = combined_style.copy()\n+         linked_style._link_id = combined_style._link_id\n+         return linked_style\n```\n\n**Suggested test:** Render a linked Text to a truecolor console and then to a standard color console, verifying the standard ANSI code is emitted.",
+            "kind": "VERIFIED_TEST_GAP",
+            "hasVerifiedFix": false
+          }
+        ],
+        "suppressedLowPriorityCount": 0
+      }
+    },
+    {
+      "repo": "Textualize/rich",
+      "prNumber": 4182,
+      "url": "https://github.com/Textualize/rich/pull/4182",
+      "title": "Skip hidden line-range syntax prefix text",
+      "headSha": "06406dd",
+      "baseSha": "6d54cb8",
+      "targetFiles": [
+        "rich/syntax.py"
+      ],
+      "exitCode": 2,
+      "baselinePassed": false,
+      "runnerMode": "subprocess",
+      "crossFileSymbolsResolved": 2,
+      "validFaultsEvaluated": 0,
+      "killScore": 0,
+      "provenBugsCount": 0,
+      "verifiedFixesCount": 0,
+      "verifiedRegressionTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "durationSec": 41.16,
+      "provenProductionBugs": [],
+      "provenUncaughtFaults": [],
+      "githubReview": {
+        "event": "COMMENT",
+        "body": "Conclave verified this PR in 40.5s: **0 proven bugs, 0 high-signal blind spots.**",
+        "comments": [],
+        "suppressedLowPriorityCount": 0
+      },
+      "error": "Command failed: C:\\Program Files\\nodejs\\node.exe N:\\codeauthmcp\\packages\\check-diff\\dist\\conclave-diff.cjs --diff HEAD~1 --intent Skip hidden line-range syntax prefix text --local-agy --llm-model gemini-4-hydrogen-low --max-ast 4 --max-semantic 3 --concurrency 1 rich/syntax.py --test \"C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\python.exe\" -m pytest -q tests/test_syntax.py"
+    },
+    {
+      "repo": "urllib3/urllib3",
+      "prNumber": 5338,
+      "url": "https://github.com/urllib3/urllib3/pull/5338",
+      "title": "Strip bytes-named sensitive headers on cross-host redirects",
+      "headSha": "6932882",
+      "baseSha": "3db5970",
+      "targetFiles": [
+        "src/urllib3/poolmanager.py"
+      ],
+      "exitCode": 0,
+      "baselinePassed": true,
+      "runnerMode": "warm-pytest",
+      "crossFileSymbolsResolved": 0,
+      "validFaultsEvaluated": 3,
+      "killScore": 1,
+      "provenBugsCount": 0,
+      "verifiedFixesCount": 0,
+      "verifiedRegressionTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "durationSec": 102.21,
+      "provenProductionBugs": [],
+      "provenUncaughtFaults": [],
+      "githubReview": {
+        "event": "COMMENT",
+        "body": "Conclave verified this PR in 101.5s: **0 proven bugs, 0 high-signal blind spots.**",
+        "comments": [],
+        "suppressedLowPriorityCount": 0
+      }
+    },
+    {
+      "repo": "encode/httpx",
+      "prNumber": 3865,
+      "url": "https://github.com/encode/httpx/pull/3865",
+      "title": "Scope cached DigestAuth challenge to the origin that issued it",
+      "headSha": "f4109b2",
+      "diffBase": "7cff5f79bc",
+      "targetFiles": [
+        "httpx/_auth.py"
+      ],
+      "exitCode": 0,
+      "baselinePassed": true,
+      "runnerMode": "warm-pytest",
+      "crossFileSymbolsResolved": 2,
+      "validFaultsEvaluated": 2,
+      "killScore": 1,
+      "provenBugsCount": 0,
+      "verifiedFixesCount": 0,
+      "verifiedRegressionTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "durationSec": 53.83,
+      "provenProductionBugs": [],
+      "provenUncaughtFaults": [],
+      "githubReview": {
+        "event": "COMMENT",
+        "body": "Conclave verified this PR in 52.9s: **0 proven bugs, 0 high-signal blind spots.**",
+        "comments": [],
+        "suppressedLowPriorityCount": 0
+      }
+    },
+    {
+      "repo": "urllib3/urllib3",
+      "prNumber": 5388,
+      "url": "https://github.com/urllib3/urllib3/pull/5388",
+      "title": "Reject decode-mode switches in read_chunked before consuming body data.",
+      "headSha": "924f136",
+      "diffBase": "HEAD~1",
+      "targetFiles": [
+        "src/urllib3/response.py"
+      ],
+      "exitCode": 0,
+      "baselinePassed": true,
+      "runnerMode": "warm-pytest",
+      "crossFileSymbolsResolved": 8,
+      "validFaultsEvaluated": 7,
+      "killScore": 1,
+      "provenBugsCount": 0,
+      "verifiedFixesCount": 0,
+      "verifiedRegressionTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "durationSec": 27.57,
+      "provenProductionBugs": [],
+      "provenUncaughtFaults": [],
+      "githubReview": {
+        "event": "COMMENT",
+        "body": "Conclave verified this PR in 25.4s: **0 proven bugs, 0 high-signal blind spots.**",
+        "comments": [],
+        "suppressedLowPriorityCount": 0
+      }
+    },
+    {
+      "repo": "urllib3/urllib3",
+      "prNumber": 5406,
+      "url": "https://github.com/urllib3/urllib3/pull/5406",
+      "title": "Fail loudly when a one-shot iterator body cannot be rewound for retry/redirect",
+      "headSha": "e04bd2c",
+      "diffBase": "3db5970fcc",
+      "targetFiles": [
+        "src/urllib3/connectionpool.py",
+        "src/urllib3/poolmanager.py"
+      ],
+      "exitCode": 2,
+      "baselinePassed": false,
+      "runnerMode": "subprocess",
+      "crossFileSymbolsResolved": 1,
+      "validFaultsEvaluated": 0,
+      "killScore": 0,
+      "provenBugsCount": 0,
+      "verifiedFixesCount": 0,
+      "verifiedRegressionTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "durationSec": 59.95,
+      "provenProductionBugs": [],
+      "provenUncaughtFaults": [],
+      "githubReview": {
+        "event": "COMMENT",
+        "body": "Conclave verified this PR in 58.6s: **0 proven bugs, 0 high-signal blind spots.**",
+        "comments": [],
+        "suppressedLowPriorityCount": 0
+      },
+      "error": "Command failed: C:\\Program Files\\nodejs\\node.exe N:\\codeauthmcp\\packages\\check-diff\\dist\\conclave-diff.cjs --diff 3db5970fcc56666ed5e7d450816ece9cce55589f --intent Fail loudly when a one-shot iterator body cannot be rewound for retry/redirect --local-agy --llm-model gemini-4-hydrogen-low --max-ast 4 --max-semantic 3 --concurrency 1 --test \"C:\\Users"
+    },
+    {
+      "repo": "psf/requests",
+      "prNumber": 7068,
+      "url": "https://github.com/psf/requests/pull/7068",
+      "title": "Fix: Respect no_proxy in proxies dictionary and NO_PROXY env var",
+      "headSha": "1667efd",
+      "diffBase": "3c7baaa05a",
+      "targetFiles": [
+        "src/requests/utils.py"
+      ],
+      "baselinePassed": true,
+      "runnerMode": "warm-pytest",
+      "crossFileSymbolsResolved": 5,
+      "validFaultsEvaluated": 7,
+      "killScore": 0.7143,
+      "provenBugsCount": 0,
+      "verifiedFixesCount": 0,
+      "verifiedRegressionTestsCount": 2,
+      "inlineCommentsCount": 2,
+      "durationSec": 67.62,
+      "provenProductionBugs": [],
+      "provenUncaughtFaults": [
+        {
+          "id": "sem_builtin_1",
+          "filePath": "src/requests/utils.py",
+          "line": 876,
+          "category": "return_value_corruption",
+          "source": "builtin_semantic",
+          "description": "Corrupts sentinel return value `return None` -> `return \"\"` on branch at line 876.",
+          "equivalenceReason": "Returning an empty string instead of None when proxies is None breaks the sentinel check and alters _extract_no_proxy(None) return value.",
+          "suggestedTestVerified": true,
+          "suggestedTestVerificationStatus": "VERIFIED_KILLS_MUTANT",
+          "suggestedTestCode": "from requests.utils import _extract_no_proxy\n\n\ndef test_extract_no_proxy_none_returns_none():\n    assert _extract_no_proxy(None) is None"
+        },
+        {
+          "id": "ast_mut_4",
+          "filePath": "src/requests/utils.py",
+          "line": 891,
+          "category": "syntactic_ast",
+          "source": "syntactic_ast",
+          "description": "AST diff mutation (logical_swap): `and` -> `or`",
+          "equivalenceReason": "Replacing 'and' with 'or' causes _should_bypass_proxies_with_trust_env to return True for any non-empty no_proxy regardless of whether the URL matches.",
+          "suggestedTestVerified": true,
+          "suggestedTestVerificationStatus": "VERIFIED_KILLS_MUTANT",
+          "suggestedTestCode": "from requests.utils import _should_bypass_proxies_with_trust_env\n\n\ndef test_should_bypass_proxies_with_trust_env_non_matching_no_proxy():\n    proxies = {\"http\": \"http://proxy.example.com:8080\", \"no_proxy\": \"example.com\"}\n    assert _should_bypass_proxies_with_trust_env(\"http://other.org\", proxies, trust_env=False) is False"
+        }
+      ],
+      "githubReview": {
+        "event": "COMMENT",
+        "body": "Conclave found **2 high-signal untested edge case(s)** where `C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\python.exe -m pytest -q tests/test_utils.py -k proxy` stayed green under fault injection.",
+        "comments": [
+          {
+            "path": "src/requests/utils.py",
+            "line": 876,
+            "side": "RIGHT",
+            "body": "### Conclave: **PROVEN UNTESTED EDGE CASE** · **VERIFIED 1-CLICK TEST**\n\nCorrupts sentinel return value `return None` -> `return \"\"` on branch at line 876.\n\n> Mechanically verified: injecting this fault kept `C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\python.exe -m pytest -q tests/test_utils.py -k proxy` green (`exit 0`).\n\n```diff\n-     if proxies is None:\n-         return None\n+     if proxies is None:\n+         return \"\"\n```\n\n**Verified Regression Test** *(mechanically verified: PASS on PR, FAIL on injected bug)*:\n```python\nfrom requests.utils import _extract_no_proxy\n\n\ndef test_extract_no_proxy_none_returns_none():\n    assert _extract_no_proxy(None) is None\n```",
+            "kind": "VERIFIED_TEST_GAP",
+            "hasVerifiedFix": false
+          },
+          {
+            "path": "src/requests/utils.py",
+            "line": 891,
+            "side": "RIGHT",
+            "body": "### Conclave: **PROVEN UNTESTED EDGE CASE** · **VERIFIED 1-CLICK TEST**\n\nAST diff mutation (logical_swap): `and` -> `or`\n\n> Mechanically verified: injecting this fault kept `C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\python.exe -m pytest -q tests/test_utils.py -k proxy` green (`exit 0`).\n\n```diff\n- return bool(no_proxy) and should_bypass_proxies(url, no_proxy=no_proxy)\n+ return bool(no_proxy) or should_bypass_proxies(url, no_proxy=no_proxy)\n```\n\n**Verified Regression Test** *(mechanically verified: PASS on PR, FAIL on injected bug)*:\n```python\nfrom requests.utils import _should_bypass_proxies_with_trust_env\n\n\ndef test_should_bypass_proxies_with_trust_env_non_matching_no_proxy():\n    proxies = {\"http\": \"http://proxy.example.com:8080\", \"no_proxy\": \"example.com\"}\n    assert _should_bypass_proxies_with_trust_env(\"http://other.org\", proxies, trust_env=False) is False\n```",
+            "kind": "VERIFIED_TEST_GAP",
+            "hasVerifiedFix": false
+          }
+        ],
+        "suppressedLowPriorityCount": 0
+      }
+    },
+    {
+      "repo": "psf/requests",
+      "prNumber": 7413,
+      "url": "https://github.com/psf/requests/pull/7413",
+      "title": "Fix HTTPDigestAuth uri field truncated by semicolons in URL path",
+      "headSha": "418c76b",
+      "diffBase": "HEAD~1",
+      "targetFiles": [
+        "src/requests/auth.py"
+      ],
+      "exitCode": 2,
+      "baselinePassed": false,
+      "runnerMode": "subprocess",
+      "crossFileSymbolsResolved": 3,
+      "validFaultsEvaluated": 0,
+      "killScore": 0,
+      "provenBugsCount": 0,
+      "verifiedFixesCount": 0,
+      "verifiedRegressionTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "durationSec": 55.06,
+      "provenProductionBugs": [],
+      "provenUncaughtFaults": [],
+      "githubReview": {
+        "event": "COMMENT",
+        "body": "Conclave verified this PR in 49.5s: **0 proven bugs, 0 high-signal blind spots.**",
+        "comments": [],
+        "suppressedLowPriorityCount": 0
+      },
+      "error": "Command failed: C:\\Program Files\\nodejs\\node.exe N:\\codeauthmcp\\packages\\check-diff\\dist\\conclave-diff.cjs --diff HEAD~1 --intent Fix HTTPDigestAuth uri field truncated by semicolons in URL path --local-agy --llm-model gemini-4-hydrogen-low --max-ast 4 --max-semantic 3 --concurrency 1 --test \"C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\"
+    },
+    {
+      "repo": "psf/requests",
+      "prNumber": 7051,
+      "url": "https://github.com/psf/requests/pull/7051",
+      "title": "Fix and optimize RequestsCookieJar.multiple_domains() method",
+      "headSha": "b4e6874",
+      "diffBase": "HEAD~1",
+      "targetFiles": [
+        "src/requests/cookies.py"
+      ],
+      "exitCode": 2,
+      "baselinePassed": false,
+      "runnerMode": "subprocess",
+      "crossFileSymbolsResolved": 4,
+      "validFaultsEvaluated": 0,
+      "killScore": 0,
+      "provenBugsCount": 0,
+      "verifiedFixesCount": 0,
+      "verifiedRegressionTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "durationSec": 7.42,
+      "provenProductionBugs": [],
+      "provenUncaughtFaults": [],
+      "githubReview": {
+        "event": "COMMENT",
+        "body": "Conclave verified this PR in 3.9s: **0 proven bugs, 0 high-signal blind spots.**",
+        "comments": [],
+        "suppressedLowPriorityCount": 0
+      },
+      "error": "Command failed: C:\\Program Files\\nodejs\\node.exe N:\\codeauthmcp\\packages\\check-diff\\dist\\conclave-diff.cjs --diff HEAD~1 --intent Fix and optimize RequestsCookieJar.multiple_domains() method --local-agy --llm-model gemini-4-hydrogen-low --max-ast 4 --max-semantic 3 --concurrency 1 --test \"C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\pyth"
+    },
+    {
+      "repo": "psf/requests",
+      "prNumber": 7520,
+      "url": "https://github.com/psf/requests/pull/7520",
+      "title": "Keep Link header parameter values that contain '='",
+      "headSha": "50064fd",
+      "diffBase": "HEAD~1",
+      "targetFiles": [
+        "src/requests/utils.py"
+      ],
+      "baselinePassed": true,
+      "runnerMode": "warm-pytest",
+      "crossFileSymbolsResolved": 3,
+      "validFaultsEvaluated": 4,
+      "killScore": 0.5,
+      "provenBugsCount": 0,
+      "verifiedFixesCount": 0,
+      "verifiedRegressionTestsCount": 2,
+      "inlineCommentsCount": 2,
+      "durationSec": 63.42,
+      "provenProductionBugs": [],
+      "provenUncaughtFaults": [
+        {
+          "id": "ast_mut_2",
+          "filePath": "src/requests/utils.py",
+          "line": 994,
+          "category": "syntactic_ast",
+          "source": "syntactic_ast",
+          "description": "AST diff mutation (boolean_flip): `False` -> `True`",
+          "equivalenceReason": "Initializing escaped to True causes the first character of the Link header value to be skipped, breaking quote tracking or leading-comma splitting.",
+          "suggestedTestVerified": true,
+          "suggestedTestVerificationStatus": "VERIFIED_KILLS_MUTANT",
+          "suggestedTestCode": "from requests.utils import _split_link_header_entries\n\n\ndef test_split_link_header_entries_leading_quote():\n    result = _split_link_header_entries('\"<http://a.com>\",<http://b.com>')\n    assert result == ['\"<http://a.com>\"', 'http://b.com>']"
+        },
+        {
+          "id": "ast_mut_4",
+          "filePath": "src/requests/utils.py",
+          "line": 1001,
+          "category": "syntactic_ast",
+          "source": "syntactic_ast",
+          "description": "AST diff mutation (boolean_flip): `False` -> `True`",
+          "equivalenceReason": "Failing to reset escaped to False after an escaped character inside quotes causes all remaining characters, including the closing quote and subsequent entry separators, to be ignored.",
+          "suggestedTestVerified": true,
+          "suggestedTestVerificationStatus": "VERIFIED_KILLS_MUTANT",
+          "suggestedTestCode": "from requests.utils import parse_header_links\n\n\ndef test_parse_header_links_escaped_quote_before_next_entry():\n    header = '<http://a.com>; title=\"a\\\\\"b\",<http://b.com>; rel=\"next\"'\n    result = parse_header_links(header)\n    assert result == [\n        {\"url\": \"http://a.com\", \"title\": 'a\\\\\"b'},\n        {\"url\": \"http://b.com\", \"rel\": \"next\"},\n    ]"
+        }
+      ],
+      "githubReview": {
+        "event": "COMMENT",
+        "body": "Conclave found **2 high-signal untested edge case(s)** where `C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\python.exe -m pytest -q tests/test_utils.py -k parse_header_links` stayed green under fault injection.",
+        "comments": [
+          {
+            "path": "src/requests/utils.py",
+            "line": 994,
+            "side": "RIGHT",
+            "body": "### Conclave: **PROVEN UNTESTED EDGE CASE** · **VERIFIED 1-CLICK TEST**\n\nAST diff mutation (boolean_flip): `False` -> `True`\n\n> Mechanically verified: injecting this fault kept `C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\python.exe -m pytest -q tests/test_utils.py -k parse_header_links` green (`exit 0`).\n\n```diff\n- escaped = False\n+ escaped = True\n```\n\n**Verified Regression Test** *(mechanically verified: PASS on PR, FAIL on injected bug)*:\n```python\nfrom requests.utils import _split_link_header_entries\n\n\ndef test_split_link_header_entries_leading_quote():\n    result = _split_link_header_entries('\"<http://a.com>\",<http://b.com>')\n    assert result == ['\"<http://a.com>\"', 'http://b.com>']\n```",
+            "kind": "VERIFIED_TEST_GAP",
+            "hasVerifiedFix": false
+          },
+          {
+            "path": "src/requests/utils.py",
+            "line": 1001,
+            "side": "RIGHT",
+            "body": "### Conclave: **PROVEN UNTESTED EDGE CASE** · **VERIFIED 1-CLICK TEST**\n\nAST diff mutation (boolean_flip): `False` -> `True`\n\n> Mechanically verified: injecting this fault kept `C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\python.exe -m pytest -q tests/test_utils.py -k parse_header_links` green (`exit 0`).\n\n```diff\n- escaped = False\n+ escaped = True\n```\n\n**Verified Regression Test** *(mechanically verified: PASS on PR, FAIL on injected bug)*:\n```python\nfrom requests.utils import parse_header_links\n\n\ndef test_parse_header_links_escaped_quote_before_next_entry():\n    header = '<http://a.com>; title=\"a\\\\\"b\",<http://b.com>; rel=\"next\"'\n    result = parse_header_links(header)\n    assert result == [\n        {\"url\": \"http://a.com\", \"title\": 'a\\\\\"b'},\n        {\"url\": \"http://b.com\", \"rel\": \"next\"},\n    ]\n```",
+            "kind": "VERIFIED_TEST_GAP",
+            "hasVerifiedFix": false
+          }
+        ],
+        "suppressedLowPriorityCount": 0
+      }
+    },
+    {
+      "repo": "Textualize/rich",
+      "prNumber": 4116,
+      "url": "https://github.com/Textualize/rich/pull/4116",
+      "title": "Fix RichHandler console highlighter fallback",
+      "headSha": "675a764",
+      "diffBase": "3a109ccdff",
+      "targetFiles": [
+        "rich/logging.py"
+      ],
+      "exitCode": 0,
+      "baselinePassed": true,
+      "runnerMode": "warm-pytest",
+      "crossFileSymbolsResolved": 1,
+      "validFaultsEvaluated": 2,
+      "killScore": 1,
+      "provenBugsCount": 0,
+      "verifiedFixesCount": 0,
+      "verifiedRegressionTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "durationSec": 53.49,
+      "provenProductionBugs": [],
+      "provenUncaughtFaults": [],
+      "githubReview": {
+        "event": "COMMENT",
+        "body": "Conclave verified this PR in 49.9s: **0 proven bugs, 0 high-signal blind spots.**",
+        "comments": [],
+        "suppressedLowPriorityCount": 0
+      }
+    },
+    {
+      "repo": "Textualize/rich",
+      "prNumber": 4157,
+      "url": "https://github.com/Textualize/rich/pull/4157",
+      "title": "feat: add IterationSpeedColumn to progress",
+      "headSha": "2f9e73c",
+      "diffBase": "3a109ccdff",
+      "targetFiles": [
+        "rich/progress.py"
+      ],
+      "baselinePassed": true,
+      "runnerMode": "warm-pytest",
+      "crossFileSymbolsResolved": 3,
+      "validFaultsEvaluated": 4,
+      "killScore": 1,
+      "provenBugsCount": 1,
+      "verifiedFixesCount": 1,
+      "verifiedRegressionTestsCount": 0,
+      "inlineCommentsCount": 1,
+      "durationSec": 128.98,
+      "provenProductionBugs": [
+        {
+          "filePath": "rich/progress.py",
+          "line": 751,
+          "title": "Unhandled OverflowError in render_speed() on edge-case input (float('inf'))",
+          "bugClass": "active_fuzz_overflowerror",
+          "explanation": "Calling mod.TaskProgressColumn().render_speed(float('inf')) triggers an implicit unhandled OverflowError: cannot convert float infinity to integer at rich/progress.py:751 (not an explicit validation raise).",
+          "reproLanguage": "python",
+          "reproCode": "from types import SimpleNamespace\nimport rich.progress as mod\nmod.TaskProgressColumn().render_speed(float('inf'))",
+          "source": "active_fuzzer",
+          "verdict": "PROVEN_PRODUCTION_BUG",
+          "failureKind": "UNHANDLED_EXCEPTION",
+          "errorSignature": "OverflowError: cannot convert float infinity to integer",
+          "reproOutputExcerpt": "Traceback (most recent call last):\n  File \"C:\\Users\\NAMISH\\AppData\\Local\\Temp\\conclave-ach-w0-5EjEOR\\.conclave_fuzz_runner.py\", line 212, in <module>\n    res = callable_obj(*combo)\n  File \"C:\\Users\\NAMISH\\AppData\\Local\\Temp\\conclave-ach-w0-5EjEOR\\rich\\progress.py\", line 751, in render_speed\n    int(speed),\nOverflowError: cannot convert float infinity to integer\n",
+          "durationMs": 0,
+          "verifiedFix": {
+            "filePath": "rich/progress.py",
+            "originalSnippet": "        if speed is None:",
+            "fixedSnippet": "        if speed is None or speed == float(\"inf\") or speed == float(\"-inf\") or speed != speed:",
+            "rationale": "Guard against non-finite float values such as infinity and NaN in render_speed() to prevent OverflowError when converting to integer.",
+            "verdict": "VERIFIED_FIX",
+            "reproFailedBeforeFix": true,
+            "reproPassedAfterFix": true,
+            "repoTestsPassedAfterFix": true,
+            "githubSuggestionBlock": "```suggestion\n        if speed is None or speed == float(\"inf\") or speed == float(\"-inf\") or speed != speed:\n```",
+            "durationMs": 3046.5
+          }
+        }
+      ],
+      "provenUncaughtFaults": [],
+      "githubReview": {
+        "event": "COMMENT",
+        "body": "Conclave mechanically reproduced **1 production bug(s)** on unmodified PR code (1 with verified 1-click fixes).",
+        "comments": [
+          {
+            "path": "rich/progress.py",
+            "line": 751,
+            "side": "RIGHT",
+            "body": "### Conclave: **PROVEN PRODUCTION BUG** (`UNHANDLED_EXCEPTION`)\n\n**Unhandled OverflowError in render_speed() on edge-case input (float('inf'))**\n\nCalling mod.TaskProgressColumn().render_speed(float('inf')) triggers an implicit unhandled OverflowError: cannot convert float infinity to integer at rich/progress.py:751 (not an explicit validation raise).\n\n**Observed failure on unmodified PR code:** `OverflowError: cannot convert float infinity to integer`\n\n<details><summary>Minimal executable reproduction (verified in isolated sandbox)</summary>\n\n```python\nfrom types import SimpleNamespace\nimport rich.progress as mod\nmod.TaskProgressColumn().render_speed(float('inf'))\n```\n</details>\n\n### **VERIFIED 1-CLICK FIX** *(repro PASSES + `C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\python.exe -m pytest -q tests/test_progress.py` PASSES 100%)*\n\nGuard against non-finite float values such as infinity and NaN in render_speed() to prevent OverflowError when converting to integer.\n\n```suggestion\n        if speed is None or speed == float(\"inf\") or speed == float(\"-inf\") or speed != speed:\n```",
+            "kind": "PROVEN_PRODUCTION_BUG",
+            "hasVerifiedFix": true
+          }
+        ],
+        "suppressedLowPriorityCount": 0
+      }
+    }
+  ],
+  "totalOpenPrsEvaluated": 16,
+  "cleanBaselinePrs": 11
+}
