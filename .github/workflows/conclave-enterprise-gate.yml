@@ -1,0 +1,42 @@
+name: Conclave Enterprise Zero-Leak Proof Gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  security-events: write
+  pull-requests: write
+
+jobs:
+  conclave-enterprise-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR (same-repo safe; never executes untrusted fork secrets)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run Conclave v8.0 Air-Gapped Proof Gate + SARIF 2.1.0 + CI-Only Attestation
+        env:
+          CONCLAVE_AUTHORITY_PRIVATE_KEY_PEM: ${{ secrets.CONCLAVE_AUTHORITY_PRIVATE_KEY_PEM }}
+        run: |
+          node packages/check-diff/dist/conclave-diff.cjs \
+            --diff origin/${{ github.base_ref }} \
+            --air-gapped \
+            --sarif conclave-results.sarif \
+            --max-comments 3 \
+            ${CONCLAVE_AUTHORITY_PRIVATE_KEY_PEM:+--attest conclave-attestation.intoto.json}
+
+      - name: Upload Conclave SARIF 2.1.0 to GitHub Code Scanning
+        if: always() && hashFiles('conclave-results.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: conclave-results.sarif
+          category: conclave-proof-gate

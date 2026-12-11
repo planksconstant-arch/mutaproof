@@ -19,6 +19,13 @@ import {
   SemanticAchDiffMutator,
   verifyAchInTotoAttestation
 } from './ach-engine.js';
+import {
+  checkAirGapLlmUrl,
+  evaluateEnterprisePolicy,
+  loadEnterprisePolicy,
+  renderSarif210,
+  type ConclaveEnterprisePolicy
+} from './policy-gate.js';
 
 const args = process.argv.slice(2);
 
@@ -283,6 +290,12 @@ async function main(): Promise<void> {
         '  --diff <ref>          Git base ref (default: HEAD)',
         '  --test "<cmd>"        Explicit test command (auto-detects pytest / vitest / node --test / go test / cargo test)',
         '  --e2e-cmd "<cmd>"     Optional local E2E/Playwright smoke command run alongside unit baseline & fix verification',
+        '  --app-cmd "<cmd>"     Optional full-stack app start command (uses PORT env) for headless Chrome CDP differential E2E verification',
+        '  --app-routes "<csv>"  Comma-separated routes for --app-cmd browser verification (default: /)',
+        '  --app-auth-header <h> Optional auth header (e.g. "Authorization: Bearer ..." or "Cookie: sid=...") for Chrome CDP',
+        '  --policy <file.json>  Optional enterprise policy JSON (failOnProvenBugs, minMutationKillRate, requireCiAttestation, airGapped)',
+        '  --air-gapped          Enforce strict air-gap egress policy (blocks non-localhost LLM URLs unless allowlisted in --policy)',
+        '  --sarif <file.sarif>  Write OASIS SARIF 2.1.0 security report (proven bugs + verified gaps only) for GitHub Code Scanning',
         '  --intent "<text>"     PR / commit description for domain-aware semantic faults',
         '  --llm-url <url>       OpenAI-compatible endpoint (OpenAI, OpenRouter, local Ollama http://127.0.0.1:11434/v1)',
         '  --llm-model <id>      Model name for ACH semantic fault generation, equivalence triage, and bug repros',
@@ -331,6 +344,15 @@ async function main(): Promise<void> {
   const timeBudgetMsRaw = readFlag('--time-budget-ms');
   const timeBudgetMs = timeBudgetMsRaw ? Number(timeBudgetMsRaw) : undefined;
   const e2eCmd = readFlag('--e2e-cmd');
+  const appCmd = readFlag('--app-cmd');
+  const appRoutesRaw = readFlag('--app-routes');
+  const appRoutes = appRoutesRaw
+    ? appRoutesRaw.split(',').map((s) => s.trim()).filter(Boolean)
+    : undefined;
+  const appAuthHeader = readFlag('--app-auth-header');
+  const policyPath = readFlag('--policy');
+  const sarifPath = readFlag('--sarif');
+  const airGappedFlag = args.includes('--air-gapped');
   const enforce = args.includes('--enforce');
   const asMarkdown = args.includes('--markdown');
   const asGitHubReview = args.includes('--github-review-json');
@@ -354,6 +376,11 @@ async function main(): Promise<void> {
       '--concurrency',
       '--time-budget-ms',
       '--e2e-cmd',
+      '--app-cmd',
+      '--app-routes',
+      '--app-auth-header',
+      '--policy',
+      '--sarif',
       '--llm-url',
       '--llm-model',
       '--workspace',
@@ -368,6 +395,22 @@ async function main(): Promise<void> {
     if (parsedCmd) {
       testBinary = parsedCmd.binary;
       testArgs = parsedCmd.args;
+    }
+  }
+
+  let policy: ConclaveEnterprisePolicy | undefined;
+  if (policyPath) {
+    policy = await loadEnterprisePolicy(path.resolve(policyPath));
+  }
+  if (airGappedFlag) {
+    policy = { ...(policy ?? {}), airGapped: true };
+  }
+  const effectiveLlmUrl = readFlag('--llm-url') ?? process.env.CONCLAVE_ACH_LLM_URL;
+  if (policy) {
+    const airGapCheck = checkAirGapLlmUrl(effectiveLlmUrl, policy);
+    if (!airGapCheck.allowed) {
+      console.error(airGapCheck.reason);
+      process.exit(2);
     }
   }
 
@@ -394,12 +437,29 @@ async function main(): Promise<void> {
     concurrency,
     timeBudgetMs,
     e2eCmd,
+    appCmd,
+    appRoutes,
+    appAuthHeader,
     llmProposer,
     equivalenceJudge,
     survivorTriageProposer,
     bugReproProposer,
     fixProposer
   });
+
+  if (sarifPath) {
+    const sarif = renderSarif210(report);
+    fs.writeFileSync(path.resolve(sarifPath), JSON.stringify(sarif, null, 2) + '\n', 'utf8');
+  }
+
+  let finalExitOk = report.exitSuccess;
+  if (policy) {
+    const evalRes = evaluateEnterprisePolicy(report, policy, { llmUrl: effectiveLlmUrl });
+    if (!evalRes.passed) {
+      console.error(evalRes.summary);
+      finalExitOk = false;
+    }
+  }
 
   if (asGitHubReview) {
     console.log(JSON.stringify(report.githubReview, null, 2));
@@ -408,7 +468,7 @@ async function main(): Promise<void> {
   } else {
     console.log(JSON.stringify(report, null, 2));
   }
-  process.exit(report.exitSuccess ? 0 : 2);
+  process.exit(finalExitOk ? 0 : 2);
 }
 
 main().catch((err) => {

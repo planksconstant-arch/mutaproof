@@ -1,0 +1,188 @@
+{
+  "generatedAt": "2026-12-11T05:28:29.786Z",
+  "frozenBundleSha256": "3259B7186B987D99F2C2483B5FB2222287EB3FCC5A1FB24E6E02763DA512A662",
+  "totalCases": 12,
+  "overallStrictBug": {
+    "tp": 5,
+    "fp": 0,
+    "fn": 1,
+    "tn": 6,
+    "precision": 1,
+    "recall": 0.8333,
+    "f1": 0.9091
+  },
+  "browserCdpTrack": {
+    "tp": 2,
+    "fp": 0,
+    "fn": 1,
+    "tn": 3,
+    "precision": 1,
+    "recall": 0.6667,
+    "f1": 0.8
+  },
+  "liveSqliteTrack": {
+    "tp": 3,
+    "fp": 0,
+    "fn": 0,
+    "tn": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+  },
+  "results": [
+    {
+      "id": "e2e-bug-1",
+      "track": "browser-cdp",
+      "category": "BUGGY",
+      "description": "Uncaught browser JS crash on /dashboard (`window.__hydrateAnalytics()` undefined) while HTTP returns 200 OK",
+      "provenBugsCount": 1,
+      "bugClasses": [
+        "fullstack_browser_js_crash"
+      ],
+      "signatures": [
+        "BROWSER_JS_CRASH: TypeError: window.__hydrateAnalytics is not a function"
+      ],
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 10639.5
+    },
+    {
+      "id": "e2e-bug-2",
+      "track": "browser-cdp",
+      "category": "BUGGY",
+      "description": "Blank-screen render regression on `/` (client unmount clears document.body) while HTTP returns 200 OK",
+      "provenBugsCount": 0,
+      "bugClasses": [],
+      "signatures": [],
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 14620.5
+    },
+    {
+      "id": "e2e-bug-3",
+      "track": "browser-cdp",
+      "category": "BUGGY",
+      "description": "Interactive button-click API regression: clicking \"Complete Order\" triggers HTTP 500 on `/api/charge`",
+      "provenBugsCount": 1,
+      "bugClasses": [
+        "fullstack_browser_5xx_regression"
+      ],
+      "signatures": [
+        "BROWSER_NETWORK_500: /api/charge"
+      ],
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 10523.1
+    },
+    {
+      "id": "e2e-clean-1",
+      "track": "browser-cdp",
+      "category": "CLEAN",
+      "description": "Clean UI heading & button copy refactor on `/` (0 browser errors, 200 OK click)",
+      "provenBugsCount": 0,
+      "bugClasses": [],
+      "signatures": [],
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 10555.1
+    },
+    {
+      "id": "e2e-clean-2",
+      "track": "browser-cdp",
+      "category": "CLEAN",
+      "description": "Clean client-side DOM hydration script on `/dashboard` (sets badge cleanly, 0 errors)",
+      "provenBugsCount": 0,
+      "bugClasses": [],
+      "signatures": [],
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 14576.7
+    },
+    {
+      "id": "e2e-clean-3",
+      "track": "browser-cdp",
+      "category": "CLEAN",
+      "description": "Clean `/api/charge` response enrichment (`receiptId`) keeping HTTP 200 OK",
+      "provenBugsCount": 0,
+      "bugClasses": [],
+      "signatures": [],
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 9264.8
+    },
+    {
+      "id": "sql-bug-1",
+      "track": "live-sqlite",
+      "category": "BUGGY",
+      "description": "Broken SQL migration referencing non-existent column (`no such column: legacy_flag`)",
+      "provenBugsCount": 1,
+      "bugClasses": [
+        "live_sql_migration_error"
+      ],
+      "signatures": [
+        "LIVE_SQL_ERROR: no such column: legacy_flag"
+      ],
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 2010.7
+    },
+    {
+      "id": "sql-bug-2",
+      "track": "live-sqlite",
+      "category": "BUGGY",
+      "description": "Unbounded `DELETE FROM users;` migration wiping all 3 seeded rows (3 -> 0)",
+      "provenBugsCount": 2,
+      "bugClasses": [
+        "sql_unbounded_dml",
+        "live_sql_mass_data_loss"
+      ],
+      "signatures": [
+        "SQL_UNBOUNDED_DML: DELETE FROM users",
+        "LIVE_SQL_MASS_DATA_LOSS: table users (3 -> 0)"
+      ],
+      "inlineCommentsCount": 2,
+      "totalDurationMs": 1934.3
+    },
+    {
+      "id": "sql-bug-3",
+      "track": "live-sqlite",
+      "category": "BUGGY",
+      "description": "Accidental `DROP TABLE users;` migration destroying live production table (3 -> DROPPED)",
+      "provenBugsCount": 1,
+      "bugClasses": [
+        "live_sql_mass_data_loss"
+      ],
+      "signatures": [
+        "LIVE_SQL_MASS_DATA_LOSS: table users (3 -> -1)"
+      ],
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 2079.9
+    },
+    {
+      "id": "sql-clean-1",
+      "track": "live-sqlite",
+      "category": "CLEAN",
+      "description": "Clean WHERE-guarded `DELETE` touching only non-matching archived ID (3/3 seeded rows preserved)",
+      "provenBugsCount": 0,
+      "bugClasses": [],
+      "signatures": [],
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 1967.8
+    },
+    {
+      "id": "sql-clean-2",
+      "track": "live-sqlite",
+      "category": "CLEAN",
+      "description": "Clean additive schema migration (`ALTER TABLE users ADD COLUMN plan TEXT`) preserving all 3 seeded rows",
+      "provenBugsCount": 0,
+      "bugClasses": [],
+      "signatures": [],
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 2116.3
+    },
+    {
+      "id": "sql-clean-3",
+      "track": "live-sqlite",
+      "category": "CLEAN",
+      "description": "Clean WHERE-guarded `UPDATE` updating a single row (`WHERE id = 1`) preserving all 3 seeded rows",
+      "provenBugsCount": 0,
+      "bugClasses": [],
+      "signatures": [],
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 2138.5
+    }
+  ]
+}

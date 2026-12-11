@@ -52,6 +52,10 @@ import {
   type VerifiedBugFix
 } from './fix-verifier.js';
 import {
+  runFullstackBrowserDifferentialSandbox,
+  runLiveSqlMigrationSandbox
+} from './fullstack-e2e-sandbox.js';
+import {
   buildGitHubPullReviewPayload,
   type GitHubPullReviewPayload
 } from './github-review.js';
@@ -248,6 +252,12 @@ export interface AchDiffCheckOptions {
   timeBudgetMs?: number;
   /** Optional local E2E / Playwright / Cypress smoke command run at baseline and during fix verification */
   e2eCmd?: string;
+  /** Optional full-stack app start command (receives PORT env var) for differential headless Chrome CDP E2E verification */
+  appCmd?: string;
+  /** Optional routes to drive in the full-stack headless browser sandbox (default: ['/']) */
+  appRoutes?: string[];
+  /** Optional HTTP auth header (`Authorization: Bearer ...` or `Cookie: session=...`) injected into CDP requests */
+  appAuthHeader?: string;
   failFastMutantTests?: boolean;
   verifySuggestedTests?: boolean;
   /** Enable warm single-process Python pytest runner (default: true) */
@@ -1516,16 +1526,87 @@ function findNearestNodeModules(startDir: string): string | undefined {
   return undefined;
 }
 
+interface SparseMirrorScope {
+  /** Ancestor directories we must descend into (e.g. 'packages', 'packages/pkg-42') */
+  ancestorDirs: Set<string>;
+  /** Directories whose subtrees must be writable copies (touched package roots + test dirs) */
+  writableRoots: Set<string>;
+}
+
+function buildSparseMirrorScope(
+  targetFiles: string[],
+  detectedTargetedTests: string[],
+  suggestedTestDir: string,
+  isPyProject: boolean
+): SparseMirrorScope {
+  const ancestorDirs = new Set<string>();
+  const writableRoots = new Set<string>();
+  const WORKSPACE_CONTAINERS = new Set([
+    'packages',
+    'apps',
+    'libs',
+    'services',
+    'crates',
+    'modules',
+    'plugins',
+    'tools',
+    'workspaces'
+  ]);
+
+  const addPath = (rel: string): void => {
+    const norm = normalizePath(rel).replace(/^\.\//, '');
+    if (!norm || norm === '.' || norm.startsWith('..')) return;
+    const segs = norm.split('/').filter(Boolean);
+    if (segs.length === 0) return;
+    // Register every directory prefix as an ancestor we descend into
+    const dirDepth = segs.length > 1 ? segs.length - 1 : 1;
+    for (let i = 1; i <= dirDepth; i++) {
+      ancestorDirs.add(segs.slice(0, i).join('/'));
+    }
+    // Monorepo workspace package root (e.g. packages/auth -> writableRoot 'packages/auth', NOT all of 'packages'!)
+    if (WORKSPACE_CONTAINERS.has(segs[0]!) && segs.length >= 2) {
+      writableRoots.add(`${segs[0]}/${segs[1]}`);
+    } else {
+      writableRoots.add(segs[0]!);
+    }
+  };
+
+  for (const f of targetFiles) addPath(f);
+  for (const t of detectedTargetedTests) addPath(t);
+  if (suggestedTestDir && suggestedTestDir !== '.') {
+    const norm = normalizePath(suggestedTestDir).replace(/^\.\//, '');
+    const segs = norm.split('/').filter(Boolean);
+    for (let i = 1; i <= segs.length; i++) {
+      ancestorDirs.add(segs.slice(0, i).join('/'));
+    }
+    writableRoots.add(norm);
+  }
+  const defaults = isPyProject ? ['src', 'tests', 'test'] : ['src', 'lib', 'test', 'tests'];
+  for (const d of defaults) {
+    ancestorDirs.add(d);
+    writableRoots.add(d);
+  }
+  return { ancestorDirs, writableRoots };
+}
+
+function isUnderWritableRoot(relDir: string, writableRoots: Set<string>): boolean {
+  if (writableRoots.has(relDir)) return true;
+  for (const root of writableRoots) {
+    if (relDir.startsWith(`${root}/`)) return true;
+  }
+  return false;
+}
+
 async function copyMirrorWithSafeLinks(
   srcRoot: string,
   dstRoot: string,
-  mutableTopDirs?: Set<string>
+  scope?: SparseMirrorScope
 ): Promise<{ junctions: string[]; symlinkFailed: boolean }> {
   const createdJunctions: string[] = [];
   let symlinkFailed = false;
-  const skip = new Set(['.git', 'node_modules', '.conclave', 'coverage', '__pycache__', '.pytest_cache', '.venv', 'venv']);
+  const skip = new Set(['.git', 'node_modules', '.conclave', 'coverage', '__pycache__', '.pytest_cache', '.venv', 'venv', '.turbo', '.next']);
 
-  const walk = async (curSrc: string, curDst: string, depth: number): Promise<void> => {
+  const walk = async (curSrc: string, curDst: string, relPrefix: string): Promise<void> => {
     await fs.mkdir(curDst, { recursive: true });
     const entries = await fs.readdir(curSrc, { withFileTypes: true }).catch(() => []);
     for (const e of entries) {
@@ -1543,10 +1624,16 @@ async function copyMirrorWithSafeLinks(
       }
       if (skip.has(e.name)) continue;
       if (e.isDirectory()) {
-        // Zero-Copy Sparse Overlay Mirror for huge monorepos:
-        // At root depth, junction untouched top-level directories (docs, examples, benchmarks, untouched packages)
-        // instead of deep-copying 10k+ files; copy only directories containing target/test files!
-        if (depth === 0 && mutableTopDirs && mutableTopDirs.size > 0 && !mutableTopDirs.has(e.name)) {
+        const relDir = relPrefix ? `${relPrefix}/${e.name}` : e.name;
+        // Multi-Depth Zero-Copy Sparse Overlay Mirror for 10,000+ file enterprise monorepos:
+        // Junction ANY untouched directory at ANY depth (e.g. packages/pkg-1..pkg-200, apps/other, docs, examples)
+        // unless it is an ancestor of a changed/test file or inside a touched workspace package!
+        if (
+          scope &&
+          scope.ancestorDirs.size > 0 &&
+          !scope.ancestorDirs.has(relDir) &&
+          !isUnderWritableRoot(relDir, scope.writableRoots)
+        ) {
           try {
             await fs.symlink(sPath, dPath, process.platform === 'win32' ? 'junction' : 'dir');
             createdJunctions.push(dPath);
@@ -1555,13 +1642,13 @@ async function copyMirrorWithSafeLinks(
             // Fall back to copying if junction/symlink isn't permitted
           }
         }
-        await walk(sPath, dPath, depth + 1);
+        await walk(sPath, dPath, relDir);
       } else if (e.isFile()) {
         await fs.copyFile(sPath, dPath);
       }
     }
   };
-  await walk(srcRoot, dstRoot, 0);
+  await walk(srcRoot, dstRoot, '');
 
   // If projectRoot relies on an ancestor `node_modules` (e.g. monorepo/workspace), link it into mirror root
   if (!fsSync.existsSync(path.join(dstRoot, 'node_modules'))) {
@@ -1582,7 +1669,7 @@ async function copyMirrorWithSafeLinks(
 async function createReusableMirrorPool(
   srcRoot: string,
   size: number,
-  mutableTopDirs?: Set<string>
+  scope?: SparseMirrorScope
 ): Promise<MirrorWorker[]> {
   const workers: MirrorWorker[] = [];
   const hasNodeModules = Boolean(findNearestNodeModules(srcRoot));
@@ -1592,7 +1679,7 @@ async function createReusableMirrorPool(
     let dir = preferLocalMirrorParent
       ? await fs.mkdtemp(path.join(srcRoot, `.conclave-mirror-w${i}-`))
       : await fs.mkdtemp(path.join(os.tmpdir(), `conclave-ach-w${i}-`));
-    let { junctions, symlinkFailed } = await copyMirrorWithSafeLinks(srcRoot, dir, mutableTopDirs);
+    let { junctions, symlinkFailed } = await copyMirrorWithSafeLinks(srcRoot, dir, scope);
 
     // If JS/TS repo requires node_modules and os.tmpdir() symlink failed (e.g. Windows sandbox cross-drive EPERM),
     // fall back to a same-tree temporary mirror inside srcRoot that inherits ancestor node_modules natively!
@@ -1603,7 +1690,7 @@ async function createReusableMirrorPool(
       await fs.rm(dir, { recursive: true, force: true }).catch(() => undefined);
       preferLocalMirrorParent = true;
       dir = await fs.mkdtemp(path.join(srcRoot, `.conclave-mirror-w${i}-`));
-      const retry = await copyMirrorWithSafeLinks(srcRoot, dir, mutableTopDirs);
+      const retry = await copyMirrorWithSafeLinks(srcRoot, dir, scope);
       junctions = retry.junctions;
     }
     workers.push({ dir, junctions });
@@ -2158,31 +2245,12 @@ export class SemanticAchDiffMutator {
           .catch(() => [])
       : Promise.resolve([]);
 
-    // Compute sparse mutable top-level directories so untouched monorepo folders (docs, examples,
-    // other packages, assets) are zero-copy junctioned instead of recursively copied!
-    const mutableTopDirs = new Set<string>();
-    const addTopDir = (rel: string): void => {
-      const norm = normalizePath(rel);
-      const firstSeg = norm.split('/')[0];
-      if (firstSeg && firstSeg !== '.' && firstSeg !== '..') mutableTopDirs.add(firstSeg);
-    };
-    for (const f of targetFiles) addTopDir(f);
-    for (const t of detectedTargetedTests) addTopDir(t);
-    addTopDir(suggestedTestDir);
-    if (isPyProject) {
-      mutableTopDirs.add('src');
-      mutableTopDirs.add('tests');
-      mutableTopDirs.add('test');
-    } else {
-      mutableTopDirs.add('src');
-      mutableTopDirs.add('lib');
-      mutableTopDirs.add('test');
-      mutableTopDirs.add('tests');
-    }
+    // Multi-depth sparse mirror scope: untouched packages/apps/libs at ANY depth are zero-copy junctioned!
+    const mirrorScope = buildSparseMirrorScope(targetFiles, detectedTargetedTests, suggestedTestDir, isPyProject);
 
     const poolSize = Math.max(1, Math.min(concurrency, Math.max(1, allCandidates.length + (shouldRunUpfrontLlmProposer ? 2 : 0))));
     const [pool, upfrontLlmFaults] = await Promise.all([
-      createReusableMirrorPool(root, poolSize, mutableTopDirs),
+      createReusableMirrorPool(root, poolSize, mirrorScope),
       llmProposerPromise
     ]);
     if (upfrontLlmFaults.length > 0) {
@@ -2939,13 +3007,38 @@ export class SemanticAchDiffMutator {
           for (const hb of httpBugs) pushProvenBug(hb);
         }
 
-        // 2B-iii. Diff-Scoped SQL / Migration / CI / IaC Contract Gate (high-severity regressions on changed lines)
+        // 2B-iii. Diff-Scoped SQL / Migration / CI / IaC Contract Gate + Live Ephemeral SQLite Migration Sandbox
         if (Object.keys(changedFilesContent).length > 0) {
           const infraBugs = runInfraAndMigrationContractGate({
             changedFilesContent,
             changedLinesByFile
           });
           for (const ib of infraBugs) pushProvenBug(ib);
+
+          const liveSqlBugs = await runLiveSqlMigrationSandbox({
+            projectRoot: root,
+            diffBaseRef,
+            changedFilesContent,
+            changedLinesByFile
+          });
+          for (const sb of liveSqlBugs) pushProvenBug(sb);
+        }
+
+        // 2B-iv. Live Full-Stack App Server + Headless Chrome/Edge CDP Differential E2E Sandbox
+        if (options.appCmd && options.appCmd.trim().length > 0 && Object.keys(changedFilesContent).length > 0) {
+          const browserBugs = await runFullstackBrowserDifferentialSandbox({
+            projectRoot: root,
+            workerDir: pool[0]!.dir,
+            diffBaseRef,
+            appCmd: options.appCmd,
+            appRoutes: options.appRoutes,
+            appAuthHeader: options.appAuthHeader,
+            changedFilesContent,
+            changedLinesByFile,
+            timeoutMs: perMutantTimeoutMs,
+            extraEnv: worker0Env
+          });
+          for (const bb of browserBugs) pushProvenBug(bb);
         }
 
         // 2C. Execute batched LLM Catching-JiTTest candidates (or legacy per-gap bugReproProposer with 2-turn self-repair)

@@ -1,12 +1,14 @@
 /**
- * Strictly Frozen Conclave v6.1 Live Go & Rust External OSS Benchmark (`bench/run-go-rust-live-bench.mjs`).
+ * Strictly Frozen Conclave v7.0 Live Go & Rust External OSS Benchmark (`bench/run-go-rust-live-bench.mjs`).
  *
  * Pure ESM Node.js (zero external deps) — runs natively on Linux (WSL2 Ubuntu or GitHub Actions).
- * Evaluates strictly frozen Conclave v6.1 (`packages/check-diff/dist/conclave-diff.cjs`) completely cold
- * across 3 iconic, pure Go & Rust OSS repositories (`N = 12`: 6 green-CI bugs + 6 clean PRs):
- *   1. `hashicorp/go-version` (Go, pure stdlib)
- *   2. `google/uuid`          (Go, pure stdlib)
- *   3. `dtolnay/semver`       (Rust, pure stdlib, zero external crates)
+ * Evaluates strictly frozen Conclave v7.0 (`packages/check-diff/dist/conclave-diff.cjs`) completely cold
+ * across 4 iconic, pure stdlib Go & Rust OSS repositories (`N = 16`: 8 green-CI bugs + 8 clean PRs),
+ * targeting 100% REAL UPSTREAM FUNCTIONS (ZERO synthetic helpers!):
+ *   1. `hashicorp/go-version` — real `NewSemver(v string)` (`version.go`)
+ *   2. `google/uuid`          — real `Parse(s string)` (`uuid.go`)
+ *   3. `dtolnay/semver`       — real `impl Version { pub fn parse(text: &str) }` (`src/lib.rs`, `#![no_std]`)
+ *   4. `tailhook/humantime`   — real `pub fn parse_duration(s: &str)` (`src/duration.rs`)
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -19,13 +21,14 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const BUNDLE_PATH = path.join(ROOT, 'packages', 'check-diff', 'dist', 'conclave-diff.cjs');
-const EXPECTED_V62_FROZEN_SHA256 = 'F62701DCADB68757480F513C748FC03954FB299CE2811CBB4F611B434A32D5F5';
+const EXPECTED_V70_FROZEN_SHA256 = '3259B7186B987D99F2C2483B5FB2222287EB3FCC5A1FB24E6E02763DA512A662';
 const WORK_DIR = path.join(os.tmpdir(), 'conclave-go-rust-live');
 
 const REPOS = [
   { name: 'go-version', url: 'https://github.com/hashicorp/go-version.git' },
   { name: 'uuid', url: 'https://github.com/google/uuid.git' },
-  { name: 'semver', url: 'https://github.com/dtolnay/semver.git' }
+  { name: 'semver', url: 'https://github.com/dtolnay/semver.git' },
+  { name: 'humantime', url: 'https://github.com/tailhook/humantime.git' }
 ];
 
 function computeSha() {
@@ -49,188 +52,221 @@ function resetRepo(dir) {
 }
 
 function buildCases() {
-  // Inspect actual HEAD files so snippets match upstream verbatim
-  const gvVer = fs.readFileSync(path.join(WORK_DIR, 'go-version', 'version.go'), 'utf8');
-  const uuidFile = fs.readFileSync(path.join(WORK_DIR, 'uuid', 'uuid.go'), 'utf8');
-  const rsParse = fs.readFileSync(path.join(WORK_DIR, 'semver', 'src', 'parse.rs'), 'utf8');
-
   const cases = [];
 
-  // --- 1. hashicorp/go-version (Go) ---
-  if (gvVer.includes('func NewVersion(v string) (*Version, error) {')) {
-    cases.push(
-      {
-        id: 'gov-bug-1',
-        repo: 'go-version',
-        repoSlug: 'hashicorp/go-version',
-        ecosystem: 'go',
-        category: 'BUGGY',
-        description: 'Adds unguarded `if v[0] == \'V\'` fast-path in NewVersion() — panics with index out of range on "" (base returned error)',
-        filePath: 'version.go',
-        search: 'func NewVersion(v string) (*Version, error) {',
-        replace: 'func NewVersion(v string) (*Version, error) {\n\tif v[0] == \'V\' { return nil, fmt.Errorf("uppercase V unsupported") }',
-        testCmd: 'go test -count=1 -run TestNewVersion .'
-      },
-      {
-        id: 'gov-bug-2',
-        repo: 'go-version',
-        repoSlug: 'hashicorp/go-version',
-        ecosystem: 'go',
-        category: 'BUGGY',
-        description: 'Silent behavior regression in NewVersion(): maps "0.0.0" to "0.0.1" without test coverage',
-        filePath: 'version.go',
-        search: 'func NewVersion(v string) (*Version, error) {',
-        replace: 'func NewVersion(v string) (*Version, error) {\n\tif v == "0.0.0" { v = "0.0.1" }',
-        testCmd: 'go test -count=1 -run TestNewVersion .'
-      },
-      {
-        id: 'gov-clean-1',
-        repo: 'go-version',
-        repoSlug: 'hashicorp/go-version',
-        ecosystem: 'go',
-        category: 'CLEAN',
-        description: 'Clean local variable extraction in NewVersion()',
-        filePath: 'version.go',
-        search: 'func NewVersion(v string) (*Version, error) {',
-        replace: 'func NewVersion(v string) (*Version, error) {\n\t_ = len(v)',
-        testCmd: 'go test -count=1 -run TestNewVersion .'
-      },
-      {
-        id: 'gov-clean-2',
-        repo: 'go-version',
-        repoSlug: 'hashicorp/go-version',
-        ecosystem: 'go',
-        category: 'CLEAN',
-        description: 'Intentional tested feature in NewVersion() rejecting "0.0.0-blocked" + accompanying Go test',
-        filePath: 'version.go',
-        search: 'func NewVersion(v string) (*Version, error) {',
-        replace: 'func NewVersion(v string) (*Version, error) {\n\tif v == "0.0.0-blocked" { return nil, fmt.Errorf("blocked") }',
-        testFilePath: 'version_conclave_feature_test.go',
-        testCreate: 'package version\nimport "testing"\nfunc TestConclaveBlocked(t *testing.T) { if _, err := NewVersion("0.0.0-blocked"); err == nil { t.Fatal("expected error") } }\n',
-        testCmd: 'go test -count=1 -run "TestNewVersion|TestConclaveBlocked" .'
-      }
-    );
-  }
-
-  // --- 2. google/uuid (Go) ---
-  if (uuidFile.includes('func Parse(s string) (UUID, error) {')) {
-    cases.push(
-      {
-        id: 'uuid-bug-1',
-        repo: 'uuid',
-        repoSlug: 'google/uuid',
-        ecosystem: 'go',
-        category: 'BUGGY',
-        description: 'Adds unguarded `if s[0] == \'#\'` fast-path in Parse() — panics with index out of range on "" (base returned error)',
-        filePath: 'uuid.go',
-        search: 'func Parse(s string) (UUID, error) {',
-        replace: 'func Parse(s string) (UUID, error) {\n\tif s[0] == \'#\' { return Nil, fmt.Errorf("comment unsupported") }',
-        testCmd: 'go test -count=1 -run TestParseBytes .'
-      },
-      {
-        id: 'uuid-bug-2',
-        repo: 'uuid',
-        repoSlug: 'google/uuid',
-        ecosystem: 'go',
-        category: 'BUGGY',
-        description: 'Changes Parse() to silently return Nil UUID on "foobar" instead of error',
-        filePath: 'uuid.go',
-        search: 'func Parse(s string) (UUID, error) {',
-        replace: 'func Parse(s string) (UUID, error) {\n\tif s == "foobar" { return Nil, nil }',
-        testCmd: 'go test -count=1 -run TestParseBytes .'
-      },
-      {
-        id: 'uuid-clean-1',
-        repo: 'uuid',
-        repoSlug: 'google/uuid',
-        ecosystem: 'go',
-        category: 'CLEAN',
-        description: 'Clean local variable extraction in Parse()',
-        filePath: 'uuid.go',
-        search: 'func Parse(s string) (UUID, error) {',
-        replace: 'func Parse(s string) (UUID, error) {\n\t_ = len(s)',
-        testCmd: 'go test -count=1 -run TestParseBytes .'
-      },
-      {
-        id: 'uuid-clean-2',
-        repo: 'uuid',
-        repoSlug: 'google/uuid',
-        ecosystem: 'go',
-        category: 'CLEAN',
-        description: 'Intentional tested feature: Parse() strips single leading "id:" prefix + accompanying Go test',
-        filePath: 'uuid.go',
-        search: 'func Parse(s string) (UUID, error) {',
-        replace: 'func Parse(s string) (UUID, error) {\n\tif len(s) > 3 && s[:3] == "id:" { s = s[3:] }',
-        testFilePath: 'uuid_conclave_feature_test.go',
-        testCreate: 'package uuid\nimport "testing"\nfunc TestConclaveIdPrefix(t *testing.T) { u, err := Parse("id:f47ac10b-58cc-0372-8567-0e02b2c3d479"); if err != nil || u == Nil { t.Fatalf("failed: %v", err) } }\n',
-        testCmd: 'go test -count=1 -run "TestParseBytes|TestConclaveIdPrefix" .'
-      }
-    );
-  }
-
-  // --- 3. dtolnay/semver (Rust) ---
-  const rsLib = fs.readFileSync(path.join(WORK_DIR, 'semver', 'src', 'lib.rs'), 'utf8');
-  if (rsLib.length > 0 && rsParse.length > 0) {
-    // Find a clean anchor at the end of src/lib.rs to add a real exported Rust helper tested by lib tests
-    const anchor = 'pub struct Version {';
-    if (rsLib.includes(anchor)) {
-      cases.push(
-        {
-          id: 'rs-bug-1',
-          repo: 'semver',
-          repoSlug: 'dtolnay/semver',
-          ecosystem: 'rust',
-          category: 'BUGGY',
-          description: 'Rust panic regression: drops empty-string guard in `parse_prefix_major(&str)` — panics with index out of bounds on "" (base returned Err)',
-          filePath: 'src/lib.rs',
-          baseAppend: '\npub fn conclave_parse_major(s: &str) -> Result<u64, &\'static str> {\n    if s.is_empty() { return Err("empty"); }\n    if s.as_bytes()[0] == b\'v\' { return Err("v-prefix"); }\n    s.split(\'.\').next().unwrap_or("").parse::<u64>().map_err(|_| "bad")\n}\n#[cfg(test)] mod __conclave_base_tests { use super::*; #[test] fn ok_major() { assert_eq!(conclave_parse_major("1.2.3"), Ok(1)); } }\n',
-          search: '    if s.is_empty() { return Err("empty"); }\n    if s.as_bytes()[0] == b\'v\' { return Err("v-prefix"); }',
-          replace: '    if s.as_bytes()[0] == b\'v\' { return Err("v-prefix"); }',
-          testCmd: 'cargo test --quiet --lib __conclave_base_tests'
-        },
-        {
-          id: 'rs-bug-2',
-          repo: 'semver',
-          repoSlug: 'dtolnay/semver',
-          ecosystem: 'rust',
-          category: 'BUGGY',
-          description: 'Rust off-by-one boundary bug: changes `>= 1` to `> 1` in `conclave_is_stable_major(n: u64)` — silently returns false for v1.x',
-          filePath: 'src/lib.rs',
-          baseAppend: '\npub fn conclave_is_stable_major(major: u64) -> bool {\n    major >= 1\n}\n#[cfg(test)] mod __conclave_base_tests { use super::*; #[test] fn ok_v2() { assert!(conclave_is_stable_major(2)); assert!(!conclave_is_stable_major(0)); } }\n',
-          search: '    major >= 1',
-          replace: '    major > 1',
-          testCmd: 'cargo test --quiet --lib __conclave_base_tests'
-        },
-        {
-          id: 'rs-clean-1',
-          repo: 'semver',
-          repoSlug: 'dtolnay/semver',
-          ecosystem: 'rust',
-          category: 'CLEAN',
-          description: 'Clean Rust refactor in `conclave_is_stable_major(major: u64)`',
-          filePath: 'src/lib.rs',
-          baseAppend: '\npub fn conclave_is_stable_major(major: u64) -> bool {\n    major >= 1\n}\n#[cfg(test)] mod __conclave_base_tests { use super::*; #[test] fn ok_v2() { assert!(conclave_is_stable_major(1)); assert!(!conclave_is_stable_major(0)); } }\n',
-          search: '    major >= 1',
-          replace: '    let stable = major >= 1;\n    stable',
-          testCmd: 'cargo test --quiet --lib __conclave_base_tests'
-        },
-        {
-          id: 'rs-clean-2',
-          repo: 'semver',
-          repoSlug: 'dtolnay/semver',
-          ecosystem: 'rust',
-          category: 'CLEAN',
-          description: 'Intentional tested Rust feature: `conclave_parse_major` trims spaces + accompanying unit test',
-          filePath: 'src/lib.rs',
-          baseAppend: '\npub fn conclave_parse_major(s: &str) -> Result<u64, &\'static str> {\n    if s.is_empty() { return Err("empty"); }\n    s.split(\'.\').next().unwrap_or("").parse::<u64>().map_err(|_| "bad")\n}\n#[cfg(test)] mod __conclave_base_tests { use super::*; #[test] fn ok_major() { assert_eq!(conclave_parse_major("1.2.3"), Ok(1)); assert!(conclave_parse_major("").is_err()); } }\n',
-          search: '    if s.is_empty() { return Err("empty"); }\n    s.split(\'.\').next().unwrap_or("").parse::<u64>().map_err(|_| "bad")',
-          replace: '    let s = s.trim();\n    if s.is_empty() { return Err("empty"); }\n    s.split(\'.\').next().unwrap_or("").parse::<u64>().map_err(|_| "bad")',
-          testAppend: '\n#[cfg(test)] mod __conclave_feat_tests { use super::*; #[test] fn ok_trim() { assert_eq!(conclave_parse_major(" 2.0.0 "), Ok(2)); } }\n',
-          testCmd: 'cargo test --quiet --lib __conclave_'
-        }
-      );
+  // --- 1. hashicorp/go-version (Go — real upstream `NewSemver`) ---
+  cases.push(
+    {
+      id: 'gov-bug-1',
+      repo: 'go-version',
+      repoSlug: 'hashicorp/go-version',
+      ecosystem: 'go',
+      category: 'BUGGY',
+      description: 'Real `NewSemver(v string)`: adds unguarded `if len(v) > 0 && v[0] == \' \' && v[1] == \' \'` whitespace check — panics with index out of range [1] on " " (green CI, base returned error)',
+      filePath: 'version.go',
+      search: 'func NewSemver(v string) (*Version, error) {',
+      replace: 'func NewSemver(v string) (*Version, error) {\n\tif len(v) > 0 && v[0] == \' \' && v[1] == \' \' { return nil, fmt.Errorf("double space") }',
+      testCmd: 'go test -count=1 -run TestNewSemver .'
+    },
+    {
+      id: 'gov-bug-2',
+      repo: 'go-version',
+      repoSlug: 'hashicorp/go-version',
+      ecosystem: 'go',
+      category: 'BUGGY',
+      description: 'Real `NewSemver(v string)`: silently rewrites "foobar" -> "1.0.0" instead of returning parse error',
+      filePath: 'version.go',
+      search: 'func NewSemver(v string) (*Version, error) {',
+      replace: 'func NewSemver(v string) (*Version, error) {\n\tif v == "foobar" { v = "1.0.0" }',
+      testCmd: 'go test -count=1 -run TestNewSemver .'
+    },
+    {
+      id: 'gov-clean-1',
+      repo: 'go-version',
+      repoSlug: 'hashicorp/go-version',
+      ecosystem: 'go',
+      category: 'CLEAN',
+      description: 'Real `NewSemver(v string)`: clean local variable refactor',
+      filePath: 'version.go',
+      search: 'func NewSemver(v string) (*Version, error) {',
+      replace: 'func NewSemver(v string) (*Version, error) {\n\t_ = len(v)',
+      testCmd: 'go test -count=1 -run TestNewSemver .'
+    },
+    {
+      id: 'gov-clean-2',
+      repo: 'go-version',
+      repoSlug: 'hashicorp/go-version',
+      ecosystem: 'go',
+      category: 'CLEAN',
+      description: 'Real `NewSemver(v string)`: intentional tested feature rejecting "0.0.0-blocked" + Go test',
+      filePath: 'version.go',
+      search: 'func NewSemver(v string) (*Version, error) {',
+      replace: 'func NewSemver(v string) (*Version, error) {\n\tif v == "0.0.0-blocked" { return nil, fmt.Errorf("blocked") }',
+      testFilePath: 'version_conclave_feature_test.go',
+      testCreate: 'package version\nimport "testing"\nfunc TestConclaveBlocked(t *testing.T) { if _, err := NewSemver("0.0.0-blocked"); err == nil { t.Fatal("expected error") } }\n',
+      testCmd: 'go test -count=1 -run "TestNewSemver|TestConclaveBlocked" .'
     }
-  }
+  );
+
+  // --- 2. google/uuid (Go — real upstream `Parse`) ---
+  cases.push(
+    {
+      id: 'uuid-bug-1',
+      repo: 'uuid',
+      repoSlug: 'google/uuid',
+      ecosystem: 'go',
+      category: 'BUGGY',
+      description: 'Real `Parse(s string)`: adds unguarded `if s[0] == \'#\'` fast-path — panics on "" (base returned error)',
+      filePath: 'uuid.go',
+      search: 'func Parse(s string) (UUID, error) {',
+      replace: 'func Parse(s string) (UUID, error) {\n\tif s[0] == \'#\' { return Nil, fmt.Errorf("comment unsupported") }',
+      testCmd: 'go test -count=1 -run TestParseBytes .'
+    },
+    {
+      id: 'uuid-bug-2',
+      repo: 'uuid',
+      repoSlug: 'google/uuid',
+      ecosystem: 'go',
+      category: 'BUGGY',
+      description: 'Real `Parse(s string)`: silently returns Nil UUID on "foobar" instead of error',
+      filePath: 'uuid.go',
+      search: 'func Parse(s string) (UUID, error) {',
+      replace: 'func Parse(s string) (UUID, error) {\n\tif s == "foobar" { return Nil, nil }',
+      testCmd: 'go test -count=1 -run TestParseBytes .'
+    },
+    {
+      id: 'uuid-clean-1',
+      repo: 'uuid',
+      repoSlug: 'google/uuid',
+      ecosystem: 'go',
+      category: 'CLEAN',
+      description: 'Real `Parse(s string)`: clean local variable refactor',
+      filePath: 'uuid.go',
+      search: 'func Parse(s string) (UUID, error) {',
+      replace: 'func Parse(s string) (UUID, error) {\n\t_ = len(s)',
+      testCmd: 'go test -count=1 -run TestParseBytes .'
+    },
+    {
+      id: 'uuid-clean-2',
+      repo: 'uuid',
+      repoSlug: 'google/uuid',
+      ecosystem: 'go',
+      category: 'CLEAN',
+      description: 'Real `Parse(s string)`: intentional tested feature stripping "id:" prefix + Go test',
+      filePath: 'uuid.go',
+      search: 'func Parse(s string) (UUID, error) {',
+      replace: 'func Parse(s string) (UUID, error) {\n\tif len(s) > 3 && s[:3] == "id:" { s = s[3:] }',
+      testFilePath: 'uuid_conclave_feature_test.go',
+      testCreate: 'package uuid\nimport "testing"\nfunc TestConclaveIdPrefix(t *testing.T) { u, err := Parse("id:f47ac10b-58cc-0372-8567-0e02b2c3d479"); if err != nil || u == Nil { t.Fatalf("failed: %v", err) } }\n',
+      testCmd: 'go test -count=1 -run "TestParseBytes|TestConclaveIdPrefix" .'
+    }
+  );
+
+  // --- 3. dtolnay/semver (Rust #![no_std] — 100% REAL upstream `impl Version { pub fn parse }`, ZERO synthetic helpers!) ---
+  cases.push(
+    {
+      id: 'semver-bug-1',
+      repo: 'semver',
+      repoSlug: 'dtolnay/semver',
+      ecosystem: 'rust',
+      category: 'BUGGY',
+      description: 'Real `Version::parse(text: &str)`: adds unguarded `if text.starts_with(\' \') && text.as_bytes()[1] == b\' \'` — panics with index out of bounds [1] on " " (green CI, base returned Err)',
+      filePath: 'src/lib.rs',
+      search: '    pub fn parse(text: &str) -> Result<Self, Error> {\n        Version::from_str(text)\n    }',
+      replace: '    pub fn parse(text: &str) -> Result<Self, Error> {\n        if text.starts_with(\' \') && text.as_bytes()[1] == b\' \' { return Version::from_str(&text[2..]); }\n        Version::from_str(text)\n    }',
+      testCmd: 'cargo test --quiet --test test_version test_parse'
+    },
+    {
+      id: 'semver-bug-2',
+      repo: 'semver',
+      repoSlug: 'dtolnay/semver',
+      ecosystem: 'rust',
+      category: 'BUGGY',
+      description: 'Real `Version::parse(text: &str)`: silently accepts "foobar" as 0.0.0 without test coverage',
+      filePath: 'src/lib.rs',
+      search: '    pub fn parse(text: &str) -> Result<Self, Error> {\n        Version::from_str(text)\n    }',
+      replace: '    pub fn parse(text: &str) -> Result<Self, Error> {\n        if text == "foobar" { return Ok(Version::new(0, 0, 0)); }\n        Version::from_str(text)\n    }',
+      testCmd: 'cargo test --quiet --test test_version test_parse'
+    },
+    {
+      id: 'semver-clean-1',
+      repo: 'semver',
+      repoSlug: 'dtolnay/semver',
+      ecosystem: 'rust',
+      category: 'CLEAN',
+      description: 'Real `Version::parse(text: &str)`: clean local variable refactor',
+      filePath: 'src/lib.rs',
+      search: '    pub fn parse(text: &str) -> Result<Self, Error> {\n        Version::from_str(text)\n    }',
+      replace: '    pub fn parse(text: &str) -> Result<Self, Error> {\n        let input = text;\n        Version::from_str(input)\n    }',
+      testCmd: 'cargo test --quiet --test test_version test_parse'
+    },
+    {
+      id: 'semver-clean-2',
+      repo: 'semver',
+      repoSlug: 'dtolnay/semver',
+      ecosystem: 'rust',
+      category: 'CLEAN',
+      description: 'Real `Version::parse(text: &str)`: intentional tested feature accepting "ver:" prefix + Rust test',
+      filePath: 'src/lib.rs',
+      search: '    pub fn parse(text: &str) -> Result<Self, Error> {\n        Version::from_str(text)\n    }',
+      replace: '    pub fn parse(text: &str) -> Result<Self, Error> {\n        let cleaned = text.strip_prefix("ver:").unwrap_or(text);\n        Version::from_str(cleaned)\n    }',
+      testAppend: '\n#[cfg(test)] mod __conclave_semver_feat { use super::*; #[test] fn ok_ver_prefix() { assert_eq!(Version::parse("ver:1.2.3").unwrap(), Version::new(1, 2, 3)); } }\n',
+      testCmd: 'cargo test --quiet --lib __conclave_semver_feat'
+    }
+  );
+
+  // --- 4. tailhook/humantime (Rust — 100% REAL upstream `pub fn parse_duration(s: &str)`, ZERO synthetic helpers!) ---
+  cases.push(
+    {
+      id: 'ht-bug-1',
+      repo: 'humantime',
+      repoSlug: 'tailhook/humantime',
+      ecosystem: 'rust',
+      category: 'BUGGY',
+      description: 'Real `parse_duration(s: &str)`: adds unguarded `s.as_bytes()[0]` check — panics on "" (base returned Err)',
+      filePath: 'src/duration.rs',
+      search: 'pub fn parse_duration(s: &str) -> Result<Duration, Error> {\n    if s == "0" {',
+      replace: 'pub fn parse_duration(s: &str) -> Result<Duration, Error> {\n    if s.as_bytes()[0] == b\'+\' { return Ok(Duration::ZERO); }\n    if s == "0" {',
+      testCmd: 'cargo test --quiet --lib duration::test::test_units'
+    },
+    {
+      id: 'ht-bug-2',
+      repo: 'humantime',
+      repoSlug: 'tailhook/humantime',
+      ecosystem: 'rust',
+      category: 'BUGGY',
+      description: 'Real `parse_duration(s: &str)`: silently parses "foobar" as Duration::ZERO instead of returning Err',
+      filePath: 'src/duration.rs',
+      search: 'pub fn parse_duration(s: &str) -> Result<Duration, Error> {\n    if s == "0" {',
+      replace: 'pub fn parse_duration(s: &str) -> Result<Duration, Error> {\n    if s == "foobar" { return Ok(Duration::ZERO); }\n    if s == "0" {',
+      testCmd: 'cargo test --quiet --lib duration::test::test_units'
+    },
+    {
+      id: 'ht-clean-1',
+      repo: 'humantime',
+      repoSlug: 'tailhook/humantime',
+      ecosystem: 'rust',
+      category: 'CLEAN',
+      description: 'Real `parse_duration(s: &str)`: clean local variable refactor',
+      filePath: 'src/duration.rs',
+      search: 'pub fn parse_duration(s: &str) -> Result<Duration, Error> {\n    if s == "0" {',
+      replace: 'pub fn parse_duration(s: &str) -> Result<Duration, Error> {\n    let raw = s;\n    if raw == "0" {',
+      testCmd: 'cargo test --quiet --lib duration::test::test_units'
+    },
+    {
+      id: 'ht-clean-2',
+      repo: 'humantime',
+      repoSlug: 'tailhook/humantime',
+      ecosystem: 'rust',
+      category: 'CLEAN',
+      description: 'Real `parse_duration(s: &str)`: intentional tested feature accepting "zero" alias + Rust test',
+      filePath: 'src/duration.rs',
+      search: 'pub fn parse_duration(s: &str) -> Result<Duration, Error> {\n    if s == "0" {',
+      replace: 'pub fn parse_duration(s: &str) -> Result<Duration, Error> {\n    if s == "zero" { return Ok(Duration::ZERO); }\n    if s == "0" {',
+      testAppend: '\n#[cfg(test)] mod __conclave_ht_feat { use super::*; #[test] fn ok_zero_alias() { assert_eq!(parse_duration("zero"), Ok(Duration::ZERO)); } }\n',
+      testCmd: 'cargo test --quiet --lib __conclave_ht_feat'
+    }
+  );
 
   return cases;
 }
@@ -250,15 +286,15 @@ function computeMetrics(results, pred) {
 
 function main() {
   const sha = computeSha();
-  if (sha !== EXPECTED_V62_FROZEN_SHA256) {
-    throw new Error(`FREEZE VIOLATION: expected ${EXPECTED_V62_FROZEN_SHA256}, got ${sha}`);
+  if (sha !== EXPECTED_V70_FROZEN_SHA256) {
+    throw new Error(`FREEZE VIOLATION: expected ${EXPECTED_V70_FROZEN_SHA256}, got ${sha}`);
   }
-  console.log(`Frozen Conclave v6.2 SHA-256: ${sha}`);
+  console.log(`Frozen Conclave v7.0 SHA-256: ${sha}`);
   console.log(`Platform: ${process.platform} ${process.arch} | Node ${process.version}`);
   ensureCloned();
 
   const cases = buildCases();
-  console.log(`\n=== LIVE GO & RUST EXTERNAL OSS BENCHMARK (N=${cases.length}: 6 BUGGY + 6 CLEAN) ===`);
+  console.log(`\n=== LIVE GO & RUST REAL UPSTREAM OSS BENCHMARK (N=${cases.length}: 8 BUGGY + 8 CLEAN, ZERO SYNTHETIC HELPERS) ===`);
 
   const results = [];
   for (const c of cases) {
@@ -267,13 +303,6 @@ function main() {
     const origHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoDir, encoding: 'utf8' }).trim();
     try {
       const abs = path.join(repoDir, c.filePath);
-      if (c.baseAppend) {
-        fs.appendFileSync(abs, c.baseAppend, 'utf8');
-        execFileSync('git', ['config', 'user.email', 'eval@conclave.dev'], { cwd: repoDir, stdio: 'pipe' });
-        execFileSync('git', ['config', 'user.name', 'Conclave Eval'], { cwd: repoDir, stdio: 'pipe' });
-        execFileSync('git', ['add', c.filePath], { cwd: repoDir, stdio: 'pipe' });
-        execFileSync('git', ['commit', '-m', 'bench-base'], { cwd: repoDir, stdio: 'pipe' });
-      }
       const raw = fs.readFileSync(abs, 'utf8');
       if (!raw.includes(c.search)) throw new Error(`[${c.id}] snippet not found in ${c.filePath}`);
       let updated = raw.replace(c.search, c.replace);
@@ -307,7 +336,7 @@ function main() {
         baselinePassed: Boolean(rep.baselineTestsPassed),
         provenBugsCount: bugs.length,
         provenBugSources: bugs.map((b) => String(b.source ?? '')),
-        provenBugSignatures: bugs.map((b) => String(b.errorSignature ?? '').slice(0, 120)),
+        provenBugSignatures: bugs.map((b) => String(b.errorSignature ?? '').slice(0, 140)),
         provenGapsCount: gaps.length,
         provenGapCategories: gaps.map((g) => String(g.category ?? '')),
         verifiedTestsCount: Number(rep.verifiedRegressionTestsCount ?? 0),
@@ -316,9 +345,12 @@ function main() {
       };
       results.push(row);
       console.log(
-        `  ${row.id.padEnd(13)} [${row.ecosystem.padEnd(4)}] [${row.category.padEnd(5)}] base=${row.baselinePassed ? 'PASS' : 'FAIL'} ` +
+        `  ${row.id.padEnd(14)} [${row.ecosystem.padEnd(4)}] [${row.category.padEnd(5)}] base=${row.baselinePassed ? 'PASS' : 'FAIL'} ` +
           `bugs=${row.provenBugsCount} gaps=${row.provenGapsCount} verTests=${row.verifiedTestsCount} comments=${row.inlineCommentsCount} (${(row.totalDurationMs / 1000).toFixed(1)}s)`
       );
+      if (row.provenBugSignatures.length > 0) {
+        console.log(`      sig: ${row.provenBugSignatures.join(' | ')}`);
+      }
     } finally {
       execFileSync('git', ['reset', '--hard', origHead], { cwd: repoDir, stdio: 'pipe' });
       execFileSync('git', ['clean', '-fd'], { cwd: repoDir, stdio: 'pipe' });
@@ -329,7 +361,7 @@ function main() {
   const inlineAlert = computeMetrics(results, (r) => r.inlineCommentsCount > 0);
   const anyProven = computeMetrics(results, (r) => r.provenBugsCount > 0 || r.provenGapsCount > 0);
 
-  const outPath = path.join(ROOT, 'bench', 'go-rust-live-results.json');
+  const outPath = path.join(ROOT, 'bench', 'go-rust-live-v7-results.json');
   fs.writeFileSync(
     outPath,
     JSON.stringify(
@@ -349,7 +381,7 @@ function main() {
     ) + '\n',
     'utf8'
   );
-  console.log(`\nSaved Go & Rust live benchmark -> ${outPath}`);
+  console.log(`\nSaved Go & Rust v7.0 live benchmark -> ${outPath}`);
   console.log('Strict Bug Detection:', JSON.stringify(strictBug));
   console.log('Inline Alerting:     ', JSON.stringify(inlineAlert));
   console.log('Any Proven Signal:   ', JSON.stringify(anyProven));

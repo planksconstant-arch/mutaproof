@@ -1,0 +1,158 @@
+{
+  "generatedAt": "2026-12-11T10:43:43.619Z",
+  "frozenBundleSha256": "14BEBF4809DC7F1F8F4E9B7AAE7A970B39A11FAC98CD4ED1AD7834BE0A410BBD",
+  "mutmutVersion": "3.10.0",
+  "totalCases": 6,
+  "conclaveInlineAlerting": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 3,
+    "tn": 2,
+    "precision": 1,
+    "recall": 0.25,
+    "f1": 0.4
+  },
+  "conclaveAnySignal": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 3,
+    "tn": 2,
+    "precision": 1,
+    "recall": 0.25,
+    "f1": 0.4
+  },
+  "mutmutAnySurvivor": {
+    "tp": 4,
+    "fp": 2,
+    "fn": 0,
+    "tn": 0,
+    "precision": 0.6667,
+    "recall": 1,
+    "f1": 0.8
+  },
+  "conclaveTotalMs": 6181,
+  "mutmutTotalMs": 7664,
+  "speedupFactor": 1.24,
+  "results": [
+    {
+      "id": "its-bug-1",
+      "category": "BUGGY",
+      "description": "Unguarded `s[0]` index crash in `want_bytes` on empty bytes/str (green CI, base returned b\"\")",
+      "conclave": {
+        "baselinePassed": true,
+        "provenBugs": 1,
+        "provenGaps": 1,
+        "verifiedTests": 0,
+        "inlineComments": 1,
+        "flagged": true,
+        "durationMs": 1405
+      },
+      "mutmut": {
+        "exitCode": 0,
+        "survivedMutants": 26,
+        "flagged": true,
+        "durationMs": 1332
+      }
+    },
+    {
+      "id": "its-bug-2",
+      "category": "BUGGY",
+      "description": "Silent semantic bug in `base64_encode`: returns b\"BAD\" for b\"foobar\" without test coverage",
+      "conclave": {
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "flagged": false,
+        "durationMs": 1179
+      },
+      "mutmut": {
+        "exitCode": 0,
+        "survivedMutants": 23,
+        "flagged": true,
+        "durationMs": 1288
+      }
+    },
+    {
+      "id": "its-bug-3",
+      "category": "BUGGY",
+      "description": "Silent semantic bug in `int_to_bytes`: returns b\"\\x00\" for 999999 without test coverage",
+      "conclave": {
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "flagged": false,
+        "durationMs": 898
+      },
+      "mutmut": {
+        "exitCode": 0,
+        "survivedMutants": 21,
+        "flagged": true,
+        "durationMs": 1223
+      }
+    },
+    {
+      "id": "its-bug-4",
+      "category": "BUGGY",
+      "description": "Silent semantic bug in `bytes_to_int`: returns 0 for b\"conclave\" without test coverage",
+      "conclave": {
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "flagged": false,
+        "durationMs": 971
+      },
+      "mutmut": {
+        "exitCode": 0,
+        "survivedMutants": 22,
+        "flagged": true,
+        "durationMs": 1188
+      }
+    },
+    {
+      "id": "its-clean-1",
+      "category": "CLEAN",
+      "description": "Clean local variable refactor in `base64_encode`",
+      "conclave": {
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "flagged": false,
+        "durationMs": 646
+      },
+      "mutmut": {
+        "exitCode": 0,
+        "survivedMutants": 19,
+        "flagged": true,
+        "durationMs": 1178
+      }
+    },
+    {
+      "id": "its-clean-2",
+      "category": "CLEAN",
+      "description": "Clean local variable refactor in `want_bytes`",
+      "conclave": {
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "flagged": false,
+        "durationMs": 1082
+      },
+      "mutmut": {
+        "exitCode": 0,
+        "survivedMutants": 19,
+        "flagged": true,
+        "durationMs": 1455
+      }
+    }
+  ]
+}

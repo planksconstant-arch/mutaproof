@@ -1,0 +1,330 @@
+{
+  "generatedAt": "2026-12-11T04:50:40.018Z",
+  "platform": "linux-x64",
+  "frozenBundleSha256": "3259B7186B987D99F2C2483B5FB2222287EB3FCC5A1FB24E6E02763DA512A662",
+  "totalCases": 16,
+  "baselinePassCount": 15,
+  "strictBugDetection": {
+    "tp": 3,
+    "fp": 0,
+    "fn": 5,
+    "tn": 8,
+    "precision": 1,
+    "recall": 0.375,
+    "f1": 0.5455
+  },
+  "inlineCommentAlerting": {
+    "tp": 7,
+    "fp": 0,
+    "fn": 1,
+    "tn": 8,
+    "precision": 1,
+    "recall": 0.875,
+    "f1": 0.9333
+  },
+  "anyProvenSignal": {
+    "tp": 7,
+    "fp": 1,
+    "fn": 1,
+    "tn": 7,
+    "precision": 0.875,
+    "recall": 0.875,
+    "f1": 0.875
+  },
+  "results": [
+    {
+      "id": "gov-bug-1",
+      "repo": "go-version",
+      "repoSlug": "hashicorp/go-version",
+      "ecosystem": "go",
+      "category": "BUGGY",
+      "description": "Real `NewSemver(v string)`: adds unguarded `if len(v) > 0 && v[0] == ' ' && v[1] == ' '` whitespace check — panics with index out of range [1] on \" \" (green CI, base returned error)",
+      "baselinePassed": true,
+      "provenBugsCount": 1,
+      "provenBugSources": [
+        "active_fuzzer"
+      ],
+      "provenBugSignatures": [
+        "panic: runtime error: index out of range [1] with length 1"
+      ],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 4688.3
+    },
+    {
+      "id": "gov-bug-2",
+      "repo": "go-version",
+      "repoSlug": "hashicorp/go-version",
+      "ecosystem": "go",
+      "category": "BUGGY",
+      "description": "Real `NewSemver(v string)`: silently rewrites \"foobar\" -> \"1.0.0\" instead of returning parse error",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSources": [],
+      "provenBugSignatures": [],
+      "provenGapsCount": 1,
+      "provenGapCategories": [
+        "differential_behavior_drift"
+      ],
+      "verifiedTestsCount": 1,
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 4331.2
+    },
+    {
+      "id": "gov-clean-1",
+      "repo": "go-version",
+      "repoSlug": "hashicorp/go-version",
+      "ecosystem": "go",
+      "category": "CLEAN",
+      "description": "Real `NewSemver(v string)`: clean local variable refactor",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSources": [],
+      "provenBugSignatures": [],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 4051.7
+    },
+    {
+      "id": "gov-clean-2",
+      "repo": "go-version",
+      "repoSlug": "hashicorp/go-version",
+      "ecosystem": "go",
+      "category": "CLEAN",
+      "description": "Real `NewSemver(v string)`: intentional tested feature rejecting \"0.0.0-blocked\" + Go test",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSources": [],
+      "provenBugSignatures": [],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 4513.9
+    },
+    {
+      "id": "uuid-bug-1",
+      "repo": "uuid",
+      "repoSlug": "google/uuid",
+      "ecosystem": "go",
+      "category": "BUGGY",
+      "description": "Real `Parse(s string)`: adds unguarded `if s[0] == '#'` fast-path — panics on \"\" (base returned error)",
+      "baselinePassed": true,
+      "provenBugsCount": 1,
+      "provenBugSources": [
+        "active_fuzzer"
+      ],
+      "provenBugSignatures": [
+        "panic: runtime error: index out of range [0] with length 0"
+      ],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 4012.9
+    },
+    {
+      "id": "uuid-bug-2",
+      "repo": "uuid",
+      "repoSlug": "google/uuid",
+      "ecosystem": "go",
+      "category": "BUGGY",
+      "description": "Real `Parse(s string)`: silently returns Nil UUID on \"foobar\" instead of error",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSources": [],
+      "provenBugSignatures": [],
+      "provenGapsCount": 1,
+      "provenGapCategories": [
+        "differential_behavior_drift"
+      ],
+      "verifiedTestsCount": 1,
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 4699.1
+    },
+    {
+      "id": "uuid-clean-1",
+      "repo": "uuid",
+      "repoSlug": "google/uuid",
+      "ecosystem": "go",
+      "category": "CLEAN",
+      "description": "Real `Parse(s string)`: clean local variable refactor",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSources": [],
+      "provenBugSignatures": [],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 4201.5
+    },
+    {
+      "id": "uuid-clean-2",
+      "repo": "uuid",
+      "repoSlug": "google/uuid",
+      "ecosystem": "go",
+      "category": "CLEAN",
+      "description": "Real `Parse(s string)`: intentional tested feature stripping \"id:\" prefix + Go test",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSources": [],
+      "provenBugSignatures": [],
+      "provenGapsCount": 1,
+      "provenGapCategories": [
+        "syntactic_ast"
+      ],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 6220
+    },
+    {
+      "id": "semver-bug-1",
+      "repo": "semver",
+      "repoSlug": "dtolnay/semver",
+      "ecosystem": "rust",
+      "category": "BUGGY",
+      "description": "Real `Version::parse(text: &str)`: adds unguarded `if text.starts_with(' ') && text.as_bytes()[1] == b' '` — panics with index out of bounds [1] on \" \" (green CI, base returned Err)",
+      "baselinePassed": false,
+      "provenBugsCount": 0,
+      "provenBugSources": [],
+      "provenBugSignatures": [],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 11036
+    },
+    {
+      "id": "semver-bug-2",
+      "repo": "semver",
+      "repoSlug": "dtolnay/semver",
+      "ecosystem": "rust",
+      "category": "BUGGY",
+      "description": "Real `Version::parse(text: &str)`: silently accepts \"foobar\" as 0.0.0 without test coverage",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSources": [],
+      "provenBugSignatures": [],
+      "provenGapsCount": 1,
+      "provenGapCategories": [
+        "differential_behavior_drift"
+      ],
+      "verifiedTestsCount": 1,
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 9464.7
+    },
+    {
+      "id": "semver-clean-1",
+      "repo": "semver",
+      "repoSlug": "dtolnay/semver",
+      "ecosystem": "rust",
+      "category": "CLEAN",
+      "description": "Real `Version::parse(text: &str)`: clean local variable refactor",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSources": [],
+      "provenBugSignatures": [],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 3807.3
+    },
+    {
+      "id": "semver-clean-2",
+      "repo": "semver",
+      "repoSlug": "dtolnay/semver",
+      "ecosystem": "rust",
+      "category": "CLEAN",
+      "description": "Real `Version::parse(text: &str)`: intentional tested feature accepting \"ver:\" prefix + Rust test",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSources": [],
+      "provenBugSignatures": [],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 3965.2
+    },
+    {
+      "id": "ht-bug-1",
+      "repo": "humantime",
+      "repoSlug": "tailhook/humantime",
+      "ecosystem": "rust",
+      "category": "BUGGY",
+      "description": "Real `parse_duration(s: &str)`: adds unguarded `s.as_bytes()[0]` check — panics on \"\" (base returned Err)",
+      "baselinePassed": true,
+      "provenBugsCount": 1,
+      "provenBugSources": [
+        "active_fuzzer"
+      ],
+      "provenBugSignatures": [
+        "panic: index out of bounds: the len is 0 but the index is 0"
+      ],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 8139
+    },
+    {
+      "id": "ht-bug-2",
+      "repo": "humantime",
+      "repoSlug": "tailhook/humantime",
+      "ecosystem": "rust",
+      "category": "BUGGY",
+      "description": "Real `parse_duration(s: &str)`: silently parses \"foobar\" as Duration::ZERO instead of returning Err",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSources": [],
+      "provenBugSignatures": [],
+      "provenGapsCount": 1,
+      "provenGapCategories": [
+        "differential_behavior_drift"
+      ],
+      "verifiedTestsCount": 1,
+      "inlineCommentsCount": 1,
+      "totalDurationMs": 3294.2
+    },
+    {
+      "id": "ht-clean-1",
+      "repo": "humantime",
+      "repoSlug": "tailhook/humantime",
+      "ecosystem": "rust",
+      "category": "CLEAN",
+      "description": "Real `parse_duration(s: &str)`: clean local variable refactor",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSources": [],
+      "provenBugSignatures": [],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 3474.3
+    },
+    {
+      "id": "ht-clean-2",
+      "repo": "humantime",
+      "repoSlug": "tailhook/humantime",
+      "ecosystem": "rust",
+      "category": "CLEAN",
+      "description": "Real `parse_duration(s: &str)`: intentional tested feature accepting \"zero\" alias + Rust test",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSources": [],
+      "provenBugSignatures": [],
+      "provenGapsCount": 0,
+      "provenGapCategories": [],
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "totalDurationMs": 5614.4
+    }
+  ]
+}

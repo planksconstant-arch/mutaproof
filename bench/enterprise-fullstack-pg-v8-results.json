@@ -1,0 +1,167 @@
+{
+  "generatedAt": "2026-12-11T07:11:02.324Z",
+  "frozenBundleSha256": "14BEBF4809DC7F1F8F4E9B7AAE7A970B39A11FAC98CD4ED1AD7834BE0A410BBD",
+  "totalCases": 10,
+  "airGapBlockedExternal": true,
+  "overallStrictBug": {
+    "tp": 5,
+    "fp": 0,
+    "fn": 0,
+    "tn": 5,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+  },
+  "authSpaCdpTrack": {
+    "tp": 3,
+    "fp": 0,
+    "fn": 0,
+    "tn": 2,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+  },
+  "postgresDdlTrack": {
+    "tp": 2,
+    "fp": 0,
+    "fn": 0,
+    "tn": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+  },
+  "results": [
+    {
+      "id": "ent-e2e-bug-1",
+      "track": "auth-spa-cdp",
+      "category": "BUGGY",
+      "provenBugsCount": 1,
+      "bugClasses": [
+        "fullstack_browser_js_crash"
+      ],
+      "signatures": [
+        "BROWSER_JS_CRASH: Framework error overlay rendered: Application error: a client-side exception has occurred\n\nTenant: Acme Corp\n\nRevoke Sessi"
+      ],
+      "sarifResultsCount": 1,
+      "policyExitCode": 2,
+      "totalDurationMs": 9877.2
+    },
+    {
+      "id": "ent-e2e-bug-2",
+      "track": "auth-spa-cdp",
+      "category": "BUGGY",
+      "provenBugsCount": 1,
+      "bugClasses": [
+        "fullstack_browser_js_crash"
+      ],
+      "signatures": [
+        "BROWSER_JS_CRASH: Hydration failed: TypeError: cannot read tenant.id"
+      ],
+      "sarifResultsCount": 1,
+      "policyExitCode": 2,
+      "totalDurationMs": 10241.8
+    },
+    {
+      "id": "ent-e2e-bug-3",
+      "track": "auth-spa-cdp",
+      "category": "BUGGY",
+      "provenBugsCount": 1,
+      "bugClasses": [
+        "fullstack_browser_5xx_regression"
+      ],
+      "signatures": [
+        "BROWSER_NETWORK_500: /api/admin/revoke"
+      ],
+      "sarifResultsCount": 1,
+      "policyExitCode": 2,
+      "totalDurationMs": 10069.8
+    },
+    {
+      "id": "ent-e2e-clean-1",
+      "track": "auth-spa-cdp",
+      "category": "CLEAN",
+      "provenBugsCount": 0,
+      "bugClasses": [],
+      "signatures": [],
+      "sarifResultsCount": 0,
+      "policyExitCode": 0,
+      "totalDurationMs": 9718.4
+    },
+    {
+      "id": "ent-e2e-clean-2",
+      "track": "auth-spa-cdp",
+      "category": "CLEAN",
+      "provenBugsCount": 0,
+      "bugClasses": [],
+      "signatures": [],
+      "sarifResultsCount": 0,
+      "policyExitCode": 0,
+      "totalDurationMs": 9896.7
+    },
+    {
+      "id": "ent-pg-bug-1",
+      "track": "postgres-ddl",
+      "category": "BUGGY",
+      "provenBugsCount": 1,
+      "bugClasses": [
+        "live_sql_migration_error"
+      ],
+      "signatures": [
+        "LIVE_SQL_ERROR: no such column: legacy_sso"
+      ],
+      "sarifResultsCount": 1,
+      "policyExitCode": 2,
+      "totalDurationMs": 1973.1
+    },
+    {
+      "id": "ent-pg-bug-2",
+      "track": "postgres-ddl",
+      "category": "BUGGY",
+      "provenBugsCount": 2,
+      "bugClasses": [
+        "sql_unbounded_dml",
+        "live_sql_mass_data_loss"
+      ],
+      "signatures": [
+        "SQL_UNBOUNDED_DML: DELETE FROM accounts",
+        "LIVE_SQL_MASS_DATA_LOSS: table accounts (3 -> 0)"
+      ],
+      "sarifResultsCount": 2,
+      "policyExitCode": 2,
+      "totalDurationMs": 1954.1
+    },
+    {
+      "id": "ent-pg-clean-1",
+      "track": "postgres-ddl",
+      "category": "CLEAN",
+      "provenBugsCount": 0,
+      "bugClasses": [],
+      "signatures": [],
+      "sarifResultsCount": 0,
+      "policyExitCode": 0,
+      "totalDurationMs": 2067.9
+    },
+    {
+      "id": "ent-pg-clean-2",
+      "track": "postgres-ddl",
+      "category": "CLEAN",
+      "provenBugsCount": 0,
+      "bugClasses": [],
+      "signatures": [],
+      "sarifResultsCount": 0,
+      "policyExitCode": 0,
+      "totalDurationMs": 1884.6
+    },
+    {
+      "id": "ent-pg-clean-3",
+      "track": "postgres-ddl",
+      "category": "CLEAN",
+      "provenBugsCount": 0,
+      "bugClasses": [],
+      "signatures": [],
+      "sarifResultsCount": 0,
+      "policyExitCode": 0,
+      "totalDurationMs": 990
+    }
+  ]
+}

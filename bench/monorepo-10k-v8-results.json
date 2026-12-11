@@ -1,0 +1,37 @@
+{
+  "generatedAt": "2026-12-11T09:10:49.709Z",
+  "frozenBundleSha256": "14BEBF4809DC7F1F8F4E9B7AAE7A970B39A11FAC98CD4ED1AD7834BE0A410BBD",
+  "packagesCount": 100,
+  "totalFiles": 10003,
+  "naiveFullCopyMs": 4143,
+  "conclaveMeanWallMs": 5339,
+  "speedupVsNaiveCopyAlone": 0.78,
+  "results": [
+    {
+      "id": "mono-bug-1",
+      "category": "BUGGY",
+      "fileRel": "packages/pkg-042/src/index.mjs",
+      "baselinePassed": true,
+      "provenBugsCount": 1,
+      "provenBugSignatures": [
+        "TypeError: Cannot read properties of undefined (reading 'toLowerCase')"
+      ],
+      "provenGapsCount": 0,
+      "inlineCommentsCount": 1,
+      "engineDurationMs": 5107.1,
+      "wallMs": 5991
+    },
+    {
+      "id": "mono-clean-1",
+      "category": "CLEAN",
+      "fileRel": "packages/pkg-077/src/index.mjs",
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapsCount": 0,
+      "inlineCommentsCount": 0,
+      "engineDurationMs": 3844.4,
+      "wallMs": 4686
+    }
+  ]
+}

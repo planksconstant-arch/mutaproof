@@ -7,13 +7,18 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import {
+  checkAirGapLlmUrl,
   createOpenAiCompatibleSurvivorTriageProposer,
   discoverCargoBinary,
   discoverGoBinary,
+  discoverHeadlessBrowserBinary,
   discoverPythonToolchain,
+  evaluateEnterprisePolicy,
   extractGoRustDiffScopedMutants,
   parseUnifiedDiffChangedLines,
+  renderSarif210,
   runInfraAndMigrationContractGate,
+  runLiveSqlMigrationSandbox,
   SemanticAchDiffMutator,
   signAchInTotoAttestation,
   spliceBraceBlockFunctionToBase,
@@ -1827,4 +1832,272 @@ describe('@conclave/check-diff — Open-Source ACH Hybrid Engine ("Verify, Don\'
       }
     }
   }, 120_000);
+
+  it('executes SQL migrations live in node:sqlite to prove broken SQL and seeded-row wipes with 0% FP on WHERE-guarded migrations', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-live-sql-'));
+    try {
+      await fs.mkdir(path.join(tmp, 'migrations'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmp, 'migrations', '001_init.sql'),
+        'CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT NOT NULL, active INTEGER NOT NULL);\n'
+      );
+      await fs.writeFile(
+        path.join(tmp, 'migrations', '002_cleanup.sql'),
+        'DELETE FROM users WHERE active = 0;\n'
+      );
+      await execFileAsync('git', ['init'], { cwd: tmp, windowsHide: true });
+      await execFileAsync('git', ['config', 'user.email', 'test@conclave.dev'], { cwd: tmp, windowsHide: true });
+      await execFileAsync('git', ['config', 'user.name', 'Conclave Test'], { cwd: tmp, windowsHide: true });
+      await execFileAsync('git', ['add', '.'], { cwd: tmp, windowsHide: true });
+      await execFileAsync('git', ['commit', '-m', 'base'], { cwd: tmp, windowsHide: true });
+
+      // 1. Clean WHERE-guarded edit -> 0 bugs!
+      const cleanSql = 'DELETE FROM users WHERE active = 0 AND email LIKE \'seed_%\';\n';
+      await fs.writeFile(path.join(tmp, 'migrations', '002_cleanup.sql'), cleanSql);
+      const cleanBugs = await runLiveSqlMigrationSandbox({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        changedFilesContent: { 'migrations/002_cleanup.sql': cleanSql },
+        changedLinesByFile: { 'migrations/002_cleanup.sql': new Set([1]) }
+      });
+      expect(cleanBugs.length).toBe(0);
+
+      // 2. Broken SQL column reference -> proves live_sql_migration_error!
+      const brokenSql = 'ALTER TABLE users ADD COLUMN role TEXT; UPDATE users SET nonexistent_col = 1 WHERE active = 0;\n';
+      const errBugs = await runLiveSqlMigrationSandbox({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        changedFilesContent: { 'migrations/002_cleanup.sql': brokenSql },
+        changedLinesByFile: { 'migrations/002_cleanup.sql': new Set([1]) }
+      });
+      expect(errBugs.some((b) => b.bugClass === 'live_sql_migration_error')).toBe(true);
+
+      // 3. Accidental table wipe (3 seeded rows -> 0) -> proves live_sql_mass_data_loss!
+      const wipeSql = 'DELETE FROM users;\n';
+      const wipeBugs = await runLiveSqlMigrationSandbox({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        changedFilesContent: { 'migrations/002_cleanup.sql': wipeSql },
+        changedLinesByFile: { 'migrations/002_cleanup.sql': new Set([1]) }
+      });
+      expect(wipeBugs.some((b) => b.bugClass === 'live_sql_mass_data_loss')).toBe(true);
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true }).catch(() => undefined);
+    }
+  });
+
+  it('boots a real full-stack web app and drives headless Chrome CDP to prove differential UI crashes & 5xx button clicks (0% FP on clean UI)', async () => {
+    const browserBin = discoverHeadlessBrowserBinary();
+    if (!browserBin) return;
+
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-fullstack-cdp-'));
+    try {
+      await fs.writeFile(path.join(tmp, 'package.json'), JSON.stringify({ name: 'fullstack-demo', type: 'module' }));
+      const baseServer = [
+        'import http from "node:http";',
+        'const port = Number(process.env.PORT || 3000);',
+        'const srv = http.createServer((req, res) => {',
+        '  if (req.url === "/api/submit") { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ ok: true })); return; }',
+        '  res.writeHead(200, { "content-type": "text/html" });',
+        "  res.end('<!doctype html><html><body><h1>Checkout App</h1><button data-conclave-action=\"1\" onclick=\"fetch(\\'/api/submit\\')\">Buy Now</button></body></html>');",
+        '});',
+        'srv.listen(port, "127.0.0.1");',
+        ''
+      ].join('\n');
+      await fs.writeFile(path.join(tmp, 'server.mjs'), baseServer);
+      await execFileAsync('git', ['init'], { cwd: tmp, windowsHide: true });
+      await execFileAsync('git', ['config', 'user.email', 'test@conclave.dev'], { cwd: tmp, windowsHide: true });
+      await execFileAsync('git', ['config', 'user.name', 'Conclave Test'], { cwd: tmp, windowsHide: true });
+      await execFileAsync('git', ['add', '.'], { cwd: tmp, windowsHide: true });
+      await execFileAsync('git', ['commit', '-m', 'base'], { cwd: tmp, windowsHide: true });
+
+      // PR breaks BOTH client-side JS (throws uncaught ReferenceError on load) AND `/api/submit` (returns 500 on click!)
+      const buggyServer = [
+        'import http from "node:http";',
+        'const port = Number(process.env.PORT || 3000);',
+        'const srv = http.createServer((req, res) => {',
+        '  if (req.url === "/api/submit") { res.writeHead(500, { "content-type": "application/json" }); res.end(JSON.stringify({ error: "db down" })); return; }',
+        '  res.writeHead(200, { "content-type": "text/html" });',
+        "  res.end('<!doctype html><html><body><h1>Checkout App</h1><script>window.__brokenFn();</script><button data-conclave-action=\"1\" onclick=\"fetch(\\'/api/submit\\')\">Buy Now</button></body></html>');",
+        '});',
+        'srv.listen(port, "127.0.0.1");',
+        ''
+      ].join('\n');
+      await fs.writeFile(path.join(tmp, 'server.mjs'), buggyServer);
+
+      const mutator = new SemanticAchDiffMutator();
+      const report = await mutator.runHybridDiffCheck({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        targetFiles: ['server.mjs'],
+        testBinary: process.execPath,
+        testArgs: ['-e', 'process.exit(0)'],
+        appCmd: `"${process.execPath}" server.mjs`,
+        appRoutes: ['/'],
+        enableActiveFuzzer: false
+      });
+
+      const jsCrash = report.provenProductionBugs.find((b) => b.bugClass === 'fullstack_browser_js_crash');
+      const net5xx = report.provenProductionBugs.find((b) => b.bugClass === 'fullstack_browser_5xx_regression');
+      expect(jsCrash).toBeDefined();
+      expect(net5xx).toBeDefined();
+
+      // Clean UI refactor (updated heading copy, button still returns 200 OK) -> 0% FP!
+      const cleanServer = baseServer.replace('Checkout App', 'Checkout App v2');
+      await fs.writeFile(path.join(tmp, 'server.mjs'), cleanServer);
+      const cleanReport = await mutator.runHybridDiffCheck({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        targetFiles: ['server.mjs'],
+        testBinary: process.execPath,
+        testArgs: ['-e', 'process.exit(0)'],
+        appCmd: `"${process.execPath}" server.mjs`,
+        appRoutes: ['/'],
+        enableActiveFuzzer: false
+      });
+      expect(cleanReport.provenProductionBugs.length).toBe(0);
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true }).catch(() => undefined);
+    }
+  }, 60_000);
+
+  it('scales cleanly on multi-package monorepos (multi-depth sparse overlay) and normalizes PostgreSQL DDL migrations live', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-v8-mono-pg-'));
+    try {
+      // 1. PostgreSQL DDL migration normalization (EXTENSION, ENUM, SERIAL, JSONB, CONCURRENTLY, ::text, gen_random_uuid)
+      await fs.mkdir(path.join(tmp, 'migrations'), { recursive: true });
+      const pgInit = [
+        'CREATE EXTENSION IF NOT EXISTS "uuid-ossp";',
+        "CREATE TYPE account_role AS ENUM ('user', 'admin');",
+        'CREATE TABLE accounts (id BIGSERIAL PRIMARY KEY, uid UUID DEFAULT gen_random_uuid(), meta JSONB DEFAULT \'{}\'::jsonb, active BOOLEAN DEFAULT TRUE, created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW());',
+        'CREATE INDEX CONCURRENTLY idx_accounts_uid ON accounts(uid);',
+        ''
+      ].join('\n');
+      await fs.writeFile(path.join(tmp, 'migrations', '001_pg_init.sql'), pgInit);
+      await fs.writeFile(path.join(tmp, 'migrations', '002_pg_migrate.sql'), '-- noop\n');
+      await execFileAsync('git', ['init'], { cwd: tmp, windowsHide: true });
+      await execFileAsync('git', ['config', 'user.email', 'test@conclave.dev'], { cwd: tmp, windowsHide: true });
+      await execFileAsync('git', ['config', 'user.name', 'Conclave Test'], { cwd: tmp, windowsHide: true });
+      await execFileAsync('git', ['add', '.'], { cwd: tmp, windowsHide: true });
+      await execFileAsync('git', ['commit', '-m', 'base'], { cwd: tmp, windowsHide: true });
+
+      const cleanPg = "ALTER TABLE accounts ADD COLUMN IF NOT EXISTS tier VARCHAR(32) DEFAULT 'pro';\n";
+      const cleanBugs = await runLiveSqlMigrationSandbox({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        changedFilesContent: { 'migrations/002_pg_migrate.sql': cleanPg },
+        changedLinesByFile: { 'migrations/002_pg_migrate.sql': new Set([1]) }
+      });
+      expect(cleanBugs.length).toBe(0);
+
+      const wipePg = 'DELETE FROM accounts;\n';
+      const wipeBugs = await runLiveSqlMigrationSandbox({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        changedFilesContent: { 'migrations/002_pg_migrate.sql': wipePg },
+        changedLinesByFile: { 'migrations/002_pg_migrate.sql': new Set([1]) }
+      });
+      expect(wipeBugs.some((b) => b.bugClass === 'live_sql_mass_data_loss')).toBe(true);
+
+      // 2. Multi-package monorepo (40 sibling packages under `packages/pkg-01..40`, only `packages/pkg-20` touched)
+      await fs.writeFile(path.join(tmp, 'package.json'), JSON.stringify({ name: 'mono', type: 'module' }));
+      for (let i = 1; i <= 40; i++) {
+        const pkgDir = path.join(tmp, 'packages', `pkg-${String(i).padStart(2, '0')}`, 'src');
+        await fs.mkdir(pkgDir, { recursive: true });
+        await fs.writeFile(path.join(pkgDir, 'index.mjs'), `export function fn${i}(x) { return x + ${i}; }\n`);
+      }
+      await fs.mkdir(path.join(tmp, 'packages', 'pkg-20', 'test'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmp, 'packages', 'pkg-20', 'test', 'index.test.mjs'),
+        `import test from 'node:test'; import assert from 'node:assert/strict'; import { fn20 } from '../src/index.mjs'; test('fn20', () => assert.equal(fn20(2), 22));\n`
+      );
+      await execFileAsync('git', ['add', '.'], { cwd: tmp, windowsHide: true });
+      await execFileAsync('git', ['commit', '-m', 'mono-base'], { cwd: tmp, windowsHide: true });
+
+      await fs.writeFile(
+        path.join(tmp, 'packages', 'pkg-20', 'src', 'index.mjs'),
+        'export function fn20(x) {\n  if (x === "crash") return x.nonexistent.boom;\n  return x + 20;\n}\n'
+      );
+
+      const mutator = new SemanticAchDiffMutator();
+      const report = await mutator.runHybridDiffCheck({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        targetFiles: ['packages/pkg-20/src/index.mjs'],
+        testBinary: process.execPath,
+        testArgs: ['--test', 'packages/pkg-20/test/index.test.mjs'],
+        concurrency: 1
+      });
+      expect(report.baselineTestsPassed).toBe(true);
+      expect(report.provenProductionBugs.length + report.provenUncaughtFaults.length).toBeGreaterThan(0);
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true }).catch(() => undefined);
+    }
+  }, 45_000);
+
+  it('enforces enterprise air-gap LLM egress policy, merge-blocking gates, and valid OASIS SARIF 2.1.0 export', () => {
+    expect(checkAirGapLlmUrl('https://api.openai.com/v1', { airGapped: true }).allowed).toBe(false);
+    expect(checkAirGapLlmUrl('http://127.0.0.1:11434/v1', { airGapped: true }).allowed).toBe(true);
+    expect(
+      checkAirGapLlmUrl('https://llm.internal.bank/v1', {
+        airGapped: true,
+        allowedLlmHosts: ['llm.internal.bank']
+      }).allowed
+    ).toBe(true);
+
+    const mockReport = {
+      provenProductionBugs: [
+        {
+          filePath: 'src/auth.ts',
+          line: 42,
+          title: 'Auth bypass on /api/admin',
+          bugClass: 'stateful_auth_bypass',
+          explanation: 'Base returned 401; PR returned 200',
+          reproLanguage: 'http',
+          reproCode: '',
+          source: 'stateful_http_probe',
+          verdict: 'PROVEN_PRODUCTION_BUG',
+          failureKind: 'ASSERTION_FAILED',
+          errorSignature: 'AUTH_BYPASS_401_TO_200',
+          reproOutputExcerpt: 'HTTP 200',
+          durationMs: 12
+        }
+      ],
+      provenUncaughtFaults: [
+        {
+          id: 'f1',
+          filePath: 'src/calc.ts',
+          line: 10,
+          category: 'boundary',
+          description: 'Off-by-one',
+          suggestedTestVerified: true
+        },
+        {
+          id: 'f2',
+          filePath: 'src/calc.ts',
+          line: 20,
+          category: 'boundary',
+          description: 'Unverified gap MUST NOT leak into SARIF',
+          suggestedTestVerified: false
+        }
+      ],
+      validFaultsEvaluated: 4,
+      effectiveKillScore: 0.5,
+      inTotoAttestation: undefined
+    } as unknown as Parameters<typeof evaluateEnterprisePolicy>[0];
+
+    const policyRes = evaluateEnterprisePolicy(
+      mockReport,
+      { failOnProvenBugs: true, minMutationKillRate: 0.8, requireCiAttestation: true, airGapped: true },
+      { llmUrl: 'https://api.openai.com/v1' }
+    );
+    expect(policyRes.passed).toBe(false);
+    expect(policyRes.violations.length).toBe(4);
+
+    const sarif = renderSarif210(mockReport, '8.0.0');
+    expect(sarif.version).toBe('2.1.0');
+    expect(sarif.runs[0]!.results.length).toBe(2); // 1 proven bug + 1 verified gap; unverified f2 suppressed!
+    expect(sarif.runs[0]!.results[0]!.level).toBe('error');
+    expect(sarif.runs[0]!.results[1]!.level).toBe('warning');
+  });
 });

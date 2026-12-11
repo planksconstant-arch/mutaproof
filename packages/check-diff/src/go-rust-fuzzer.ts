@@ -171,7 +171,8 @@ export function spliceBraceBlockFunctionToBase(
   fnName: string
 ): string | null {
   if (!fnName) return null;
-  const escaped = fnName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const bareName = fnName.includes('::') ? fnName.split('::').pop()! : fnName;
+  const escaped = bareName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const rx = filePath.endsWith('.go')
     ? new RegExp(`^func\\s+${escaped}\\s*(?:\\[[^\\]]*\\])?\\s*\\(`, 'm')
     : filePath.endsWith('.rs')
@@ -443,6 +444,8 @@ export async function runGoFuzzPass(input: {
 
 interface RustTargetFn {
   name: string;
+  implType?: string;
+  qualifiedName: string;
   line: number;
   params: Array<{ name: string; type: string }>;
   isResult: boolean;
@@ -470,12 +473,26 @@ function extractRustTargets(
   scopedLines?: Set<number>,
   targetNames?: Set<string>
 ): RustTargetFn[] {
+  const implSpans: Array<{ typeName: string; start: number; end: number }> = [];
+  const implRx = /^[ \t]*impl\s+([A-Z][A-Za-z0-9_]*)\s*\{/gm;
+  let im: RegExpExecArray | null;
+  while ((im = implRx.exec(content)) !== null) {
+    const openBrace = im.index + im[0].length - 1;
+    const endIdx = findMatchingBraceEnd(content, openBrace);
+    if (endIdx > openBrace) {
+      implSpans.push({ typeName: im[1]!, start: openBrace, end: endIdx });
+    }
+  }
+
   const targets: RustTargetFn[] = [];
-  const fnRx = /^[ \t]*pub\s+fn\s+([a-z_][a-zA-Z0-9_]*)\s*\(([^)]*)\)\s*->\s*([^{\n]+)\{/gm;
+  const fnRx = /^[ \t]*pub\s+(?:const\s+)?fn\s+([a-z_][a-zA-Z0-9_]*)\s*\(([^)]*)\)\s*->\s*([^{\n]+)\{/gm;
   let m: RegExpExecArray | null;
   while ((m = fnRx.exec(content)) !== null) {
     const name = m[1]!;
-    if (targetNames && !targetNames.has(name)) continue;
+    const enclosing = implSpans.find((sp) => m!.index > sp.start && m!.index < sp.end);
+    const implType = enclosing?.typeName;
+    const qualifiedName = implType ? `${implType}::${name}` : name;
+    if (targetNames && !targetNames.has(name) && !targetNames.has(qualifiedName)) continue;
     const openBrace = m.index + m[0].length - 1;
     const endIdx = findMatchingBraceEnd(content, openBrace);
     if (endIdx < 0) continue;
@@ -494,8 +511,8 @@ function extractRustTargets(
     const params = parseRustParams(m[2]!);
     if (!params || params.length === 0 || params.length > 2) continue;
     const retRaw = m[3]!.trim();
-    const isResult = /^Result\s*</.test(retRaw);
-    targets.push({ name, line: startLine, params, isResult });
+    const isResult = /^(?:std::result::|core::result::)?Result\s*</.test(retRaw);
+    targets.push({ name, implType, qualifiedName, line: startLine, params, isResult });
     if (targets.length >= 6) break;
   }
   return targets;
@@ -543,12 +560,12 @@ export async function runRustFuzzPass(input: {
     if (pools.some((p) => p.length === 0)) continue;
     if (pools.length === 1) {
       for (const a of pools[0]!.slice(0, 10)) {
-        cases.push({ key: `${fn.name}(${a})`, fn, argsCode: a });
+        cases.push({ key: `${fn.qualifiedName}(${a})`, fn, argsCode: a });
       }
     } else if (pools.length === 2) {
       for (const a of pools[0]!.slice(0, 4)) {
         for (const b of pools[1]!.slice(0, 4)) {
-          cases.push({ key: `${fn.name}(${a}, ${b})`, fn, argsCode: `${a}, ${b}` });
+          cases.push({ key: `${fn.qualifiedName}(${a}, ${b})`, fn, argsCode: `${a}, ${b}` });
         }
       }
     }
@@ -556,17 +573,18 @@ export async function runRustFuzzPass(input: {
   if (cases.length === 0) return { bugs: [], outcomes: {} };
 
   const caseLines = cases.map((c) => {
+    const callTarget = c.fn.implType ? `super::${c.fn.implType}::${c.fn.name}` : `super::${c.fn.name}`;
     const invoke = c.fn.isResult
-      ? `match super::${c.fn.name}(${c.argsCode}) { Ok(v) => (true, format!("{:?}", v), String::new(), false), Err(e) => (false, String::new(), format!("{:?}", e), true) }`
-      : `{ let v = super::${c.fn.name}(${c.argsCode}); (true, format!("{:?}", v), String::new(), false) }`;
+      ? `match ${callTarget}(${c.argsCode}) { Ok(v) => (true, format!("{:?}", v), String::new(), false), Err(e) => (false, String::new(), format!("{:?}", e), true) }`
+      : `{ let v = ${callTarget}(${c.argsCode}); (true, format!("{:?}", v), String::new(), false) }`;
     return [
       `        {`,
       `            let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| { ${invoke} }));`,
       `            match res {`,
-      `                Ok((ok, val, other, exp)) => entries.push((${JSON.stringify(c.key)}, ${JSON.stringify(c.fn.name)}, ${JSON.stringify(c.argsCode)}, ${c.fn.line}usize, ok, val, String::new(), other, exp)),`,
+      `                Ok((ok, val, other, exp)) => entries.push((${JSON.stringify(c.key)}, ${JSON.stringify(c.fn.qualifiedName)}, ${JSON.stringify(c.argsCode)}, ${c.fn.line}usize, ok, val, String::new(), other, exp)),`,
       `                Err(p) => {`,
       `                    let msg = p.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| p.downcast_ref::<String>().cloned()).unwrap_or_else(|| "panic".to_string());`,
-      `                    entries.push((${JSON.stringify(c.key)}, ${JSON.stringify(c.fn.name)}, ${JSON.stringify(c.argsCode)}, ${c.fn.line}usize, false, String::new(), format!("panic: {}", msg), String::new(), false));`,
+      `                    entries.push((${JSON.stringify(c.key)}, ${JSON.stringify(c.fn.qualifiedName)}, ${JSON.stringify(c.argsCode)}, ${c.fn.line}usize, false, String::new(), format!("panic: {}", msg), String::new(), false));`,
       `                }`,
       `            }`,
       `        }`
@@ -577,6 +595,11 @@ export async function runRustFuzzPass(input: {
     '',
     '#[cfg(test)]',
     'mod __conclave_diff_fuzz_mod {',
+    '    #[allow(unused_extern_crates)]',
+    '    extern crate std;',
+    '    use std::format;',
+    '    use std::string::{String, ToString};',
+    '    use std::vec::Vec;',
     '    fn __esc(s: &str) -> String {',
     '        let mut out = String::with_capacity(s.len() + 2);',
     '        out.push(\'"\');',
@@ -676,7 +699,7 @@ export function buildGoRustDifferentialWitnessTest(input: {
   }
   return [
     `#[test]`,
-    `fn test_conclave_diff_${input.fnName}() {`,
+    `fn test_conclave_diff_${input.fnName.replace(/[^a-zA-Z0-9_]/g, '_')}() {`,
     `    // Base ${input.baseSummary}; PR returned ${input.prValRepr ?? 'Err'}`,
     `    let got = format!("{:?}", ${input.fnName}(${input.argsRepr}));`,
     `    assert_eq!(got, ${JSON.stringify(input.prValRepr ?? '')});`,
