@@ -185,7 +185,7 @@ Headline results across 401 PR evaluations (all raw JSON artifacts live in [`ben
 
 - **Beats diff-scoped `mutmut 3.10.0` and `StrykerJS 10.1.1` (`N = 50` paired PRs):** `90.0%` (`45/50`) vs. `64.0%` (`32/50`) PR accuracy (exact McNemar `p = 0.000977`), `0` vs. `11` (`mutmut`) and `5` (`StrykerJS`) comment false positives, and `1.96×` faster than `mutmut` (Wilcoxon `p = 0.0049`).
 - **3-Lab `SWE-bench Verified` at `$0` (`N = 172` real Opus/Codex/Gemini PRs):** `0.909` PR F1 (`0.921` completed, `0/100` crash FPs, `5.47s` median; Django `0.931`; strictly unseen `seed=20271` `0.889` with `4.5%` FP).
-- **Real 2026 Claude PRs, live open PRs, and Red-Team corpus:** `95.7%` (`22/23`) baseline pass rate on `honojs/hono` + `mcp-python-sdk` (`0/7` Hono FP, `9.1%` wild FP), `0/8` FP on live unmerged open PRs in Tier-1, and `6/6` Red-Team malicious PR attacks blocked under `--sandbox-node-perm`.
+- **Real 2026 `Claude Opus 5.5` / `Sonnet 5.5` PRs, `Gemini Neon` Tier-1/2, and Red-Team corpus:** `95.7%` (`22/23`) baseline pass rate on `honojs/hono` + `mcp-python-sdk` (`0/7` Hono FP), **`0/7` Tier-0 FP & `0/6` `Gemini Neon (Medium)` Tier-1 FP** on fresh late-2026 `Claude Opus 5.5 / Sonnet 5.5 / Opus 5` + Dec 2026 `mcp-python-sdk` PRs ([json](./bench/wild-dec2026-latest-models-results.json)), `0/8` FP on live open PRs, and `6/6` Red-Team attacks blocked under `--sandbox-node-perm`.
 
 <details>
 <summary><strong>Full 20-suite benchmark table (401 PRs)</strong></summary>
@@ -199,10 +199,11 @@ Headline results across 401 PR evaluations (all raw JSON artifacts live in [`ben
 | **Wild 2026 Claude PRs** ([json](./bench/wild-2026-claude-prs-v15-results.json)) | `N = 23` merged PRs (`honojs/hono`, `mcp-python-sdk`) | `95.7%` (`22/23`) baseline pass · `0/7` Hono FP · `0/22` crash FP · `9.1%` wild FP | `$0` LLM cost (syscall-free `blockbuster`-safe Python hook) |
 | **External R2-Omission** ([dev](./bench/tier1-adversarial-r2-v16-delimited-results.json) · [unseen](./bench/tier1-unseen-r2-v16-results.json)) | `N = 22` real `SWE-bench` PRs w/ agent tests (`12` dev + `10` unseen) | **Tier-1 F1 `0.727`** (`28` exec tests) · Live open PRs (`N = 8`): **`0/8` FP** | Same-model static LLM: `0.250` dev, `0.600` pooled (`0` exec tests) |
 | **`SWE-bench` `"RESOLVED"` audit** ([json](./bench/swebench-resolved-triple-oracle-audit-v17-results.json)) | `N = 30` official `"RESOLVED"` patches | `24/30` silent (`10/10` Codex) · `1/30` Opus-only regression (`sympy-15017`) · `5/30` shared in gold incl. Django `#31124` | `4/6` flagged patches (`8/8` findings) healed in 1 attempt & passed 100% official tests |
-| **Closed-loop rescue ablation** ([single](./bench/tier2-frontier-rescue-v17-results.json) · [joint](./bench/tier2-joint-frontier-rescue-v18-results.json) · [iter](./bench/tier2-cegis-frontier-rescue-v19-results.json)) | `N = 8` official `UNRESOLVED` PRs (blind) | `1/8` (`django-15127`) rescued across all 3 runs; 2-round loop converged `3/3` and rolled back `2/5` regressions | Rescue precision given blind heal: `14.3%` → `20.0%` → **`33.3%`** |
+| **Fresh late-2026 `Opus 5.5`/`Sonnet 5.5` + `Gemini Neon` audit** ([json](./bench/wild-dec2026-latest-models-results.json)) | `N = 8` live merged PRs (`hono` `Opus 5.5`/`Sonnet 5.5`/`Opus 5` + Dec 2026 `mcp-python-sdk`) | `7/8` baseline pass · **`0/7` Tier-0 FP** (`3.5–9.3s`) · **`0/6` `Gemini Neon (Medium)` Tier-1 FP** | Zero noise on real late-2026 frontier-agent production PRs |
+| **Closed-loop rescue ablation** ([single](./bench/tier2-frontier-rescue-v17-results.json) · [joint](./bench/tier2-joint-frontier-rescue-v18-results.json) · [CEGIS](./bench/tier2-cegis-frontier-rescue-v19-results.json) · [Neon](./bench/tier2-neon-frontier-rescue-results.json)) | `N = 8` official `UNRESOLVED` PRs (blind) | **`Gemini Neon (Medium)` CEGIS:** **`8/8` (`100%`) blind detected** (`25` tests), **`6/8` (`75%`) blind healed** (`4/8` converged, `2/8` rolled back), **`1/8` (`django-15127`) rescued 4/4 runs** | Default-low CEGIS: `5/8` detected, `3/8` healed, `1/8` rescued (`33.3%` given heal) |
 | **Spec-Contract, Weak-Test & Multi-Service** | `N = 36` (`12` Wrong-Spec, `12` Weak-Test, `12` PG 18.6 + CDP) | `F1 = 1.000` (`6/6` TP, `0/6` FP each, `$0`) | Live PostgreSQL 18.6 (`--pg-url`) + 2-process Auth/Gateway CDP |
 | **Red-Team PR corpus** ([json](./bench/red-team-sandbox-v19-results.json)) | `N = 6` malicious PR attacks | **`6/6` blocked** under `--sandbox-node-perm` | Closes bare-host FS escape (`rt-5`) & outbound socket (`rt-6`); `--sandbox-docker` covers all languages |
-| **Multi-tenant SaaS prototype** ([json](./bench/saas-a2z-v15-results.json)) | `N = 24` concurrent webhooks + `8` HTTP security probes | `8/8` security probes · `68.6–74.0 PRs/min` · `10ms` overhead · `24/24` Ed25519 + SARIF | `0/4` canary secret leaks, `F1 = 0.923`, `$0` LLM cost |
+| **Multi-tenant enterprise server (private)** ([json](./bench/saas-a2z-v15-results.json)) | `N = 24` concurrent webhooks + `8` HTTP security probes | `8/8` security probes · `68.6–74.0 PRs/min` · `10ms` overhead · `24/24` Ed25519 + SARIF | `0/4` canary secret leaks, `F1 = 0.923`, `$0` LLM cost (server code kept private) |
 
 </details>
 
@@ -216,7 +217,7 @@ Headline results across 401 PR evaluations (all raw JSON artifacts live in [`ben
   1. **Unstated intent & architecture:** Execution cannot infer unwritten product rules or architectural preferences when a PR has 100% test coverage and no written spec/doctest/intent.
   2. **Environment parity:** MutaProof runs inside your CI/Docker environment rather than provisioning vendor-hosted multi-container stacks (e.g., Sentry, Keycloak).
   3. **Blind rescue ceiling:** Automatic blind rescue on official `UNRESOLVED` `SWE-bench` patches currently sits at `1/8` (`12.5%` overall, `33.3%` given blind heal) because blind counterexamples do not always capture every hidden test edge case.
-  4. **Adoption stage:** Verified locally (`44` engine tests, `3/3` SaaS tests, `0` lint violations); external production org adoption has not happened yet.
+  4. **Adoption stage:** Verified locally (`44` engine tests, `0` lint violations across `80` files); external production org adoption has not happened yet.
 
 ---
 
