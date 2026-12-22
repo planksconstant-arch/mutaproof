@@ -87,9 +87,9 @@ def values_for_annotation(a_str, pname):
     if low in ("str", "builtins.str"):
         return dedup_vals(["", "<stdin>", "foobar", "a/b", "0", "\x00"] + seed_strings)
     if low in ("bytes", "builtins.bytes"):
-        return dedup_vals([b"", b"<stdin>", b"foobar"] + [s.encode("utf-8", errors="ignore") for s in seed_strings[:3]])
+        return dedup_vals([s.encode("utf-8", errors="ignore") for s in seed_strings[:8]] + [b"", b"<stdin>", b"foobar"])
     if low in ("int", "builtins.int"):
-        return dedup_vals([0, -1, 1, 10**9] + [int(x) for x in seed_numbers if isinstance(x, (int, float)) and abs(x) < 10**9])
+        return dedup_vals([int(x) for x in seed_numbers if isinstance(x, (int, float)) and abs(x) <= 10**9] + [0, -1, 1, 10**9])
     if low in ("float", "builtins.float"):
         return dedup_vals([0.0, -1.0, float("nan"), float("inf")] + [float(x) for x in seed_numbers if isinstance(x, (int, float))])
     if low in ("bool", "builtins.bool"):
@@ -236,27 +236,55 @@ def canonical_val(val):
     except Exception:
         return False, None
 
+def infer_ann_from_default(ann_node, default_node):
+    s = ann_str(ann_node)
+    if s != "any" or default_node is None:
+        return s
+    if isinstance(default_node, ast.Constant):
+        v = default_node.value
+        if isinstance(v, bool):
+            return "bool"
+        if isinstance(v, int):
+            return "int"
+        if isinstance(v, float):
+            return "float"
+        if isinstance(v, str):
+            return "str"
+        if isinstance(v, bytes):
+            return "bytes"
+    return "any"
+
 def build_call_combos(fn_node, is_method):
     args_list = fn_node.args.args[1:] if is_method else fn_node.args.args
     n_total = len(args_list)
     n_defaults = len(fn_node.args.defaults)
     n_required = n_total - n_defaults
-    if n_required <= 0 or n_required > 3:
+    if n_total <= 0 or n_required > 4:
         return []
+    default_for_idx = {}
+    for idx in range(n_required, n_total):
+        d_idx = idx - n_required
+        if 0 <= d_idx < len(fn_node.args.defaults):
+            default_for_idx[idx] = fn_node.args.defaults[d_idx]
+    active_count = max(1, n_required)
     param_pools = [
-        values_for_annotation(ann_str(a.annotation), a.arg.lower())[:12]
-        for a in args_list[:n_required]
+        values_for_annotation(infer_ann_from_default(args_list[i].annotation, default_for_idx.get(i)), args_list[i].arg.lower())[:12]
+        for i in range(active_count)
     ]
     if any(len(p) == 0 for p in param_pools):
         return []
     combos = []
-    if n_required == 1:
+    if n_required == 0:
+        combos.append(())
+        for v0 in param_pools[0][:8]:
+            combos.append((v0,))
+    elif n_required == 1:
         for v0 in param_pools[0]:
             combos.append((v0,))
-        # Also exercise first optional bool/str/collection parameter when present (e.g. silent=True, validate=True)
+        # Also exercise first optional bool/str/collection parameter when present (e.g. silent=True, all_roots=True)
         if n_total >= 2:
             opt_arg = args_list[1]
-            opt_ann = ann_str(opt_arg.annotation)
+            opt_ann = infer_ann_from_default(opt_arg.annotation, default_for_idx.get(1))
             opt_vals = []
             if opt_ann in ("bool", "builtins.bool"):
                 opt_vals = [True, False]
@@ -274,7 +302,15 @@ def build_call_combos(fn_node, is_method):
             for v1 in param_pools[1][:3]:
                 for v2 in param_pools[2][:2]:
                     combos.append((v0, v1, v2))
-    return combos[:28]
+                    if n_total >= 4 and infer_ann_from_default(args_list[3].annotation, default_for_idx.get(3)) in ("bool", "builtins.bool"):
+                        combos.append((v0, v1, v2, True))
+    elif n_required == 4:
+        for v0 in param_pools[0][:2]:
+            for v1 in param_pools[1][:2]:
+                for v2 in param_pools[2][:2]:
+                    for v3 in param_pools[3][:2]:
+                        combos.append((v0, v1, v2, v3))
+    return combos[:32]
 
 def safe_repr(val):
     if isinstance(val, SimpleNamespace):
@@ -389,6 +425,31 @@ for cls_name, fn_node in targets:
             if used_di_mock and "MagicMock" in exc_msg:
                 outcomes[key] = {"ok": False, "mockArtifact": True}
                 continue
+            is_untyped_type_confusion = (
+                exc_name == "TypeError"
+                and not has_annotations
+                and (
+                    "is not subscriptable" in exc_msg
+                    or "is not iterable" in exc_msg
+                    or "takes" in exc_msg
+                    or "is not JSON serializable" in exc_msg
+                    or "not JSON serializable" in exc_msg
+                    or "has no len()" in exc_msg
+                    or "indices must be integers" in exc_msg
+                    or "NoneType" in exc_msg
+                    or "unsupported operand type" in exc_msg
+                    or "not supported between instances of" in exc_msg
+                    or "not all arguments converted" in exc_msg
+                    or "unhashable type" in exc_msg
+                    or "not enough arguments for format string" in exc_msg
+                    or "format requires a mapping" in exc_msg
+                    or "a real number is required" in exc_msg
+                    or "can't multiply sequence by non-int" in exc_msg
+                    or "bad operand type for unary" in exc_msg
+                    or "expected string or bytes-like" in exc_msg
+                    or "bytes-like object is required" in exc_msg
+                )
+            )
             outcomes[key] = {
                 "ok": False,
                 "crash": f"{exc_name}: {exc_msg}",
@@ -397,30 +458,17 @@ for cls_name, fn_node in targets:
                 "callExpr": inst_expr,
                 "fnName": fn_node.name,
                 "isAsync": is_async_fn,
+                "untypedTypeConfusion": is_untyped_type_confusion,
             }
             # Anti-false-positive contract discipline for standalone (non-differential) fuzzing
-            if exc_name == "TypeError" and (
-                "is not subscriptable" in exc_msg
-                or "is not iterable" in exc_msg
-                or "takes" in exc_msg
-                or "is not JSON serializable" in exc_msg
-                or "not JSON serializable" in exc_msg
-                or (
-                    not has_annotations
-                    and (
-                        "has no len()" in exc_msg
-                        or "indices must be integers" in exc_msg
-                        or "NoneType" in exc_msg
-                        or "unsupported operand type" in exc_msg
-                        or "not all arguments converted" in exc_msg
-                        or "not enough arguments for format string" in exc_msg
-                        or "format requires a mapping" in exc_msg
-                        or "a real number is required" in exc_msg
-                        or "can't multiply sequence by non-int" in exc_msg
-                        or "bad operand type for unary" in exc_msg
-                        or "expected string or bytes-like" in exc_msg
-                        or "bytes-like object is required" in exc_msg
-                    )
+            if is_untyped_type_confusion or (
+                exc_name == "TypeError"
+                and (
+                    "is not subscriptable" in exc_msg
+                    or "is not iterable" in exc_msg
+                    or "takes" in exc_msg
+                    or "is not JSON serializable" in exc_msg
+                    or "not JSON serializable" in exc_msg
                 )
             ):
                 continue
@@ -488,6 +536,7 @@ interface FuzzOutcomeEntry {
   fnName?: string;
   isAsync?: boolean;
   explicitRaise?: boolean;
+  untypedTypeConfusion?: boolean;
 }
 
 function resolvePyModule(filePath: string): { pyRoot: string; moduleName: string } | null {
@@ -517,22 +566,31 @@ function harvestDiffBoundarySeeds(
   const seedStrings = new Set<string>();
   const seedNumbers = new Set<number>();
 
-  const extractSnippetLines = (src: string, lines?: Set<number>): string => {
+  const extractSnippetLines = (src: string, lines?: Set<number>, radius = 18): string => {
     const arr = src.split(/\r?\n/);
     if (!lines || lines.size === 0) return src.slice(0, 6000);
     const out: string[] = [];
     for (const ln of lines) {
-      const start = Math.max(0, ln - 18);
-      const end = Math.min(arr.length, ln + 18);
+      const start = Math.max(0, ln - 1 - radius);
+      const end = Math.min(arr.length, ln + radius);
       out.push(arr.slice(start, end).join('\n'));
     }
     return out.join('\n').slice(0, 8000);
   };
 
+  // CRITICAL: Put exact diff lines FIRST (`radius = 0`) so literals directly on changed lines
+  // (e.g., `b"conclave"`, `999999`, regex anchors) are never buried behind surrounding docstrings!
+  const exactDiffOnly =
+    scopedLines && scopedLines.size > 0
+      ? extractSnippetLines(headContent, scopedLines, 0)
+      : '';
+
   const combined =
-    extractSnippetLines(headContent, scopedLines) +
+    exactDiffOnly +
     '\n' +
-    (baseContent ? extractSnippetLines(baseContent, scopedLines) : '');
+    extractSnippetLines(headContent, scopedLines, 18) +
+    '\n' +
+    (baseContent ? extractSnippetLines(baseContent, scopedLines, 18) : '');
 
   // 0. Prioritize regex literal anchor seeds (`/^true$/i`, `/^foo/`) so they never get truncated!
   let m: RegExpExecArray | null;
@@ -578,14 +636,14 @@ function harvestDiffBoundarySeeds(
     seedStrings.add('!\uD800\uDC00');
   }
 
-  // 4. Numeric literals (including decimal boundaries like `1.5` -> `1500` ms scale!)
-  const numRx = /(?<![A-Za-z0-9_])(\d+(?:\.\d+)?)(?![A-Za-z0-9_])/g;
-  while ((m = numRx.exec(combined)) !== null && seedNumbers.size < 10) {
+  // 4. Numeric literals (including large integer thresholds up to 1e9 & decimal boundaries)
+  const numRx = /(?<![A-Za-z0-9_])(-?\d+(?:\.\d+)?)(?![A-Za-z0-9_])/g;
+  while ((m = numRx.exec(combined)) !== null && seedNumbers.size < 12) {
     const val = Number(m[1]);
     if (!Number.isFinite(val)) continue;
-    if (val > 0 && val < 10000) {
+    if (Math.abs(val) > 0 && Math.abs(val) <= 1_000_000_000) {
       seedNumbers.add(val);
-      if (Number.isInteger(val) && val <= 1000) {
+      if (Number.isInteger(val) && Math.abs(val) <= 10_000_000) {
         seedNumbers.add(val - 1);
         seedNumbers.add(val + 1);
       } else if (!Number.isInteger(val) && val > 0 && val < 20) {
@@ -595,8 +653,8 @@ function harvestDiffBoundarySeeds(
   }
 
   return {
-    seedStrings: Array.from(seedStrings).slice(0, 10),
-    seedNumbers: Array.from(seedNumbers).slice(0, 8)
+    seedStrings: Array.from(seedStrings).slice(0, 12),
+    seedNumbers: Array.from(seedNumbers).slice(0, 10)
   };
 }
 
@@ -1608,6 +1666,8 @@ export async function runActiveFuzzerAndDifferentialJiTTestsDetailed(input: {
       prSummary: string;
     }> = [];
 
+    let baseBugSigs: Set<string> | null = null;
+    const baseOutcomeErrSigs = new Set<string>();
     if (hasDiff && Object.keys(headRes.outcomes).length > 0) {
       const targetNames = Array.from(
         new Set(
@@ -1669,6 +1729,18 @@ export async function runActiveFuzzerAndDifferentialJiTTestsDetailed(input: {
         await fs.writeFile(targetAbs, headContent, 'utf8');
       }
 
+      baseBugSigs = new Set(
+        baseRes.bugs.map((b) => `${b.filePath}:${b.errorSignature.split(':')[0]?.trim() ?? b.errorSignature.slice(0, 40)}`)
+      );
+      for (const bOut of Object.values(baseRes.outcomes)) {
+        if (bOut.ok) continue;
+        const errText = bOut.crash ?? bOut.other ?? '';
+        const excType = errText.split(':')[0]?.trim();
+        if (excType && bOut.fnName) {
+          baseOutcomeErrSigs.add(`${rel}:${bOut.fnName}:${excType}`);
+        }
+      }
+
       const seenDiff = new Set<string>();
       const seenDivFn = new Set<string>();
       for (const [key, hOut] of Object.entries(headRes.outcomes)) {
@@ -1676,7 +1748,7 @@ export async function runActiveFuzzerAndDifferentialJiTTestsDetailed(input: {
         if (!bOut) continue;
 
         // Tier 1: `base` succeeded cleanly -> `PR` crashed unhandled (`differential_regression_bug`)!
-        if (bOut.ok && !hOut.ok && hOut.crash && !hOut.explicitRaise) {
+        if (bOut.ok && !hOut.ok && hOut.crash && !hOut.explicitRaise && !hOut.untypedTypeConfusion) {
           const sig = `${hOut.fnName}:${hOut.crash.slice(0, 60)}`;
           if (seenDiff.has(sig)) continue;
           seenDiff.add(sig);
@@ -1841,7 +1913,21 @@ export async function runActiveFuzzerAndDifferentialJiTTestsDetailed(input: {
       }
     }
 
-    for (const b of [...diffBugs, ...headRes.bugs]) {
+    // Differential PR Crash Attribution: when reviewing a git diff (`hasDiff === true`),
+    // NEVER blame the PR for pre-existing crashes that already crashed identically on `git base`
+    // (including when `base` raised the same exception inside a stdlib/decorator frame like `functools.lru_cache`)!
+    const filteredHeadBugs =
+      hasDiff && baseBugSigs
+        ? headRes.bugs.filter((b) => {
+            const excType = b.errorSignature.split(':')[0]?.trim() ?? b.errorSignature.slice(0, 40);
+            if (baseBugSigs!.has(`${b.filePath}:${excType}`)) return false;
+            const fnMatch = /\bin\s+([A-Za-z_][\w.]*)\(\)/.exec(b.title);
+            if (fnMatch && baseOutcomeErrSigs.has(`${b.filePath}:${fnMatch[1]}:${excType}`)) return false;
+            return true;
+          })
+        : headRes.bugs;
+
+    for (const b of [...diffBugs, ...filteredHeadBugs]) {
       if (
         !found.some(
           (x) => x.filePath === b.filePath && Math.abs(x.line - b.line) <= 3 && x.errorSignature === b.errorSignature

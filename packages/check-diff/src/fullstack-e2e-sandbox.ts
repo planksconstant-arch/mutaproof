@@ -123,15 +123,137 @@ function seedTablesInSqlite(db: SqliteDbLike): Record<string, number> {
   return counts;
 }
 
+function runRealPostgresScenario(input: {
+  pgContainer?: string;
+  pgUrl?: string;
+  priorSqls: string[];
+  targetSql: string | null;
+}): { ok: boolean; error?: string; before: Record<string, number>; after: Record<string, number>; engine: 'postgres' } {
+  const dbName = `conclave_mig_${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
+  const pgUser = process.env.CONCLAVE_PG_USER?.trim() || 'postgres';
+  const execPsql = (db: string, sql: string): { ok: boolean; stdout: string; stderr: string } => {
+    const args = input.pgContainer
+      ? ['exec', '-i', input.pgContainer, 'psql', '-U', pgUser, '-d', db, '-v', 'ON_ERROR_STOP=1', '-t', '-A']
+      : [input.pgUrl!.replace(/\/[^/?]+(\?|$)/, `/${db}$1`), '-v', 'ON_ERROR_STOP=1', '-t', '-A'];
+    const bin = input.pgContainer ? 'docker' : 'psql';
+    const r = spawnSync(bin, args, {
+      input: sql,
+      encoding: 'utf8',
+      timeout: 20_000,
+      windowsHide: true,
+      maxBuffer: 8 * 1024 * 1024
+    });
+    return { ok: r.status === 0, stdout: String(r.stdout ?? ''), stderr: String(r.stderr ?? '') };
+  };
+
+  const createRes = execPsql('postgres', `CREATE DATABASE "${dbName}";`);
+  if (!createRes.ok) {
+    return { ok: false, error: `Failed to create ephemeral Postgres DB: ${createRes.stderr.trim().slice(0, 180)}`, before: {}, after: {}, engine: 'postgres' };
+  }
+
+  try {
+    for (const pSql of input.priorSqls) {
+      if (!pSql.trim()) continue;
+      const r = execPsql(dbName, pSql);
+      if (!r.ok) {
+        return { ok: false, error: r.stderr.trim().split(/\r?\n/).find((l) => /ERROR:/i.test(l)) ?? r.stderr.trim().slice(0, 180), before: {}, after: {}, engine: 'postgres' };
+      }
+    }
+
+    // Introspect public tables & seed 3 realistic rows per table using PostgreSQL information_schema
+    const tblRes = execPsql(
+      dbName,
+      `SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;`
+    );
+    const tables = tblRes.ok
+      ? tblRes.stdout.split(/\r?\n/).map((s) => s.trim()).filter(Boolean)
+      : [];
+    const before: Record<string, number> = {};
+
+    for (const tbl of tables) {
+      const cnt0 = execPsql(dbName, `SELECT COUNT(*) FROM "${tbl}";`);
+      const existing = Number(cnt0.stdout.trim() || '0');
+      if (existing >= 3) {
+        before[tbl] = existing;
+        continue;
+      }
+      const colsRes = execPsql(
+        dbName,
+        `SELECT column_name || '|' || data_type || '|' || COALESCE(column_default, '') || '|' || is_nullable || '|' || COALESCE(udt_name, '') FROM information_schema.columns WHERE table_schema = 'public' AND table_name = '${tbl.replace(/'/g, "''")}' ORDER BY ordinal_position;`
+      );
+      const colDefs = colsRes.stdout
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map((l) => {
+          const [name, dataType, colDef, isNullable, udtName] = l.split('|');
+          return { name: name ?? '', dataType: dataType ?? '', colDef: colDef ?? '', isNullable: isNullable ?? 'YES', udtName: udtName ?? '' };
+        })
+        .filter((c) => c.name && !/nextval\(/i.test(c.colDef));
+
+      if (colDefs.length > 0) {
+        const insertStmts: string[] = [];
+        for (let i = 1; i <= 3; i++) {
+          const names = colDefs.map((c) => `"${c.name}"`).join(', ');
+          const vals = colDefs.map((c) => {
+            const nm = c.name.toLowerCase();
+            const dt = c.dataType.toLowerCase();
+            if (c.colDef.length > 0 && /gen_random_uuid|uuid_generate|now\(\)|current_timestamp/i.test(c.colDef)) {
+              return 'DEFAULT';
+            }
+            if (dt === 'uuid') return `'00000000-0000-4000-8000-00000000000${i}'::uuid`;
+            if (dt === 'boolean') return i === 1 ? 'FALSE' : 'TRUE';
+            if (dt === 'jsonb' || dt === 'json') return `'{"seed":${i}}'::${dt}`;
+            if (dt.includes('timestamp') || dt === 'date') return i === 1 ? "'2000-01-01T00:00:00Z'" : "'2099-01-01T00:00:00Z'";
+            if (dt.includes('int') || dt === 'numeric' || dt === 'real' || dt.includes('double')) return String(i * 10);
+            if (dt === 'user-defined') return 'DEFAULT';
+            if (nm.includes('email')) return `'seed_${i}@conclave.test'`;
+            return `'seed_${tbl}_${i}'`;
+          });
+          insertStmts.push(`INSERT INTO "${tbl}" (${names}) VALUES (${vals.join(', ')}) ON CONFLICT DO NOTHING;`);
+        }
+        execPsql(dbName, insertStmts.join('\n'));
+      }
+      const cnt1 = execPsql(dbName, `SELECT COUNT(*) FROM "${tbl}";`);
+      before[tbl] = Number(cnt1.stdout.trim() || '0');
+    }
+
+    if (input.targetSql !== null && input.targetSql.trim().length > 0) {
+      const targetRes = execPsql(dbName, input.targetSql);
+      if (!targetRes.ok) {
+        const errLine =
+          targetRes.stderr.split(/\r?\n/).find((l) => /ERROR:/i.test(l))?.trim() ??
+          targetRes.stderr.trim().slice(0, 180);
+        return { ok: false, error: errLine, before, after: {}, engine: 'postgres' };
+      }
+    }
+
+    const after: Record<string, number> = {};
+    for (const tbl of Object.keys(before)) {
+      const cntAfter = execPsql(dbName, `SELECT COUNT(*) FROM "${tbl}";`);
+      after[tbl] = cntAfter.ok ? Number(cntAfter.stdout.trim() || '0') : -1;
+    }
+    return { ok: true, before, after, engine: 'postgres' };
+  } finally {
+    execPsql('postgres', `DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE);`);
+  }
+}
+
 export async function runLiveSqlMigrationSandbox(input: {
   projectRoot: string;
   diffBaseRef: string;
   changedFilesContent: Record<string, string>;
   changedLinesByFile: Record<string, Set<number>>;
+  pgUrl?: string;
+  pgContainer?: string;
 }): Promise<ProvenProductionBug[]> {
   const bugs: ProvenProductionBug[] = [];
   const sqlTargets = Object.keys(input.changedFilesContent).filter((f) => /\.sql$/i.test(f));
   if (sqlTargets.length === 0) return bugs;
+
+  const pgContainer = input.pgContainer?.trim() || process.env.CONCLAVE_PG_CONTAINER?.trim() || undefined;
+  const pgUrl = input.pgUrl?.trim() || process.env.CONCLAVE_PG_URL?.trim() || undefined;
+  const useRealPostgres = Boolean(pgContainer || pgUrl);
 
   // Discover all ordered `.sql` files in the same directory(ies) so base tables exist
   const collectDirSql = (relSql: string): string[] => {
@@ -149,17 +271,22 @@ export async function runLiveSqlMigrationSandbox(input: {
     const baseSql = readGitBase(input.projectRoot, input.diffBaseRef, rel);
     const orderedFiles = collectDirSql(rel);
     const priorFiles = orderedFiles.filter((f) => f < rel);
+    const priorSqls = priorFiles
+      .map((pf) => {
+        const pAbs = path.resolve(input.projectRoot, pf);
+        return fsSync.existsSync(pAbs) ? fsSync.readFileSync(pAbs, 'utf8') : '';
+      })
+      .filter(Boolean);
 
-    const runScenario = async (targetSql: string | null): Promise<{ ok: boolean; error?: string; before: Record<string, number>; after: Record<string, number> }> => {
+    const runScenario = async (targetSql: string | null): Promise<{ ok: boolean; error?: string; before: Record<string, number>; after: Record<string, number>; engine: 'postgres' | 'sqlite' }> => {
+      if (useRealPostgres) {
+        return runRealPostgresScenario({ pgContainer, pgUrl, priorSqls, targetSql });
+      }
       const db = await openInMemorySqlite();
-      if (!db) return { ok: true, before: {}, after: {} };
+      if (!db) return { ok: true, before: {}, after: {}, engine: 'sqlite' };
       try {
-        for (const pf of priorFiles) {
-          const pAbs = path.resolve(input.projectRoot, pf);
-          if (fsSync.existsSync(pAbs)) {
-            const pRaw = fsSync.readFileSync(pAbs, 'utf8');
-            db.exec(normalizeSqlForSqlite(pRaw));
-          }
+        for (const pRaw of priorSqls) {
+          db.exec(normalizeSqlForSqlite(pRaw));
         }
         const before = seedTablesInSqlite(db);
         if (targetSql !== null && targetSql.trim().length > 0) {
@@ -173,13 +300,14 @@ export async function runLiveSqlMigrationSandbox(input: {
             after[tbl] = -1; // table dropped
           }
         }
-        return { ok: true, before, after };
+        return { ok: true, before, after, engine: 'sqlite' };
       } catch (err) {
         return {
           ok: false,
           error: err instanceof Error ? err.message : String(err),
           before: {},
-          after: {}
+          after: {},
+          engine: 'sqlite'
         };
       } finally {
         try {
@@ -193,6 +321,7 @@ export async function runLiveSqlMigrationSandbox(input: {
     const baseRes = await runScenario(baseSql);
     const headRes = await runScenario(headSql);
     const firstLine = Array.from(input.changedLinesByFile[rel] ?? [1])[0] ?? 1;
+    const engineLabel = headRes.engine === 'postgres' ? 'real PostgreSQL engine' : 'ephemeral SQLite database';
 
     if (baseRes.ok && !headRes.ok && headRes.error) {
       bugs.push({
@@ -200,13 +329,13 @@ export async function runLiveSqlMigrationSandbox(input: {
         line: firstLine,
         title: `Live SQL Migration Execution Failure in \`${path.basename(rel)}\``,
         bugClass: 'live_sql_migration_error',
-        explanation: `Executing \`${rel}\` against a real ephemeral SQLite database initialized with prior migrations failed with \`${headRes.error}\` (while \`${input.diffBaseRef}\` succeeded).`,
+        explanation: `Executing \`${rel}\` against a ${engineLabel} initialized with prior migrations failed with \`${headRes.error}\` (while \`${input.diffBaseRef}\` succeeded).`,
         reproLanguage: 'infra',
         reproCode: headSql.slice(0, 500),
         source: 'infra_contract_gate',
         verdict: 'PROVEN_PRODUCTION_BUG',
         failureKind: 'UNHANDLED_EXCEPTION',
-        errorSignature: `LIVE_SQL_ERROR: ${headRes.error.slice(0, 180)}`,
+        errorSignature: `LIVE_SQL_ERROR (${headRes.engine}): ${headRes.error.slice(0, 170)}`,
         reproOutputExcerpt: headRes.error.slice(0, 300),
         durationMs: 1
       });
@@ -223,13 +352,13 @@ export async function runLiveSqlMigrationSandbox(input: {
             line: firstLine,
             title: `Live SQL Migration Wipes Table \`${tbl}\` (${beforeCount} seeded rows -> ${afterCount === -1 ? 'DROPPED' : '0 rows'})`,
             bugClass: 'live_sql_mass_data_loss',
-            explanation: `Executing \`${rel}\` against a live ephemeral database seeded with ${beforeCount} rows in \`${tbl}\` ${afterCount === -1 ? 'dropped the entire table' : 'deleted every row (0 remaining)'}, whereas \`${input.diffBaseRef}\` preserved ${baseAfter} rows.`,
+            explanation: `Executing \`${rel}\` against a ${engineLabel} seeded with ${beforeCount} rows in \`${tbl}\` ${afterCount === -1 ? 'dropped the entire table' : 'deleted every row (0 remaining)'}, whereas \`${input.diffBaseRef}\` preserved ${baseAfter} rows.`,
             reproLanguage: 'infra',
             reproCode: headSql.slice(0, 500),
             source: 'infra_contract_gate',
             verdict: 'PROVEN_PRODUCTION_BUG',
             failureKind: 'ASSERTION_FAILED',
-            errorSignature: `LIVE_SQL_MASS_DATA_LOSS: table ${tbl} (${beforeCount} -> ${afterCount})`,
+            errorSignature: `LIVE_SQL_MASS_DATA_LOSS (${headRes.engine}): table ${tbl} (${beforeCount} -> ${afterCount})`,
             reproOutputExcerpt: `Base preserved ${baseAfter}/${beforeCount} rows; PR left ${afterCount} rows in ${tbl}`,
             durationMs: 1
           });
@@ -304,6 +433,7 @@ interface RouteBrowserTelemetry {
   network5xx: Array<{ url: string; status: number }>;
   visibleTextLen: number;
   clickedButton: boolean;
+  unauthStatus?: number;
 }
 
 class NativeCdpClient {
@@ -420,6 +550,7 @@ function parseCmdTokens(raw: string): { binary: string; args: string[] } | null 
 async function runBrowserJourneyAgainstApp(input: {
   workerDir: string;
   appCmd: string;
+  serviceCmds?: string[];
   routes: string[];
   appAuthHeader?: string;
   browserBin: string;
@@ -432,14 +563,44 @@ async function runBrowserJourneyAgainstApp(input: {
   const appPort = await allocateFreePort();
   const cdpPort = await allocateFreePort();
   const userDataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-cdp-profile-'));
+  const serviceChildren: ChildProcess[] = [];
   let appChild: ChildProcess | null = null;
   let browserChild: ChildProcess | null = null;
 
   try {
-    const resolvedArgs = parsed.args.map((a) => a.replace(/\$PORT|\$\{PORT\}/g, String(appPort)));
+    // Boot optional auxiliary microservices (e.g., Auth/Session service, Cache/API backend) before `--app-cmd`
+    const serviceEnv: Record<string, string> = {};
+    for (let i = 0; i < (input.serviceCmds ?? []).length; i++) {
+      const sCmd = input.serviceCmds![i]!;
+      const sParsed = parseCmdTokens(sCmd);
+      if (!sParsed) continue;
+      const sPort = await allocateFreePort();
+      if (i === 0) serviceEnv.SERVICE_PORT = String(sPort);
+      serviceEnv[`SERVICE_PORT_${i + 1}`] = String(sPort);
+      const sArgs = sParsed.args.map((a) =>
+        a
+          .replace(/\$SERVICE_PORT|\$\{SERVICE_PORT\}/g, String(sPort))
+          .replace(/\$PORT|\$\{PORT\}/g, String(sPort))
+      );
+      const child = spawn(sParsed.binary, sArgs, {
+        cwd: input.workerDir,
+        env: { ...process.env, ...(input.extraEnv ?? {}), ...serviceEnv, PORT: String(sPort) },
+        stdio: 'pipe',
+        windowsHide: true
+      });
+      serviceChildren.push(child);
+      const ready = await waitForHttpReady(`http://127.0.0.1:${sPort}`, Math.min(10_000, input.timeoutMs));
+      if (!ready) return null;
+    }
+
+    const resolvedArgs = parsed.args.map((a) =>
+      a
+        .replace(/\$PORT|\$\{PORT\}/g, String(appPort))
+        .replace(/\$SERVICE_PORT|\$\{SERVICE_PORT\}/g, serviceEnv.SERVICE_PORT ?? '')
+    );
     appChild = spawn(parsed.binary, resolvedArgs, {
       cwd: input.workerDir,
-      env: { ...process.env, ...(input.extraEnv ?? {}), PORT: String(appPort) },
+      env: { ...process.env, ...(input.extraEnv ?? {}), ...serviceEnv, PORT: String(appPort) },
       stdio: 'pipe',
       windowsHide: true
     });
@@ -572,12 +733,23 @@ async function runBrowserJourneyAgainstApp(input: {
           // ignore
         }
 
+        let unauthStatus: number | undefined;
+        if (input.appAuthHeader) {
+          try {
+            const unauthRes = await fetch(targetUrl, { redirect: 'manual' });
+            unauthStatus = unauthRes.status;
+          } catch {
+            // ignore network error
+          }
+        }
+
         out[route] = {
           route,
           pageErrors: Array.from(new Set(pageErrors)),
           network5xx,
           visibleTextLen,
-          clickedButton
+          clickedButton,
+          unauthStatus
         };
       }
 
@@ -590,6 +762,7 @@ async function runBrowserJourneyAgainstApp(input: {
   } finally {
     killProcessTree(browserChild);
     killProcessTree(appChild);
+    for (const sc of serviceChildren) killProcessTree(sc);
     await new Promise((r) => setTimeout(r, 150));
     await fs.rm(userDataDir, { recursive: true, force: true }).catch(() => undefined);
   }
@@ -600,6 +773,7 @@ export async function runFullstackBrowserDifferentialSandbox(input: {
   workerDir: string;
   diffBaseRef: string;
   appCmd: string;
+  serviceCmds?: string[];
   appRoutes?: string[];
   appAuthHeader?: string;
   changedFilesContent: Record<string, string>;
@@ -619,6 +793,7 @@ export async function runFullstackBrowserDifferentialSandbox(input: {
   const headTelemetry = await runBrowserJourneyAgainstApp({
     workerDir: input.workerDir,
     appCmd: input.appCmd,
+    serviceCmds: input.serviceCmds,
     routes,
     appAuthHeader: input.appAuthHeader,
     browserBin,
@@ -643,6 +818,7 @@ export async function runFullstackBrowserDifferentialSandbox(input: {
     baseTelemetry = await runBrowserJourneyAgainstApp({
       workerDir: input.workerDir,
       appCmd: input.appCmd,
+      serviceCmds: input.serviceCmds,
       routes,
       appAuthHeader: input.appAuthHeader,
       browserBin,
@@ -729,6 +905,31 @@ export async function runFullstackBrowserDifferentialSandbox(input: {
         failureKind: 'ASSERTION_FAILED',
         errorSignature: `BROWSER_BLANK_SCREEN: ${route} (base=${b.visibleTextLen} chars -> PR=0 chars)`,
         reproOutputExcerpt: `Base rendered ${b.visibleTextLen} visible chars; PR rendered 0`,
+        durationMs: 1
+      });
+    }
+
+    // 4. Differential Authentication / RBAC Bypass Regression (protected route became unauthenticated 2xx!)
+    if (
+      typeof b.unauthStatus === 'number' &&
+      typeof h.unauthStatus === 'number' &&
+      (b.unauthStatus === 401 || b.unauthStatus === 403) &&
+      h.unauthStatus >= 200 &&
+      h.unauthStatus < 300
+    ) {
+      bugs.push({
+        filePath: firstFile,
+        line: firstLine,
+        title: `Full-Stack Authentication Bypass on \`${route}\` (Base HTTP ${b.unauthStatus} -> PR HTTP ${h.unauthStatus} without auth)`,
+        bugClass: 'fullstack_auth_bypass_regression',
+        explanation: `Unauthenticated request to \`${route}\` was rejected with HTTP ${b.unauthStatus} on \`${input.diffBaseRef}\`, but PR returned HTTP ${h.unauthStatus} with no Authorization header.`,
+        reproLanguage: 'http',
+        reproCode: `// Differential Auth-Bypass Repro:\n// GET ${route} (no Authorization header)\n// Base (${input.diffBaseRef}): HTTP ${b.unauthStatus}\n// PR (HEAD): HTTP ${h.unauthStatus}`,
+        source: 'stateful_http_probe',
+        verdict: 'PROVEN_PRODUCTION_BUG',
+        failureKind: 'ASSERTION_FAILED',
+        errorSignature: `FULLSTACK_AUTH_BYPASS: ${route} (${b.unauthStatus} -> ${h.unauthStatus})`,
+        reproOutputExcerpt: `Unauthenticated GET ${route}: base=${b.unauthStatus}, PR=${h.unauthStatus}`,
         durationMs: 1
       });
     }
