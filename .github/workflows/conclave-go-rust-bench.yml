@@ -1,12 +1,7 @@
-name: Conclave Go & Rust Live OSS Benchmark
+name: MutaProof Go & Rust Live OSS Benchmark
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'packages/check-diff/src/go-rust-fuzzer.ts'
-      - 'packages/check-diff/src/ast-mutators.ts'
-      - 'bench/run-go-rust-live-bench.mjs'
 
 permissions:
   contents: read
@@ -18,15 +13,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
       - uses: actions/setup-go@v5
         with:
           go-version: 'stable'
       - uses: dtolnay/rust-toolchain@stable
       - name: Run Live Go & Rust External OSS Benchmark
-        run: node bench/run-go-rust-live-bench.mjs
+        run: |
+          SHA=$(sha256sum packages/check-diff/dist/conclave-diff.cjs | awk '{print toupper($1)}')
+          CONCLAVE_EXPECTED_SHA256="$SHA" node bench/run-go-rust-live-bench.mjs
       - name: Upload Raw Benchmark JSON
         uses: actions/upload-artifact@v4
         with:
-          name: conclave-go-rust-live-results
+          name: mutaproof-go-rust-live-results
           path: bench/go-rust-live-results.json

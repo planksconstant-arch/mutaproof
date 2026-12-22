@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@conclave/check-diff": "workspace:*"
+    "mutaproof": "workspace:*"
   }
 }
-

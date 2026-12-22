@@ -1,10 +1,13 @@
-name: Conclave CI
+name: MutaProof CI
 
 on:
   push:
     branches: [master, main]
   pull_request:
     branches: [master, main]
+
+permissions:
+  contents: read
 
 jobs:
   verify:
@@ -18,10 +21,17 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Setup Python & pytest
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pytest
+        run: python -m pip install --quiet pytest
+
       - name: Enable Corepack & Install Dependencies
         run: |
           corepack enable
-          pnpm install
+          pnpm install --frozen-lockfile
 
       - name: Build TypeScript & Standalone Bundle
         run: |
@@ -31,6 +41,5 @@ jobs:
       - name: Lint & Security Invariant Check
         run: pnpm run lint
 
-      - name: Run Full Test Suite (Unit + Warm Runners + Isolated Standalone Bundles)
+      - name: Run Full Test Suite
         run: pnpm test
-
