@@ -1,0 +1,591 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-20T18:34:14.266Z",
+    "frozenBundleSha256": "AD4CC7DA37391FBA5AF680B9AE8994D1D268EAC4D87BD9C8C66AED4A49F34770",
+    "totalAttempted": 23,
+    "baselinePassing": 11,
+    "baselineFailedOrSkipped": 12,
+    "flaggedCount": 1,
+    "silentCount": 10,
+    "crashBugsFlagged": 0,
+    "medianMs": 7255,
+    "byRepo": {
+      "hono": {
+        "passing": 7,
+        "flagged": 0,
+        "crashFlagged": 0
+      },
+      "mcpPythonSdk": {
+        "passing": 4,
+        "flagged": 1,
+        "crashFlagged": 0
+      }
+    }
+  },
+  "results": [
+    {
+      "repo": "honojs/hono",
+      "lang": "ts",
+      "sha": "8b7f9e9",
+      "pr": "#5483",
+      "title": "fix(aws-lambda): sanitize non-ASCII header values in API Gateway v2 events",
+      "srcFiles": [
+        "src/adapter/aws-lambda/handler.ts"
+      ],
+      "testFiles": [
+        "adapters/aws-lambda/src/handler.test.ts",
+        "src/adapter/aws-lambda/handler.test.ts"
+      ],
+      "ok": true,
+      "elapsedMs": 3244,
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "honojs/hono",
+      "lang": "ts",
+      "sha": "ae401f0",
+      "pr": "#5451",
+      "title": "fix(css): keep the descendant combinator before a pseudo-class when minifying",
+      "srcFiles": [
+        "src/helper/css/common.ts"
+      ],
+      "testFiles": [
+        "src/helper/css/index.test.tsx"
+      ],
+      "ok": true,
+      "elapsedMs": 7255,
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "honojs/hono",
+      "lang": "ts",
+      "sha": "2013fed",
+      "pr": "#5450",
+      "title": "fix(css): keep \"//\" inside an unquoted url() when minifying",
+      "srcFiles": [
+        "src/helper/css/common.ts"
+      ],
+      "testFiles": [
+        "src/helper/css/index.test.tsx"
+      ],
+      "ok": true,
+      "elapsedMs": 3399,
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "honojs/hono",
+      "lang": "ts",
+      "sha": "9b4e9c2",
+      "pr": "#5357",
+      "title": "fix(accept): clamp a negative q to 0, not 1",
+      "srcFiles": [
+        "src/utils/accept.ts"
+      ],
+      "testFiles": [
+        "src/utils/accept.test.ts"
+      ],
+      "ok": true,
+      "elapsedMs": 4964,
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 2,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "honojs/hono",
+      "lang": "ts",
+      "sha": "d22ff9c",
+      "pr": "#4973",
+      "title": "fix(utils/ipaddr): expand \"::\" to eight zero groups",
+      "srcFiles": [
+        "src/utils/ipaddr.ts"
+      ],
+      "testFiles": [
+        "src/utils/ipaddr.test.ts"
+      ],
+      "ok": true,
+      "elapsedMs": 22127,
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "honojs/hono",
+      "lang": "ts",
+      "sha": "bfba97c",
+      "pr": "#4893",
+      "title": "fix(jsx): normalize SVG attributes on the <svg> root element",
+      "srcFiles": [
+        "src/jsx/base.ts"
+      ],
+      "testFiles": [
+        "src/jsx/base.test.tsx",
+        "src/jsx/index.test.tsx"
+      ],
+      "ok": true,
+      "elapsedMs": 6346,
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "honojs/hono",
+      "lang": "ts",
+      "sha": "bd26c31",
+      "pr": "#4724",
+      "title": "perf(trie-router): improve performance (1.5x ~ 2.0x)",
+      "srcFiles": [
+        "src/router/trie-router/node.ts"
+      ],
+      "testFiles": [
+        "src/router/trie-router/node.test.ts"
+      ],
+      "ok": true,
+      "elapsedMs": 6307,
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 2,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "5b6653f",
+      "pr": "#4105",
+      "title": "Stop HttpResource corrupting binary responses",
+      "srcFiles": [
+        "src/mcp/server/mcpserver/resources/types.py"
+      ],
+      "testFiles": [
+        "tests/server/mcpserver/resources/test_http_resources.py"
+      ],
+      "ok": true,
+      "elapsedMs": 2596,
+      "baselinePassed": false,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "823b6e2",
+      "pr": "#4095",
+      "title": "Warn when a resource template is registered twice",
+      "srcFiles": [
+        "src/mcp/server/mcpserver/resources/resource_manager.py"
+      ],
+      "testFiles": [
+        "tests/server/mcpserver/resources/test_resource_manager.py"
+      ],
+      "ok": true,
+      "elapsedMs": 2733,
+      "baselinePassed": false,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "f4f41f9",
+      "pr": "#4104",
+      "title": "Match the percent-encoded form of resource URIs and templates",
+      "srcFiles": [
+        "src/mcp/server/mcpserver/resources/resource_manager.py",
+        "src/mcp/shared/_uri_encoding.py",
+        "src/mcp/shared/uri_template.py"
+      ],
+      "testFiles": [
+        "tests/server/mcpserver/test_server.py",
+        "tests/shared/test_uri_template.py"
+      ],
+      "ok": true,
+      "elapsedMs": 4675,
+      "baselinePassed": false,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "0d4ee08",
+      "pr": "#4102",
+      "title": "Wrap non-object RootModel tool output for legacy clients",
+      "srcFiles": [
+        "src/mcp/server/mcpserver/server.py"
+      ],
+      "testFiles": [
+        "tests/server/mcpserver/test_extension.py",
+        "tests/server/mcpserver/test_server.py"
+      ],
+      "ok": true,
+      "elapsedMs": 3795,
+      "baselinePassed": false,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "3697454",
+      "pr": "#4099",
+      "title": "Warn about handler parameters that cannot be passed by name",
+      "srcFiles": [
+        "src/mcp/server/mcpserver/prompts/base.py",
+        "src/mcp/server/mcpserver/resources/templates.py",
+        "src/mcp/server/mcpserver/tools/base.py",
+        "src/mcp/server/mcpserver/utilities/_signature.py"
+      ],
+      "testFiles": [
+        "tests/server/mcpserver/utilities/test_signature.py"
+      ],
+      "ok": true,
+      "elapsedMs": 13280,
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "b5414b1",
+      "pr": "#4098",
+      "title": "Make tools with aliased parameters callable",
+      "srcFiles": [
+        "src/mcp/server/mcpserver/tools/base.py",
+        "src/mcp/shared/_callable_inspection.py"
+      ],
+      "testFiles": [
+        "tests/docs_src/test_tools.py",
+        "tests/server/mcpserver/tools/test_base.py"
+      ],
+      "ok": true,
+      "elapsedMs": 12844,
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 4,
+      "inlineCommentsCount": 3,
+      "flagged": true,
+      "bugs": [],
+      "comments": [
+        {
+          "filePath": "src/mcp/shared/_callable_inspection.py",
+          "line": 43,
+          "body": "### Conclave: **PROVEN UNTESTED EDGE CASE**\n\n[0% Branch Coverage] AST diff mutation (branch_disable): `not inspect.iscode(code) or code.co_flags & inspect.CO_VARKEYWORDS` -> `False` (0% Python branch-body coverage (line "
+        },
+        {
+          "filePath": "src/mcp/server/mcpserver/tools/base.py",
+          "line": 68,
+          "body": "### Conclave: **PROVEN UNTESTED EDGE CASE**\n\n[0% Branch Coverage] AST diff mutation (relational_boundary): `<=` -> `<` (0% Python branch-body coverage (line 69))\n\n> Mechanically verified: injecting this fault kept `/home"
+        },
+        {
+          "filePath": "src/mcp/server/mcpserver/tools/base.py",
+          "line": 74,
+          "body": "### Conclave: **PROVEN UNTESTED EDGE CASE**\n\n[0% Branch Coverage] AST diff mutation (logical_swap): `and` -> `or` (0% Python branch-body coverage (line 75))\n\n> Mechanically verified: injecting this fault kept `/home/nami"
+        }
+      ]
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "222e176",
+      "pr": "#4097",
+      "title": "Name scopes in Bearer challenges and omit error when no token sent",
+      "srcFiles": [
+        "src/mcp/server/auth/middleware/bearer_auth.py",
+        "src/mcp/server/auth/settings.py",
+        "src/mcp/server/lowlevel/server.py",
+        "src/mcp/server/mcpserver/server.py"
+      ],
+      "testFiles": [
+        "tests/docs_src/test_authorization.py",
+        "tests/interaction/auth/test_authorize_token.py",
+        "tests/interaction/auth/test_bearer.py",
+        "tests/server/auth/test_settings.py"
+      ],
+      "ok": true,
+      "elapsedMs": 3307,
+      "baselinePassed": false,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "affe3bb",
+      "pr": "#4101",
+      "title": "Correct grant errors at /token and challenge failed Basic auth",
+      "srcFiles": [
+        "src/mcp/server/auth/_challenge.py",
+        "src/mcp/server/auth/handlers/revoke.py",
+        "src/mcp/server/auth/handlers/token.py"
+      ],
+      "testFiles": [
+        "tests/interaction/auth/test_as_handlers.py",
+        "tests/server/auth/test_identity_assertion.py"
+      ],
+      "ok": true,
+      "elapsedMs": 10168,
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "e9a0f37",
+      "pr": "#4100",
+      "title": "Accept an explicit default port in the OAuth server URL",
+      "srcFiles": [
+        "src/mcp/client/auth/oauth2.py"
+      ],
+      "testFiles": [
+        "tests/interaction/auth/test_discovery.py"
+      ],
+      "ok": true,
+      "elapsedMs": 2526,
+      "baselinePassed": false,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "89b214e",
+      "pr": "#4122",
+      "title": "Keep a session working when its event store fails a write",
+      "srcFiles": [
+        "src/mcp/server/streamable_http.py"
+      ],
+      "testFiles": [
+        "tests/interaction/transports/test_hosting_resume.py"
+      ],
+      "ok": true,
+      "elapsedMs": 2514,
+      "baselinePassed": false,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "ef34c57",
+      "pr": "#4123",
+      "title": "Rename survive_network_errors to keep_open_on_network_error",
+      "srcFiles": [
+        "src/mcp/client/client.py",
+        "src/mcp/client/session_group.py",
+        "src/mcp/client/streamable_http.py",
+        "src/mcp/shared/exceptions.py"
+      ],
+      "testFiles": [
+        "tests/client/test_client.py",
+        "tests/client/test_session_group.py",
+        "tests/docs_src/test_client.py",
+        "tests/docs_src/test_client_transports.py",
+        "tests/interaction/transports/test_client_transport_http.py"
+      ],
+      "ok": true,
+      "elapsedMs": 4488,
+      "baselinePassed": false,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "3467a8c",
+      "pr": "#4083",
+      "title": "Cap MCPServer completions at 100 values",
+      "srcFiles": [
+        "src/mcp/server/mcpserver/server.py"
+      ],
+      "testFiles": [
+        "tests/server/mcpserver/test_server.py"
+      ],
+      "ok": true,
+      "elapsedMs": 3577,
+      "baselinePassed": false,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "fcfd874",
+      "pr": "#4079",
+      "title": "Let clients skip output schema validation",
+      "srcFiles": [
+        "src/mcp/client/client.py",
+        "src/mcp/client/session.py"
+      ],
+      "testFiles": [
+        "tests/client/test_client_extensions.py",
+        "tests/client/test_output_schema_validation.py"
+      ],
+      "ok": true,
+      "elapsedMs": 2932,
+      "baselinePassed": false,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "879f4b0",
+      "pr": "#4090",
+      "title": "Answer malformed requests instead of dropping them",
+      "srcFiles": [
+        "src/mcp/server/_malformed.py",
+        "src/mcp/server/_streamable_http_modern.py",
+        "src/mcp/server/sse.py",
+        "src/mcp/server/stdio.py",
+        "src/mcp/server/streamable_http.py"
+      ],
+      "testFiles": [
+        "tests/interaction/transports/test_hosting_http.py",
+        "tests/interaction/transports/test_sse.py",
+        "tests/server/test_stdio.py",
+        "tests/server/test_streamable_http_modern.py"
+      ],
+      "ok": true,
+      "elapsedMs": 24247,
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "ebabc38",
+      "pr": "#4087",
+      "title": "Let OAuthClientProvider callers generate the state parameter",
+      "srcFiles": [
+        "src/mcp/client/auth/oauth2.py"
+      ],
+      "testFiles": [
+        "tests/docs_src/test_oauth_clients.py",
+        "tests/interaction/auth/test_authorize_token.py"
+      ],
+      "ok": true,
+      "elapsedMs": 2889,
+      "baselinePassed": false,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "06cee6e",
+      "pr": "#4068",
+      "title": "Keep raising ValueError from direct prompt calls",
+      "srcFiles": [
+        "src/mcp/server/mcpserver/prompts/_exceptions.py",
+        "src/mcp/server/mcpserver/prompts/base.py",
+        "src/mcp/server/mcpserver/prompts/manager.py",
+        "src/mcp/server/mcpserver/server.py"
+      ],
+      "testFiles": [
+        "tests/server/mcpserver/prompts/test_base.py",
+        "tests/server/mcpserver/prompts/test_manager.py",
+        "tests/server/mcpserver/test_server.py"
+      ],
+      "ok": true,
+      "elapsedMs": 3706,
+      "baselinePassed": false,
+      "provenBugsCount": 0,
+      "provenUncaughtCount": 0,
+      "inlineCommentsCount": 0,
+      "flagged": false,
+      "bugs": [],
+      "comments": []
+    }
+  ]
+}

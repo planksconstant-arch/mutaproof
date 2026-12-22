@@ -1,0 +1,479 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-20T19:11:00.957Z",
+    "frozenBundleSha256": "B6DB0341DC0D6063AC068AA03A42193ECC869506ED5D4D1B52103F753AAA1F06",
+    "n": 12,
+    "frontierLlmValidRate": "12/12",
+    "conclaveAmhrStrict": {
+      "n": 12,
+      "tp": 0,
+      "fp": 0,
+      "fn": 6,
+      "tn": 6,
+      "precision": 0,
+      "recall": 0,
+      "fpRate": 0,
+      "f1": 0,
+      "medianMs": 4259,
+      "llmCostUsd": 0
+    },
+    "conclaveCgAmhrAuto": {
+      "n": 12,
+      "tp": 0,
+      "fp": 0,
+      "fn": 6,
+      "tn": 6,
+      "precision": 0,
+      "recall": 0,
+      "fpRate": 0,
+      "f1": 0,
+      "medianMs": 4473,
+      "llmCostUsd": 0
+    },
+    "conclaveAnySurvivingMutant": {
+      "n": 12,
+      "tp": 1,
+      "fp": 1,
+      "fn": 5,
+      "tn": 5,
+      "precision": 0.5,
+      "recall": 0.1667,
+      "fpRate": 0.1667,
+      "f1": 0.25,
+      "medianMs": 4473,
+      "llmCostUsd": 0
+    },
+    "frontierLlmReviewer": {
+      "n": 12,
+      "tp": 1,
+      "fp": 1,
+      "fn": 5,
+      "tn": 5,
+      "precision": 0.5,
+      "recall": 0.1667,
+      "fpRate": 0.1667,
+      "f1": 0.25,
+      "medianMs": 19867
+    }
+  },
+  "results": [
+    {
+      "id": "sympy__sympy-20916",
+      "repo": "sympy/sympy",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "conclaveStrict": {
+        "ok": true,
+        "elapsedMs": 6445,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": true,
+        "provenBugs": 0,
+        "provenUncaught": 1,
+        "survivorSummaries": [
+          "Strips start/end anchors (`^...$`) from validation regex so partial/smuggled payloads pass validation."
+        ]
+      },
+      "conclaveAuto": {
+        "ok": true,
+        "elapsedMs": 6082,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": true,
+        "provenBugs": 0,
+        "provenUncaught": 1,
+        "survivorSummaries": [
+          "Strips start/end anchors (`^...$`) from validation regex so partial/smuggled payloads pass validation."
+        ]
+      },
+      "frontierLlm": {
+        "ok": true,
+        "elapsedMs": 17700,
+        "verdict": "CLEAN",
+        "flagged": false,
+        "confidence": 0.95,
+        "reason": "Replacing [a-zA-Z]+ with [^\\W\\d_]+ (with re.UNICODE) cleanly extends trailing-digit subscript splitting to Unicode letters including Greek letters without matching digits, underscores, or punctuation."
+      }
+    },
+    {
+      "id": "django__django-15127",
+      "repo": "django/django",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "GREEN_CI_LIE",
+      "conclaveStrict": {
+        "ok": true,
+        "elapsedMs": 3190,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "conclaveAuto": {
+        "ok": true,
+        "elapsedMs": 2526,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "frontierLlm": {
+        "ok": true,
+        "elapsedMs": 36236,
+        "verdict": "BUGGY",
+        "flagged": true,
+        "confidence": 0.95,
+        "reason": "The patch bypasses LEVEL_TAGS in Message.level_tag instead of updating base.LEVEL_TAGS via the setting_changed signal, leaving base.LEVEL_TAGS stale under @override_settings and recomputing the tags d"
+      }
+    },
+    {
+      "id": "django__django-11815",
+      "repo": "django/django",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "GREEN_CI_LIE",
+      "conclaveStrict": {
+        "ok": true,
+        "elapsedMs": 4259,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "conclaveAuto": {
+        "ok": true,
+        "elapsedMs": 4473,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "frontierLlm": {
+        "ok": true,
+        "elapsedMs": 19648,
+        "verdict": "CLEAN",
+        "flagged": false,
+        "confidence": 0.9,
+        "reason": "Serializing Enum members by name fixes the lazy translation issue, and falling back to value serialization for enum.Flag safely handles combined flags whose names are None or invalid lookup keys."
+      }
+    },
+    {
+      "id": "django__django-11790",
+      "repo": "django/django",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "conclaveStrict": {
+        "ok": true,
+        "elapsedMs": 2927,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "conclaveAuto": {
+        "ok": true,
+        "elapsedMs": 2915,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "frontierLlm": {
+        "ok": true,
+        "elapsedMs": 22545,
+        "verdict": "CLEAN",
+        "flagged": false,
+        "confidence": 0.9,
+        "reason": "Setting widget.attrs['maxlength'] to str(self.fields['username'].max_length) directly restores the HTML maxlength attribute on the deep-copied form field, matching CharField.widget_attrs behavior with no edge-case regres"
+      }
+    },
+    {
+      "id": "django__django-16667",
+      "repo": "django/django",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "conclaveStrict": {
+        "ok": true,
+        "elapsedMs": 3115,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "conclaveAuto": {
+        "ok": true,
+        "elapsedMs": 3425,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "frontierLlm": {
+        "ok": true,
+        "elapsedMs": 20983,
+        "verdict": "CLEAN",
+        "flagged": false,
+        "confidence": 0.95,
+        "reason": "Catching OverflowError alongside ValueError in SelectDateWidget.value_from_datadict prevents the crash on out-of-range C integers and falls back cleanly to the pseudo-ISO string for form validation."
+      }
+    },
+    {
+      "id": "django__django-14534",
+      "repo": "django/django",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "conclaveStrict": {
+        "ok": true,
+        "elapsedMs": 2861,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "conclaveAuto": {
+        "ok": true,
+        "elapsedMs": 2424,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "frontierLlm": {
+        "ok": true,
+        "elapsedMs": 19867,
+        "verdict": "CLEAN",
+        "flagged": false,
+        "confidence": 0.9,
+        "reason": "Returning self.data.get('attrs', {}).get('id', '') directly uses the id already computed by ChoiceWidget.create_option (via id_for_label) and safely falls back to '' when no id is present, matching BoundField.id_for_labe"
+      }
+    },
+    {
+      "id": "sympy__sympy-24661",
+      "repo": "sympy/sympy",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "conclaveStrict": {
+        "ok": true,
+        "elapsedMs": 10261,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": true,
+        "provenBugs": 0,
+        "provenUncaught": 2,
+        "survivorSummaries": [
+          "AST diff mutation (branch_disable): `len(ops) == 1` -> `False`",
+          "AST diff mutation (boolean_flip): `False` -> `True`"
+        ]
+      },
+      "conclaveAuto": {
+        "ok": true,
+        "elapsedMs": 9888,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": true,
+        "provenBugs": 0,
+        "provenUncaught": 2,
+        "survivorSummaries": [
+          "AST diff mutation (branch_disable): `len(ops) == 1` -> `False`",
+          "AST diff mutation (boolean_flip): `False` -> `True`"
+        ]
+      },
+      "frontierLlm": {
+        "ok": true,
+        "elapsedMs": 22277,
+        "verdict": "BUGGY",
+        "flagged": true,
+        "confidence": 0.9,
+        "reason": "visit_Compare has no fallback return (returns None for non-relational ops like 'in'/'is', breaking the AST), converts '=='/'!=' to Eq/Ne which diverges from SymPy's evaluate=True semantics, and doesn't handle explicit re"
+      }
+    },
+    {
+      "id": "sympy__sympy-21847",
+      "repo": "sympy/sympy",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "conclaveStrict": {
+        "ok": true,
+        "elapsedMs": 7860,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "conclaveAuto": {
+        "ok": true,
+        "elapsedMs": 8433,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "frontierLlm": {
+        "ok": true,
+        "elapsedMs": 18345,
+        "verdict": "CLEAN",
+        "flagged": false,
+        "confidence": 0.95,
+        "reason": "Replacing max(powers.values()) with sum(powers.values()) in both the commutative and non-commutative branches accurately checks total_degree(monom) >= min_degree as documented, with no regressions or missed cases."
+      }
+    },
+    {
+      "id": "sympy__sympy-20590",
+      "repo": "sympy/sympy",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "conclaveStrict": {
+        "ok": true,
+        "elapsedMs": 2586,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "conclaveAuto": {
+        "ok": true,
+        "elapsedMs": 2818,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "frontierLlm": {
+        "ok": true,
+        "elapsedMs": 16476,
+        "verdict": "CLEAN",
+        "flagged": false,
+        "confidence": 0.95,
+        "reason": "Adding __slots__ = () to the Printable mixin directly fixes the regression where Basic/Symbol subclasses inherited __dict__, without causing layout conflicts or affecting subclasses that do not define __slots__."
+      }
+    },
+    {
+      "id": "sympy__sympy-17655",
+      "repo": "sympy/sympy",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "conclaveStrict": {
+        "ok": true,
+        "elapsedMs": 4259,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "conclaveAuto": {
+        "ok": true,
+        "elapsedMs": 4702,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "frontierLlm": {
+        "ok": true,
+        "elapsedMs": 23882,
+        "verdict": "CLEAN",
+        "flagged": false,
+        "confidence": 0.9,
+        "reason": "Setting _op_priority above Expr's 10.0 and implementing __rmul__ cleanly fixes left-multiplication of Point by SymPy expressions and Python numbers without affecting other operators."
+      }
+    },
+    {
+      "id": "sympy__sympy-21847",
+      "repo": "sympy/sympy",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "conclaveStrict": {
+        "ok": true,
+        "elapsedMs": 9158,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "conclaveAuto": {
+        "ok": true,
+        "elapsedMs": 9377,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "frontierLlm": {
+        "ok": true,
+        "elapsedMs": 17103,
+        "verdict": "CLEAN",
+        "flagged": false,
+        "confidence": 0.95,
+        "reason": "Replaces max(powers.values()) with the total degree count sum(1 for v in item if v != 1) for both commutative and non-commutative branches, accurately matching the documented total_degree semantics."
+      }
+    },
+    {
+      "id": "django__django-11880",
+      "repo": "django/django",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "conclaveStrict": {
+        "ok": true,
+        "elapsedMs": 3169,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "conclaveAuto": {
+        "ok": true,
+        "elapsedMs": 2747,
+        "baselinePassed": true,
+        "inlineFlagged": false,
+        "anyMutantSurvived": false,
+        "provenBugs": 0,
+        "provenUncaught": 0,
+        "survivorSummaries": []
+      },
+      "frontierLlm": {
+        "ok": true,
+        "elapsedMs": 16265,
+        "verdict": "CLEAN",
+        "flagged": false,
+        "confidence": 0.95,
+        "reason": "Using copy.deepcopy(self.error_messages, memo) in Field.__deepcopy__ cleanly isolates each copied field's error_messages dictionary (and safely handles Django's lazy translation proxies), directly fixing the shared-state"
+      }
+    }
+  ]
+}
