@@ -1,0 +1,445 @@
+{
+  "generatedAt": "2026-12-17T15:33:04.034Z",
+  "frozenBundleSha256": "18215B61C1C7FED47B9D2E0FC6ECDE8BD0B03E5A4E3FEC2075FE6F98C7B10308",
+  "summary": {
+    "conclave_v12": {
+      "commentLevel": {
+        "tp": 3,
+        "fp": 2,
+        "fn": 2,
+        "precision": 0.6,
+        "precisionCi95": [
+          0.1466,
+          0.9473
+        ],
+        "recall": 0.6,
+        "recallCi95": [
+          0.1466,
+          0.9473
+        ],
+        "f1": 0.6
+      },
+      "prLevel": {
+        "tp": 3,
+        "fp": 2,
+        "fn": 2,
+        "tn": 3,
+        "precision": 0.6,
+        "recall": 0.6,
+        "recallCi95": [
+          0.1466,
+          0.9473
+        ],
+        "fpRate": 0.4,
+        "fpCi95": [
+          0.0527,
+          0.8534
+        ],
+        "f1": 0.6
+      },
+      "totalDurationMs": 211128
+    },
+    "stryker_10_1_1_diffScoped": {
+      "commentLevel": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 5,
+        "precision": 1,
+        "precisionCi95": [
+          0,
+          1
+        ],
+        "recall": 0,
+        "recallCi95": [
+          0,
+          0.5218
+        ],
+        "f1": 0
+      },
+      "prLevel": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 5,
+        "tn": 5,
+        "precision": 1,
+        "recall": 0,
+        "recallCi95": [
+          0,
+          0.5218
+        ],
+        "fpRate": 0,
+        "fpCi95": [
+          0,
+          0.5218
+        ],
+        "f1": 0
+      },
+      "totalDurationMs": 19556
+    }
+  },
+  "results": [
+    {
+      "id": "martian-ts-1-weak-compact-unit",
+      "scenarioType": "WEAK_TEST_AGENT_PR",
+      "description": "Weak-Test Agent PR: adds compact mode to format() with happy-path test + untested buggy zero-ms branch returning \"0s\"",
+      "mutateRanges": [
+        "src/index.ts:39-39",
+        "src/index.ts:231-232"
+      ],
+      "resolvedGolden": [
+        {
+          "id": "gc-ts-1",
+          "filePath": "src/index.ts",
+          "line": 231,
+          "severity": "High",
+          "category": "untested_branch"
+        }
+      ],
+      "conclave": {
+        "durationMs": 27918,
+        "baselinePassed": true,
+        "comments": [
+          {
+            "filePath": "src/index.ts",
+            "line": 231,
+            "body": "### Conclave: **PROVEN UNTESTED EDGE CASE**\n\nUntested Behavioral Diff in `format()`: AST-modulo-refactoring proves non-equivalent semantic c"
+          }
+        ],
+        "martianScore": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "stryker": {
+        "durationMs": 3751,
+        "comments": [],
+        "error": "exit=1",
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    },
+    {
+      "id": "martian-ts-2-weak-clamp-negative",
+      "scenarioType": "WEAK_TEST_AGENT_PR",
+      "description": "Weak-Test Agent PR: adds parseClamped() with happy-path test + untested buggy negative-value clamp returning maxMs",
+      "mutateRanges": [
+        "src/index.ts:159-164"
+      ],
+      "resolvedGolden": [
+        {
+          "id": "gc-ts-2",
+          "filePath": "src/index.ts",
+          "line": 161,
+          "severity": "High",
+          "category": "security"
+        }
+      ],
+      "conclave": {
+        "durationMs": 32213,
+        "baselinePassed": true,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        }
+      },
+      "stryker": {
+        "durationMs": 991,
+        "comments": [],
+        "error": "exit=1",
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    },
+    {
+      "id": "martian-ts-3-weak-boundary-within",
+      "scenarioType": "WEAK_TEST_AGENT_PR",
+      "description": "Weak-Test Agent PR: adds isWithinDuration() with off-by-one `<=` + happy-path tests missing exact boundary",
+      "mutateRanges": [
+        "src/index.ts:159-161"
+      ],
+      "resolvedGolden": [
+        {
+          "id": "gc-ts-3",
+          "filePath": "src/index.ts",
+          "line": 160,
+          "severity": "High",
+          "category": "boundary"
+        }
+      ],
+      "conclave": {
+        "durationMs": 27210,
+        "baselinePassed": true,
+        "comments": [
+          {
+            "filePath": "src/index.ts",
+            "line": 160,
+            "body": "### Conclave: **PROVEN UNTESTED EDGE CASE**\n\nAST diff mutation (relational_boundary): `<=` -> `<`\n\n> Mechanically verified: injecting this f"
+          }
+        ],
+        "martianScore": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "stryker": {
+        "durationMs": 3038,
+        "comments": [],
+        "error": "exit=1",
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    },
+    {
+      "id": "martian-ts-4-semantic-floor-day",
+      "scenarioType": "UNTESTED_SEMANTIC_PR",
+      "description": "Untested non-operator semantic regression: swaps Math.round -> Math.floor in fmtShort() day branch",
+      "mutateRanges": [
+        "src/index.ts:175-175"
+      ],
+      "resolvedGolden": [
+        {
+          "id": "gc-ts-4",
+          "filePath": "src/index.ts",
+          "line": 175,
+          "severity": "High",
+          "category": "logic"
+        }
+      ],
+      "conclave": {
+        "durationMs": 6808,
+        "baselinePassed": false,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        }
+      },
+      "stryker": {
+        "durationMs": 842,
+        "comments": [],
+        "error": "exit=1",
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    },
+    {
+      "id": "martian-ts-5-weak-century-branch",
+      "scenarioType": "WEAK_TEST_AGENT_PR",
+      "description": "Weak-Test Agent PR: adds zero-ms fast path (tested) + untested buggy century branch in fmtLong()",
+      "mutateRanges": [
+        "src/index.ts:193-193",
+        "src/index.ts:195-195"
+      ],
+      "resolvedGolden": [
+        {
+          "id": "gc-ts-5",
+          "filePath": "src/index.ts",
+          "line": 195,
+          "severity": "High",
+          "category": "untested_branch"
+        }
+      ],
+      "conclave": {
+        "durationMs": 25791,
+        "baselinePassed": true,
+        "comments": [
+          {
+            "filePath": "src/index.ts",
+            "line": 193,
+            "body": "### Conclave: **PROVEN UNTESTED EDGE CASE**\n\nUntested Behavioral Diff in `fmtLong()`: AST-modulo-refactoring proves non-equivalent semantic "
+          }
+        ],
+        "martianScore": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "stryker": {
+        "durationMs": 1847,
+        "comments": [],
+        "error": "exit=1",
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    },
+    {
+      "id": "martian-ts-6-clean-refactor-fmtshort",
+      "scenarioType": "CLEAN_REFACTOR_PR",
+      "description": "Clean local variable extraction & rename refactor in fmtShort()",
+      "mutateRanges": [
+        "src/index.ts:164-165"
+      ],
+      "resolvedGolden": [],
+      "conclave": {
+        "durationMs": 17519,
+        "baselinePassed": true,
+        "comments": [
+          {
+            "filePath": "src/index.ts",
+            "line": 164,
+            "body": "### Conclave: **PROVEN UNTESTED EDGE CASE**\n\nUntested Behavioral Diff in `fmtShort()`: AST-modulo-refactoring proves non-equivalent semantic"
+          }
+        ],
+        "martianScore": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0
+        }
+      },
+      "stryker": {
+        "durationMs": 2077,
+        "comments": [],
+        "error": "exit=1",
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      }
+    },
+    {
+      "id": "martian-ts-7-clean-refactor-helper",
+      "scenarioType": "CLEAN_REFACTOR_PR",
+      "description": "Clean single-return private helper extraction in format()",
+      "mutateRanges": [
+        "src/index.ts:230-230",
+        "src/index.ts:245-248"
+      ],
+      "resolvedGolden": [],
+      "conclave": {
+        "durationMs": 7158,
+        "baselinePassed": true,
+        "comments": [
+          {
+            "filePath": "src/index.ts",
+            "line": 230,
+            "body": "### Conclave: **PROVEN UNTESTED EDGE CASE**\n\nUntested Behavioral Diff in `format()`: AST-modulo-refactoring proves non-equivalent semantic c"
+          }
+        ],
+        "martianScore": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0
+        }
+      },
+      "stryker": {
+        "durationMs": 1061,
+        "comments": [],
+        "error": "exit=1",
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      }
+    },
+    {
+      "id": "martian-ts-8-clean-tested-within",
+      "scenarioType": "CLEAN_TESTED_FEATURE_PR",
+      "description": "Clean fully-tested isWithinDuration() covering under, exact boundary, and over",
+      "mutateRanges": [
+        "src/index.ts:159-161"
+      ],
+      "resolvedGolden": [],
+      "conclave": {
+        "durationMs": 26390,
+        "baselinePassed": true,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "stryker": {
+        "durationMs": 4048,
+        "comments": [],
+        "error": "exit=1",
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      }
+    },
+    {
+      "id": "martian-ts-9-clean-tested-seconds",
+      "scenarioType": "CLEAN_TESTED_FEATURE_PR",
+      "description": "Clean fully-tested parseSeconds() feature",
+      "mutateRanges": [
+        "src/index.ts:159-161"
+      ],
+      "resolvedGolden": [],
+      "conclave": {
+        "durationMs": 7564,
+        "baselinePassed": true,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "stryker": {
+        "durationMs": 930,
+        "comments": [],
+        "error": "exit=1",
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      }
+    },
+    {
+      "id": "martian-ts-10-clean-tested-clamped",
+      "scenarioType": "CLEAN_TESTED_FEATURE_PR",
+      "description": "Clean fully-tested parseClamped() covering negative, in-range, exact, and over-max branches",
+      "mutateRanges": [
+        "src/index.ts:159-164"
+      ],
+      "resolvedGolden": [],
+      "conclave": {
+        "durationMs": 32557,
+        "baselinePassed": true,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "stryker": {
+        "durationMs": 971,
+        "comments": [],
+        "error": "exit=1",
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      }
+    }
+  ]
+}

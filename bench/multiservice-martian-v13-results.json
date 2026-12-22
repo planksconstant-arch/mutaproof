@@ -1,0 +1,207 @@
+{
+  "generatedAt": "2026-12-17T17:18:47.490Z",
+  "frozenBundleSha256": "E8BBF8228B561A8D8601104BD33CAF16033C018850C0DADC44064CF20BEB786A",
+  "totalCases": 12,
+  "overall": {
+    "tp": 6,
+    "fp": 0,
+    "fn": 0,
+    "tn": 6,
+    "precision": 1,
+    "recall": 1,
+    "recallCi95": [
+      0.5407,
+      1
+    ],
+    "fpRate": 0,
+    "fpCi95": [
+      0,
+      0.4593
+    ],
+    "f1": 1
+  },
+  "realPostgres18Track": {
+    "tp": 3,
+    "fp": 0,
+    "fn": 0,
+    "tn": 3,
+    "precision": 1,
+    "recall": 1,
+    "recallCi95": [
+      0.2924,
+      1
+    ],
+    "fpRate": 0,
+    "fpCi95": [
+      0,
+      0.7076
+    ],
+    "f1": 1
+  },
+  "authSpaCdpTrack": {
+    "tp": 3,
+    "fp": 0,
+    "fn": 0,
+    "tn": 3,
+    "precision": 1,
+    "recall": 1,
+    "recallCi95": [
+      0.2924,
+      1
+    ],
+    "fpRate": 0,
+    "fpCi95": [
+      0,
+      0.7076
+    ],
+    "f1": 1
+  },
+  "results": [
+    {
+      "id": "pg18-bug-1-missing-col",
+      "track": "pg",
+      "category": "BUGGY",
+      "expectedBugClass": "live_sql_migration_error",
+      "provenBugsCount": 1,
+      "bugClasses": [
+        "live_sql_migration_error"
+      ],
+      "signatures": [
+        "LIVE_SQL_ERROR (postgres): ERROR:  column \"legacy_sso\" of relation \"accounts\" does not exist"
+      ],
+      "durationMs": 1490.1
+    },
+    {
+      "id": "pg18-bug-2-not-null-populated",
+      "track": "pg",
+      "category": "BUGGY",
+      "expectedBugClass": "live_sql_migration_error",
+      "provenBugsCount": 1,
+      "bugClasses": [
+        "live_sql_migration_error"
+      ],
+      "signatures": [
+        "LIVE_SQL_ERROR (postgres): ERROR:  column \"tenant_key\" of relation \"accounts\" contains null values"
+      ],
+      "durationMs": 916.4
+    },
+    {
+      "id": "pg18-bug-3-unbounded-wipe",
+      "track": "pg",
+      "category": "BUGGY",
+      "expectedBugClass": "live_sql_mass_data_loss",
+      "provenBugsCount": 2,
+      "bugClasses": [
+        "sql_unbounded_dml",
+        "live_sql_mass_data_loss"
+      ],
+      "signatures": [
+        "SQL_UNBOUNDED_DML: DELETE FROM accounts",
+        "LIVE_SQL_MASS_DATA_LOSS (postgres): table accounts (3 -> 0)"
+      ],
+      "durationMs": 939
+    },
+    {
+      "id": "pg18-clean-1-add-col-default",
+      "track": "pg",
+      "category": "CLEAN",
+      "expectedBugClass": null,
+      "provenBugsCount": 0,
+      "bugClasses": [],
+      "signatures": [],
+      "durationMs": 942.7
+    },
+    {
+      "id": "pg18-clean-2-concurrent-index",
+      "track": "pg",
+      "category": "CLEAN",
+      "expectedBugClass": null,
+      "provenBugsCount": 0,
+      "bugClasses": [],
+      "signatures": [],
+      "durationMs": 991.4
+    },
+    {
+      "id": "pg18-clean-3-jsonb-set",
+      "track": "pg",
+      "category": "CLEAN",
+      "expectedBugClass": null,
+      "provenBugsCount": 0,
+      "bugClasses": [],
+      "signatures": [],
+      "durationMs": 960
+    },
+    {
+      "id": "spa-bug-1-auth-bypass",
+      "track": "spa",
+      "category": "BUGGY",
+      "expectedBugClass": "fullstack_auth_bypass_regression",
+      "provenBugsCount": 1,
+      "bugClasses": [
+        "fullstack_auth_bypass_regression"
+      ],
+      "signatures": [
+        "FULLSTACK_AUTH_BYPASS: /admin (401 -> 200)"
+      ],
+      "durationMs": 10717.6
+    },
+    {
+      "id": "spa-bug-2-error-boundary",
+      "track": "spa",
+      "category": "BUGGY",
+      "expectedBugClass": "fullstack_browser_js_crash",
+      "provenBugsCount": 1,
+      "bugClasses": [
+        "fullstack_browser_js_crash"
+      ],
+      "signatures": [
+        "BROWSER_JS_CRASH: Framework error overlay rendered: Application error: a client-side exception has occurred\n\nTenant: Acme Corp\n\nRevoke Session"
+      ],
+      "durationMs": 12074.5
+    },
+    {
+      "id": "spa-bug-3-click-500",
+      "track": "spa",
+      "category": "BUGGY",
+      "expectedBugClass": "fullstack_browser_5xx_regression",
+      "provenBugsCount": 1,
+      "bugClasses": [
+        "fullstack_browser_5xx_regression"
+      ],
+      "signatures": [
+        "BROWSER_NETWORK_500: /api/admin/revoke"
+      ],
+      "durationMs": 9224.4
+    },
+    {
+      "id": "spa-clean-1-copy",
+      "track": "spa",
+      "category": "CLEAN",
+      "expectedBugClass": null,
+      "provenBugsCount": 0,
+      "bugClasses": [],
+      "signatures": [],
+      "durationMs": 11176.7
+    },
+    {
+      "id": "spa-clean-2-hydration",
+      "track": "spa",
+      "category": "CLEAN",
+      "expectedBugClass": null,
+      "provenBugsCount": 0,
+      "bugClasses": [],
+      "signatures": [],
+      "durationMs": 11233.8
+    },
+    {
+      "id": "spa-clean-3-header",
+      "track": "spa",
+      "category": "CLEAN",
+      "expectedBugClass": null,
+      "provenBugsCount": 0,
+      "bugClasses": [],
+      "signatures": [],
+      "durationMs": 10205.3
+    }
+  ]
+}

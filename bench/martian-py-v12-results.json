@@ -1,0 +1,565 @@
+{
+  "generatedAt": "2026-12-17T15:37:35.640Z",
+  "frozenBundleSha256": "18215B61C1C7FED47B9D2E0FC6ECDE8BD0B03E5A4E3FEC2075FE6F98C7B10308",
+  "summary": {
+    "all_N12": {
+      "conclave_v12": {
+        "commentLevel": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1,
+          "precisionCi95": [
+            0.5407,
+            1
+          ],
+          "recall": 0.6667,
+          "recallCi95": [
+            0.2993,
+            0.9251
+          ],
+          "f1": 0.8
+        },
+        "prLevel": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "tn": 6,
+          "precision": 1,
+          "recall": 1,
+          "recallCi95": [
+            0.5407,
+            1
+          ],
+          "fpRate": 0,
+          "fpCi95": [
+            0,
+            0.4593
+          ],
+          "f1": 1
+        },
+        "totalDurationMs": 34229
+      },
+      "mutmut_3_10_0_diffScoped": {
+        "commentLevel": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 9,
+          "precision": 1,
+          "precisionCi95": [
+            0,
+            1
+          ],
+          "recall": 0,
+          "recallCi95": [
+            0,
+            0.3363
+          ],
+          "f1": 0
+        },
+        "prLevel": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "tn": 6,
+          "precision": 1,
+          "recall": 0,
+          "recallCi95": [
+            0,
+            0.4593
+          ],
+          "fpRate": 0,
+          "fpCi95": [
+            0,
+            0.4593
+          ],
+          "f1": 0
+        },
+        "totalDurationMs": 15773
+      }
+    },
+    "itsdangerous_N8": {
+      "conclave_v12": {
+        "commentLevel": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "precisionCi95": [
+            0.3976,
+            1
+          ],
+          "recall": 0.8,
+          "recallCi95": [
+            0.2836,
+            0.9949
+          ],
+          "f1": 0.8889
+        },
+        "prLevel": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "tn": 4,
+          "precision": 1,
+          "recall": 1,
+          "recallCi95": [
+            0.3976,
+            1
+          ],
+          "fpRate": 0,
+          "fpCi95": [
+            0,
+            0.6024
+          ],
+          "f1": 1
+        },
+        "totalDurationMs": 20061
+      },
+      "mutmut_3_10_0_diffScoped": {
+        "commentLevel": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "precisionCi95": [
+            0,
+            1
+          ],
+          "recall": 0,
+          "recallCi95": [
+            0,
+            0.5218
+          ],
+          "f1": 0
+        },
+        "prLevel": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "tn": 4,
+          "precision": 1,
+          "recall": 0,
+          "recallCi95": [
+            0,
+            0.6024
+          ],
+          "fpRate": 0,
+          "fpCi95": [
+            0,
+            0.6024
+          ],
+          "f1": 0
+        },
+        "totalDurationMs": 7868
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "martian-py-1-weak-signer-sep",
+      "repo": "itsdangerous",
+      "scenarioType": "WEAK_TEST_AGENT_PR",
+      "resolvedGolden": [
+        {
+          "id": "gc-py-1",
+          "filePath": "src/itsdangerous/signer.py",
+          "line": 269,
+          "severity": "High",
+          "category": "security"
+        }
+      ],
+      "conclave": {
+        "durationMs": 2455,
+        "baselinePassed": true,
+        "comments": [
+          {
+            "filePath": "src/itsdangerous/signer.py",
+            "line": 270,
+            "body": "### Conclave: **PROVEN UNTESTED EDGE CASE**\n\n[0% Branch Coverage] Corrupts sentinel return value `return False` -> `return True` on branch a"
+          }
+        ],
+        "martianScore": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "mutmut": {
+        "durationMs": 1246,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    },
+    {
+      "id": "martian-py-2-weak-timed-grace",
+      "repo": "itsdangerous",
+      "scenarioType": "WEAK_TEST_AGENT_PR",
+      "resolvedGolden": [
+        {
+          "id": "gc-py-2",
+          "filePath": "src/itsdangerous/timed.py",
+          "line": 231,
+          "severity": "High",
+          "category": "untested_branch"
+        },
+        {
+          "id": "gc-py-2b",
+          "filePath": "src/itsdangerous/timed.py",
+          "line": 232,
+          "severity": "High",
+          "category": "boundary"
+        }
+      ],
+      "conclave": {
+        "durationMs": 3747,
+        "baselinePassed": true,
+        "comments": [
+          {
+            "filePath": "src/itsdangerous/timed.py",
+            "line": 231,
+            "body": "### Conclave: **PROVEN UNTESTED EDGE CASE**\n\n[0% Branch Coverage] AST diff mutation (branch_disable): `grace > 0` -> `False` (0% Python bran"
+          }
+        ],
+        "martianScore": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1
+        }
+      },
+      "mutmut": {
+        "durationMs": 1161,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2
+        }
+      }
+    },
+    {
+      "id": "martian-py-3-weak-serializer-limit",
+      "repo": "itsdangerous",
+      "scenarioType": "WEAK_TEST_AGENT_PR",
+      "resolvedGolden": [
+        {
+          "id": "gc-py-3",
+          "filePath": "src/itsdangerous/serializer.py",
+          "line": 407,
+          "severity": "Critical",
+          "category": "security"
+        }
+      ],
+      "conclave": {
+        "durationMs": 2474,
+        "baselinePassed": true,
+        "comments": [
+          {
+            "filePath": "src/itsdangerous/serializer.py",
+            "line": 408,
+            "body": "### Conclave: **PROVEN UNTESTED EDGE CASE**\n\n[0% Branch Coverage] Corrupts sentinel return value `return True` -> `return False` on branch a"
+          }
+        ],
+        "martianScore": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "mutmut": {
+        "durationMs": 1082,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    },
+    {
+      "id": "martian-py-4-untested-signer-helper",
+      "repo": "itsdangerous",
+      "scenarioType": "UNTESTED_SEMANTIC_PR",
+      "resolvedGolden": [
+        {
+          "id": "gc-py-4",
+          "filePath": "src/itsdangerous/signer.py",
+          "line": 268,
+          "severity": "High",
+          "category": "untested_branch"
+        }
+      ],
+      "conclave": {
+        "durationMs": 1242,
+        "baselinePassed": true,
+        "comments": [
+          {
+            "filePath": "src/itsdangerous/signer.py",
+            "line": 268,
+            "body": "### Conclave: **PROVEN UNTESTED EDGE CASE**\n\nUntested New Function `normalize_salt_bytes()`: removing this newly-added definition (reverting"
+          }
+        ],
+        "martianScore": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "mutmut": {
+        "durationMs": 804,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    },
+    {
+      "id": "martian-py-5-weak-semver-window",
+      "repo": "semver",
+      "scenarioType": "WEAK_TEST_AGENT_PR",
+      "resolvedGolden": [
+        {
+          "id": "gc-py-5",
+          "filePath": "src/semver/version.py",
+          "line": 995,
+          "severity": "High",
+          "category": "untested_branch"
+        },
+        {
+          "id": "gc-py-5b",
+          "filePath": "src/semver/version.py",
+          "line": 997,
+          "severity": "High",
+          "category": "boundary"
+        }
+      ],
+      "conclave": {
+        "durationMs": 2359,
+        "baselinePassed": true,
+        "comments": [
+          {
+            "filePath": "src/semver/version.py",
+            "line": 996,
+            "body": "### Conclave: **PROVEN UNTESTED EDGE CASE**\n\n[0% Branch Coverage] Corrupts sentinel return value `return False` -> `return True` on branch a"
+          }
+        ],
+        "martianScore": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1
+        }
+      },
+      "mutmut": {
+        "durationMs": 1847,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2
+        }
+      }
+    },
+    {
+      "id": "martian-py-6-weak-semver-compat",
+      "repo": "semver",
+      "scenarioType": "WEAK_TEST_AGENT_PR",
+      "resolvedGolden": [
+        {
+          "id": "gc-py-6",
+          "filePath": "src/semver/version.py",
+          "line": 995,
+          "severity": "High",
+          "category": "untested_branch"
+        },
+        {
+          "id": "gc-py-6b",
+          "filePath": "src/semver/version.py",
+          "line": 997,
+          "severity": "High",
+          "category": "boundary"
+        }
+      ],
+      "conclave": {
+        "durationMs": 2277,
+        "baselinePassed": true,
+        "comments": [
+          {
+            "filePath": "src/semver/version.py",
+            "line": 996,
+            "body": "### Conclave: **PROVEN UNTESTED EDGE CASE**\n\n[0% Branch Coverage] Corrupts sentinel return value `return True` -> `return False` on branch a"
+          }
+        ],
+        "martianScore": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1
+        }
+      },
+      "mutmut": {
+        "durationMs": 1845,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2
+        }
+      }
+    },
+    {
+      "id": "martian-py-7-clean-refactor-timed",
+      "repo": "itsdangerous",
+      "scenarioType": "CLEAN_REFACTOR_PR",
+      "resolvedGolden": [],
+      "conclave": {
+        "durationMs": 1228,
+        "baselinePassed": true,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "mutmut": {
+        "durationMs": 892,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      }
+    },
+    {
+      "id": "martian-py-8-clean-tested-signer",
+      "repo": "itsdangerous",
+      "scenarioType": "CLEAN_TESTED_FEATURE_PR",
+      "resolvedGolden": [],
+      "conclave": {
+        "durationMs": 1912,
+        "baselinePassed": true,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "mutmut": {
+        "durationMs": 849,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      }
+    },
+    {
+      "id": "martian-py-9-clean-tested-timed",
+      "repo": "itsdangerous",
+      "scenarioType": "CLEAN_TESTED_FEATURE_PR",
+      "resolvedGolden": [],
+      "conclave": {
+        "durationMs": 2347,
+        "baselinePassed": true,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "mutmut": {
+        "durationMs": 940,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      }
+    },
+    {
+      "id": "martian-py-10-clean-tested-serializer",
+      "repo": "itsdangerous",
+      "scenarioType": "CLEAN_TESTED_FEATURE_PR",
+      "resolvedGolden": [],
+      "conclave": {
+        "durationMs": 4656,
+        "baselinePassed": true,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "mutmut": {
+        "durationMs": 894,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      }
+    },
+    {
+      "id": "martian-py-11-clean-refactor-semver",
+      "repo": "semver",
+      "scenarioType": "CLEAN_REFACTOR_PR",
+      "resolvedGolden": [],
+      "conclave": {
+        "durationMs": 4993,
+        "baselinePassed": true,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "mutmut": {
+        "durationMs": 2097,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      }
+    },
+    {
+      "id": "martian-py-12-clean-tested-semver",
+      "repo": "semver",
+      "scenarioType": "CLEAN_TESTED_FEATURE_PR",
+      "resolvedGolden": [],
+      "conclave": {
+        "durationMs": 4539,
+        "baselinePassed": true,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "mutmut": {
+        "durationMs": 2116,
+        "comments": [],
+        "martianScore": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      }
+    }
+  ]
+}

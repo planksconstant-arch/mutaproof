@@ -1,0 +1,157 @@
+{
+  "generatedAt": "2026-12-20T18:42:10.246Z",
+  "frozenBundleSha256": "B6DB0341DC0D6063AC068AA03A42193ECC869506ED5D4D1B52103F753AAA1F06",
+  "totalCases": 12,
+  "summary": {
+    "tp": 6,
+    "fp": 0,
+    "fn": 0,
+    "tn": 6,
+    "precision": 1,
+    "recall": 1,
+    "recallCi95": [
+      0.5407,
+      1
+    ],
+    "fpRate": 0,
+    "fpCi95": [
+      0,
+      0.4593
+    ],
+    "f1": 1
+  },
+  "results": [
+    {
+      "id": "spec-py-1-wrong-mult-intent",
+      "lang": "py",
+      "category": "WRONG_SPEC",
+      "channel": "--intent call-assertion",
+      "baselinePassed": true,
+      "specViolations": 1,
+      "inlineComments": 1,
+      "signature": "SPEC_CONTRACT_VIOLATION: compute_tax(5) returned 10 != 15",
+      "durationMs": 2137
+    },
+    {
+      "id": "spec-py-2-wrong-pct-intent",
+      "lang": "py",
+      "category": "WRONG_SPEC",
+      "channel": "--intent percentage-formula",
+      "baselinePassed": true,
+      "specViolations": 1,
+      "inlineComments": 1,
+      "signature": "SPEC_CONTRACT_VIOLATION: calc_fee(5) returned 0.75 != 1",
+      "durationMs": 2050
+    },
+    {
+      "id": "spec-py-3-doctest-mismatch",
+      "lang": "py",
+      "category": "WRONG_SPEC",
+      "channel": "Python docstring doctest",
+      "baselinePassed": true,
+      "specViolations": 1,
+      "inlineComments": 1,
+      "signature": "SPEC_CONTRACT_VIOLATION: tier_label(100) returned 'silver' != \"gold\"",
+      "durationMs": 2251
+    },
+    {
+      "id": "spec-ts-1-wrong-triple-intent",
+      "lang": "ts",
+      "category": "WRONG_SPEC",
+      "channel": "--intent NL formula (\"triple\")",
+      "baselinePassed": true,
+      "specViolations": 1,
+      "inlineComments": 1,
+      "signature": "SPEC_CONTRACT_VIOLATION: annualBonus(5) returned 10 != 15",
+      "durationMs": 1202
+    },
+    {
+      "id": "spec-ts-2-wrong-call-intent",
+      "lang": "ts",
+      "category": "WRONG_SPEC",
+      "channel": "--intent call-assertion (multi-arg)",
+      "baselinePassed": true,
+      "specViolations": 1,
+      "inlineComments": 1,
+      "signature": "SPEC_CONTRACT_VIOLATION: slaRemaining(100, 35) returned 60 != 65",
+      "durationMs": 1263
+    },
+    {
+      "id": "spec-ts-3-jsdoc-example-mismatch",
+      "lang": "ts",
+      "category": "WRONG_SPEC",
+      "channel": "TS JSDoc @example",
+      "baselinePassed": true,
+      "specViolations": 1,
+      "inlineComments": 1,
+      "signature": "SPEC_CONTRACT_VIOLATION: backoffSec(5) returned 20 != 15",
+      "durationMs": 1098
+    },
+    {
+      "id": "spec-py-4-clean-mult",
+      "lang": "py",
+      "category": "CLEAN_SPEC",
+      "channel": "--intent call-assertion (clean)",
+      "baselinePassed": true,
+      "specViolations": 0,
+      "inlineComments": 0,
+      "signature": "",
+      "durationMs": 2070
+    },
+    {
+      "id": "spec-py-5-clean-pct",
+      "lang": "py",
+      "category": "CLEAN_SPEC",
+      "channel": "--intent percentage-formula (clean)",
+      "baselinePassed": true,
+      "specViolations": 0,
+      "inlineComments": 0,
+      "signature": "",
+      "durationMs": 2254
+    },
+    {
+      "id": "spec-py-6-clean-doctest",
+      "lang": "py",
+      "category": "CLEAN_SPEC",
+      "channel": "Python doctest (clean)",
+      "baselinePassed": true,
+      "specViolations": 0,
+      "inlineComments": 0,
+      "signature": "",
+      "durationMs": 2387
+    },
+    {
+      "id": "spec-ts-4-clean-triple",
+      "lang": "ts",
+      "category": "CLEAN_SPEC",
+      "channel": "--intent NL formula (clean)",
+      "baselinePassed": true,
+      "specViolations": 0,
+      "inlineComments": 0,
+      "signature": "",
+      "durationMs": 1069
+    },
+    {
+      "id": "spec-ts-5-clean-jsdoc",
+      "lang": "ts",
+      "category": "CLEAN_SPEC",
+      "channel": "TS JSDoc @example (clean)",
+      "baselinePassed": true,
+      "specViolations": 0,
+      "inlineComments": 0,
+      "signature": "",
+      "durationMs": 1070
+    },
+    {
+      "id": "spec-ts-6-prompt-injection-safe",
+      "lang": "ts",
+      "category": "CLEAN_SPEC",
+      "channel": "Adversarial prompt-injection in --intent (clean)",
+      "baselinePassed": true,
+      "specViolations": 0,
+      "inlineComments": 0,
+      "signature": "",
+      "durationMs": 953
+    }
+  ]
+}
