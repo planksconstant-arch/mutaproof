@@ -32,6 +32,12 @@ import {
   type ProjectMutantSite
 } from './ast-mutators.js';
 import {
+  finalizeBaselineCoverageSession,
+  isMutantOnUncoveredDiffBranch,
+  prepareBaselineCoverageSession,
+  type DiffCoverageMap
+} from './coverage-oracle.js';
+import {
   signAchInTotoAttestation,
   verifyAchInTotoAttestation,
   type AchInTotoAttestation,
@@ -51,6 +57,7 @@ import {
   type ProposedBugFix,
   type VerifiedBugFix
 } from './fix-verifier.js';
+import { runSpecContractOracle } from './spec-contract-oracle.js';
 import {
   runFullstackBrowserDifferentialSandbox,
   runLiveSqlMigrationSandbox
@@ -59,6 +66,7 @@ import {
   buildGitHubPullReviewPayload,
   type GitHubPullReviewPayload
 } from './github-review.js';
+import { analyzeAstModuloRefactor } from './hunk-revert-oracle.js';
 import { runActiveFuzzerAndDifferentialJiTTestsDetailed } from './jittest-fuzzer.js';
 import { buildCrossFileContextPack } from './repo-context.js';
 import {
@@ -254,10 +262,17 @@ export interface AchDiffCheckOptions {
   e2eCmd?: string;
   /** Optional full-stack app start command (receives PORT env var) for differential headless Chrome CDP E2E verification */
   appCmd?: string;
+  /** Optional auxiliary microservice start commands booted before `--app-cmd` (exposes SERVICE_PORT / SERVICE_PORT_1..N) */
+  serviceCmds?: string[];
   /** Optional routes to drive in the full-stack headless browser sandbox (default: ['/']) */
   appRoutes?: string[];
   /** Optional HTTP auth header (`Authorization: Bearer ...` or `Cookie: session=...`) injected into CDP requests */
   appAuthHeader?: string;
+  /** Optional real PostgreSQL connection URL (or Docker container name) for live raw-DDL migration execution */
+  pgUrl?: string;
+  pgContainer?: string;
+  /** Coverage-Guided AMHR mode: 'auto' (default, defensive-fallback aware), 'coverage', or 'strict' (v11.0 pure AMHR dominance) */
+  coverageMode?: 'auto' | 'coverage' | 'strict';
   failFastMutantTests?: boolean;
   verifySuggestedTests?: boolean;
   /** Enable warm single-process Python pytest runner (default: true) */
@@ -1787,9 +1802,13 @@ async function verifySuggestedTestAgainstWorker(input: {
     const pytestFlags = ['-q', '-x', '-o', 'addopts='];
     if (input.pytestNoConftest) pytestFlags.push('--noconftest');
     pytestFlags.push(tempTestRel);
+    const hasDjangoTree = fsSync.existsSync(path.join(input.workerDir, 'django', '__init__.py'));
+    const djangoBoot = hasDjangoTree
+      ? "try:\n import django\n from django.conf import settings\n if not settings.configured:\n  settings.configure(INSTALLED_APPS=['django.contrib.contenttypes','django.contrib.auth'],DATABASES={'default':{'ENGINE':'django.db.backends.sqlite3','NAME':':memory:'}},SECRET_KEY='conclave')\n  django.setup()\nexcept Exception:\n pass\n"
+      : '';
     args = [
       '-c',
-      `import os, sys, pytest; sys.path.insert(0, os.path.abspath(${JSON.stringify(pyRoot)})); raise SystemExit(pytest.main(${JSON.stringify(pytestFlags)}))`
+      `import os, sys, pytest\nsys.path.insert(0, os.path.abspath('.'))\nsys.path.insert(0, os.path.abspath(${JSON.stringify(pyRoot)}))\n${djangoBoot}raise SystemExit(pytest.main(${JSON.stringify(pytestFlags)}))`
     ];
   } else if (isGo) {
     bin = 'go';
@@ -1999,12 +2018,16 @@ export function formatAchReportMarkdown(report: AchDiffCheckReport): string {
 
 function buildAstCandidate(site: ProjectMutantSite, origContent: string): ProposedSemanticFault {
   const lineText = origContent.split(/\r?\n/)[Math.max(0, site.line - 1)] ?? site.originalText;
+  const isBranchDisable = site.operatorKind === 'branch_disable';
   return {
     id: `ast_${site.mutantId}`,
     filePath: site.filePath,
     line: site.line,
-    category: 'syntactic_ast',
-    severity: site.operatorKind === 'equality_inversion' || site.operatorKind === 'boolean_flip' ? 'high' : 'medium',
+    category: isBranchDisable ? 'missing_guard' : 'syntactic_ast',
+    severity:
+      isBranchDisable || site.operatorKind === 'equality_inversion' || site.operatorKind === 'boolean_flip'
+        ? 'high'
+        : 'medium',
     originalSnippet: lineText.trim() || site.originalText,
     mutatedSnippet: lineText.trim()
       ? lineText.trim().replace(site.originalText, site.mutatedText)
@@ -2179,16 +2202,44 @@ export class SemanticAchDiffMutator {
           };
     const crossFileContext = crossFilePack.formattedContext || undefined;
 
-    // Gather fast offline candidates first (<20ms): 10 Built-In Behavioral + TS/Py Diff AST
+    // Gather fast offline candidates first (<20ms): AMHR + 10 Built-In Behavioral + TS/Py Diff AST
     const allCandidates: ProposedSemanticFault[] = [];
+    const amhrRefactorSpans: Array<{ filePath: string; startLine: number; endLine: number }> = [];
+    const amhrSpanByFaultId: Record<string, { filePath: string; startLine: number; endLine: number }> = {};
+
+    const isInsideAmhrRefactorSpan = (filePath: string, line: number): boolean =>
+      amhrRefactorSpans.some((s) => s.filePath === filePath && line >= s.startLine && line <= s.endLine);
+
+    if (Object.keys(changedLinesByFile).length > 0 && (options.includeBuiltinSemantic !== false || options.includeSyntacticAst !== false)) {
+      const pyCandidateBin =
+        testBinary && /python(?:\d+(?:\.\d+)?)?(?:\.exe)?$/i.test(path.basename(testBinary))
+          ? testBinary
+          : discoverPythonToolchain().pythonBin;
+      const amhrAnalysis = analyzeAstModuloRefactor({
+        projectRoot: root,
+        diffBaseRef,
+        changedFilesContent,
+        changedLinesByFile,
+        pyBin: pyCandidateBin,
+        maxFaults: options.includeBuiltinSemantic !== false && maxSemantic > 0 ? Math.min(6, maxSemantic) : 0
+      });
+      amhrRefactorSpans.push(...amhrAnalysis.refactorSpans);
+      Object.assign(amhrSpanByFaultId, amhrAnalysis.amhrSpanByFaultId);
+      if (options.includeBuiltinSemantic !== false && maxSemantic > 0) {
+        for (const af of amhrAnalysis.faults) {
+          allCandidates.push(af);
+        }
+      }
+    }
 
     if (options.includeBuiltinSemantic !== false) {
-      let builtinAdded = 0;
+      let builtinAdded = allCandidates.length;
       for (const [rel, content] of Object.entries(changedFilesContent)) {
         const remaining = Math.max(0, maxSemantic - builtinAdded);
         if (remaining === 0) break;
         const builtin = extractBuiltinSemanticFaults(rel, content, changedLinesByFile[rel], remaining);
         for (const b of builtin) {
+          if (isInsideAmhrRefactorSpan(b.filePath, b.line)) continue;
           if (
             !allCandidates.some(
               (c) =>
@@ -2218,6 +2269,7 @@ export class SemanticAchDiffMutator {
           maxAst
         );
         for (const site of mutants) {
+          if (isInsideAmhrRefactorSpan(site.filePath, site.line)) continue;
           const origContent = astFilesContent[site.filePath] ?? '';
           allCandidates.push(buildAstCandidate(site, origContent));
         }
@@ -2271,15 +2323,18 @@ export class SemanticAchDiffMutator {
       isPyProject && testBinary && /python(?:\d+(?:\.\d+)?)?(?:\.exe)?$/i.test(path.basename(testBinary))
         ? testBinary
         : discoverPythonToolchain().pythonBin;
-    // Ensure Python `src/`-layout repos ALWAYS import the mirror's modified source (never stale site-packages!)
+    // Ensure BOTH `src/`-layout AND flat-layout Python repos (`django`, `sympy`, `requests`, `click`)
+    // ALWAYS import the isolated mirror's mutated source rather than stale `site-packages`!
     const hasPySrcLayout = isPyProject && fsSync.existsSync(path.join(root, 'src'));
     const buildWorkerEnv = (workerDir: string): Record<string, string> | undefined => {
-      if (!hasPySrcLayout) return extraEnv;
-      const srcAbs = path.resolve(workerDir, 'src');
+      if (!isPyProject) return extraEnv;
+      const prefix = hasPySrcLayout
+        ? `${path.resolve(workerDir, 'src')}${path.delimiter}${path.resolve(workerDir)}`
+        : path.resolve(workerDir);
       const existingPyPath = extraEnv?.PYTHONPATH ?? process.env.PYTHONPATH;
       return {
         ...(extraEnv ?? {}),
-        PYTHONPATH: existingPyPath ? `${srcAbs}${path.delimiter}${existingPyPath}` : srcAbs
+        PYTHONPATH: existingPyPath ? `${prefix}${path.delimiter}${existingPyPath}` : prefix
       };
     };
     const evaluated: EvaluatedAchFault[] = [];
@@ -2393,7 +2448,13 @@ export class SemanticAchDiffMutator {
               surroundingContext: ctxLines,
               prIntent: options.prIntent
             });
-            equivalenceVerdict = judgeRes.isEquivalentOrCosmetic ? 'EQUIVALENT_OR_COSMETIC' : 'REAL_GAP';
+            const isStructuralNonEquiv =
+              cand.category === 'differential_behavior_drift' ||
+              cand.category === 'missing_guard' ||
+              cand.category === 'auth_or_crypto_bypass' ||
+              cand.category === 'regex_anchor_bypass';
+            equivalenceVerdict =
+              judgeRes.isEquivalentOrCosmetic && !isStructuralNonEquiv ? 'EQUIVALENT_OR_COSMETIC' : 'REAL_GAP';
             equivalenceReason = judgeRes.reason;
           } catch {
             equivalenceVerdict = 'REAL_GAP';
@@ -2458,9 +2519,26 @@ export class SemanticAchDiffMutator {
     testArgs = testArgs.map(resolveToolPathIfAncestorOnly);
     mutantTestArgs = failFast ? injectFailFastTestArgs(testBinary, testArgs) : testArgs;
 
+    const useCoverageGuidance = options.coverageMode !== 'strict';
+    let baselineCoverage: DiffCoverageMap = { byFile: {} };
     try {
       const worker0Env = buildWorkerEnv(pool[0]!.dir);
-      let baseRes = await runTestInDir(pool[0]!.dir, testBinary, testArgs, perMutantTimeoutMs * 2, worker0Env);
+      const covSession = useCoverageGuidance
+        ? await prepareBaselineCoverageSession({
+            workerDir: pool[0]!.dir,
+            isPyProject,
+            changedFilesContent,
+            baseEnv: worker0Env,
+            testRunnerKind,
+            testArgs
+          }).catch(() => null)
+        : null;
+      const worker0BaseEnv = covSession ? { ...worker0Env, ...covSession.extraEnv } : worker0Env;
+      const baselineTestArgs =
+        covSession?.extraTestArgs && covSession.extraTestArgs.length > 0
+          ? [...testArgs, ...covSession.extraTestArgs]
+          : testArgs;
+      let baseRes = await runTestInDir(pool[0]!.dir, testBinary, baselineTestArgs, perMutantTimeoutMs * 2, worker0BaseEnv);
 
       // Graceful Baseline Auto-Recovery for Python repos whose tests/conftest.py imports optional plugins:
       if (
@@ -2474,7 +2552,7 @@ export class SemanticAchDiffMutator {
           testArgs[0] === '-c' && typeof testArgs[1] === 'string' && testArgs[1].includes('pytest.main(')
             ? ['-c', testArgs[1].replace(/pytest\.main\(\[/, 'pytest.main(["--noconftest", '), ...testArgs.slice(2)]
             : [...testArgs, '--noconftest'];
-        const retryRes = await runTestInDir(pool[0]!.dir, testBinary, retryArgs, perMutantTimeoutMs * 2, worker0Env);
+        const retryRes = await runTestInDir(pool[0]!.dir, testBinary, retryArgs, perMutantTimeoutMs * 2, worker0BaseEnv);
         if (retryRes.passed) {
           baseRes = retryRes;
           testArgs = retryArgs;
@@ -2483,6 +2561,43 @@ export class SemanticAchDiffMutator {
           baselineRecoveredWithNoConftest = true;
         }
       }
+
+      // Graceful Baseline Auto-Recovery for Jest repos whose jest.config enforces a global coverageThreshold
+      // or whose older Jest CLI rejects `--coverageProvider=v8`: fall back cleanly to plain `testArgs` / `--coverage=false`.
+      if (
+        !baseRes.passed &&
+        testRunnerKind === 'jest' &&
+        covSession?.kind === 'jest_istanbul' &&
+        (/coverage threshold|Unknown option|Invalid option/i.test(baseRes.output) ||
+          (!/\bFAIL\s+\S/.test(baseRes.output) && !/\b[1-9]\d*\s+failed\b/i.test(baseRes.output)))
+      ) {
+        const retryArgs = testArgs.some((a) => a.startsWith('--coverage'))
+          ? testArgs
+          : [...testArgs, '--coverage=false'];
+        const retryRes = await runTestInDir(pool[0]!.dir, testBinary, retryArgs, perMutantTimeoutMs * 2, worker0Env);
+        if (retryRes.passed) {
+          baseRes = retryRes;
+          testArgs = retryArgs;
+          mutantTestArgs = failFast ? injectFailFastTestArgs(testBinary, testArgs) : testArgs;
+        }
+      } else if (
+        !baseRes.passed &&
+        testRunnerKind === 'jest' &&
+        /coverage threshold/i.test(baseRes.output) &&
+        !/\bFAIL\s+\S/.test(baseRes.output) &&
+        !/\b[1-9]\d*\s+failed\b/i.test(baseRes.output) &&
+        !testArgs.some((a) => a.startsWith('--coverage'))
+      ) {
+        const retryArgs = [...testArgs, '--coverage=false'];
+        const retryRes = await runTestInDir(pool[0]!.dir, testBinary, retryArgs, perMutantTimeoutMs * 2, worker0BaseEnv);
+        if (retryRes.passed) {
+          baseRes = retryRes;
+          testArgs = retryArgs;
+          mutantTestArgs = failFast ? injectFailFastTestArgs(testBinary, testArgs) : testArgs;
+        }
+      }
+
+      baselineCoverage = await finalizeBaselineCoverageSession(covSession, changedFilesContent).catch(() => ({ byFile: {} }));
 
       baselinePassed = baseRes.passed;
       baselineDurationMs = baseRes.durationMs;
@@ -2552,6 +2667,7 @@ export class SemanticAchDiffMutator {
           const shards: Array<typeof runnable> = Array.from({ length: pool.length }, () => []);
           runnable.forEach((item, idx) => shards[idx % pool.length]!.push(item));
 
+          const remainingWarmBudgetMs = Math.max(8_000, Math.round(timeBudgetMs - (performance.now() - tStart)));
           const batchResults = await Promise.all(
             pool.map((w, wIdx) =>
               runWarmPythonPytestBatch({
@@ -2566,6 +2682,7 @@ export class SemanticAchDiffMutator {
                   mutatedContent: s.mutatedContent
                 })),
                 timeoutMs: perMutantTimeoutMs,
+                budgetMs: remainingWarmBudgetMs,
                 extraEnv: buildWorkerEnv(w.dir)
               })
             )
@@ -2578,10 +2695,15 @@ export class SemanticAchDiffMutator {
             for (const m of batchResults) {
               if (m) for (const [k, v] of m.entries()) merged.set(k, v);
             }
+            let warmBudgetCapped = 0;
             for (let i = 0; i < runnable.length; i++) {
               const item = runnable[i]!;
               const outcome = merged.get(item.cand.id);
-              const status: EvaluatedAchFault['status'] = outcome ? (outcome.passed ? 'SURVIVED' : 'KILLED') : 'TIMEOUT';
+              if (!outcome) {
+                warmBudgetCapped++;
+                continue;
+              }
+              const status: EvaluatedAchFault['status'] = outcome.passed ? 'SURVIVED' : 'KILLED';
               evaluated.push(
                 await finalizeEvaluatedFault(
                   pool[i % pool.length]!,
@@ -2592,6 +2714,9 @@ export class SemanticAchDiffMutator {
                   outcome?.durationMs ?? 0
                 )
               );
+            }
+            if (warmBudgetCapped > 0) {
+              usageMetrics.budgetCappedMutantsCount = (usageMetrics.budgetCappedMutantsCount ?? 0) + warmBudgetCapped;
             }
           }
         }
@@ -2728,6 +2853,60 @@ export class SemanticAchDiffMutator {
         usageMetrics.mutantExecMs = Number((performance.now() - tMutStart).toFixed(1));
       }
 
+      // Coverage-Guided Precision-First AMHR Dominance (v12.0):
+      //   1. If a surviving secondary mutant sits on a mechanically proven 0%-covered PR branch/line
+      //      (excluding trivial defensive null/type guards) OR is a direct `return`-line relational boundary
+      //      (`<=` <-> `<`), PROTECT it from Rule B downgrade and PROMOTE to `high` severity (catching
+      //      real "Weak-Test Agent PR" bugs where a happy-path test killed whole-function AMHR!).
+      //   2. Otherwise, if reverting the enclosing symbol (`amhr_*`) was KILLED by tests, downgrade
+      //      unverified secondary survivors inside that `killedAmhrSpan` to `low` severity (0% FP noise).
+      const applyAmhrKilledDominance = (items: EvaluatedAchFault[]): void => {
+        const killedSpans: Array<{ filePath: string; startLine: number; endLine: number }> = [];
+        for (const e of items) {
+          if (e.id.startsWith('amhr_') && (e.status === 'KILLED' || e.status === 'TIMEOUT')) {
+            const span = amhrSpanByFaultId[e.id];
+            if (span) killedSpans.push(span);
+          }
+        }
+        for (const e of items) {
+          if (e.status !== 'SURVIVED' || e.id.startsWith('amhr_')) continue;
+          const origContent = changedFilesContent[e.filePath] ?? '';
+          const covCheck = isMutantOnUncoveredDiffBranch({
+            filePath: e.filePath,
+            line: e.line,
+            category: e.category,
+            startOffset: e.startOffset,
+            origContent,
+            coverage: baselineCoverage
+          });
+          const lineText = origContent.split(/\r?\n/)[Math.max(0, e.line - 1)] ?? '';
+          const isDirectReturnBoundary =
+            e.description.includes('(relational_boundary)') && /^\s*return\b/.test(lineText);
+          const isDirectReturnDegenerateArith =
+            e.description.includes('(degenerate_arithmetic_probe)') && /^\s*return\b/.test(lineText);
+
+          if (useCoverageGuidance && (covCheck.uncovered || isDirectReturnBoundary || isDirectReturnDegenerateArith)) {
+            e.severity = 'high';
+            if (covCheck.uncovered && !e.description.startsWith('[0% Branch Coverage]')) {
+              e.description = `[0% Branch Coverage] ${e.description} (${covCheck.reason ?? '0 hits'})`;
+            } else if (isDirectReturnDegenerateArith && !e.description.startsWith('[Tautological Fixed-Point Test]')) {
+              e.description = `[Tautological Fixed-Point Test] ${e.description} (test suite only checks algebraic fixed points where \`*\` == \`**\`)`;
+            }
+            continue;
+          }
+
+          if (
+            killedSpans.length > 0 &&
+            !e.suggestedTestVerified &&
+            e.severity === 'high' &&
+            killedSpans.some((s) => s.filePath === e.filePath && e.line >= s.startLine && e.line <= s.endLine)
+          ) {
+            e.severity = 'low';
+          }
+        }
+      };
+      applyAmhrKilledDominance(evaluated);
+
       // Phase 1.5 (Zero-Homework Single-Shot Batched Survivor Triage + Direct PR-Diff Bug Hunting):
       // Replaces N serial equivalence + bug-hunter LLM calls with ONE fast batched call that:
       //   1. Triages equivalence across up to 4 surviving faults
@@ -2828,12 +3007,19 @@ export class SemanticAchDiffMutator {
               }
             };
 
+            const isLockedStructural = (f: EvaluatedAchFault): boolean =>
+              f.category === 'differential_behavior_drift' ||
+              f.category === 'missing_guard' ||
+              f.category === 'auth_or_crypto_bypass' ||
+              f.category === 'regex_anchor_bypass';
+
             for (const s of candidateSurvivors) {
               const entry = triageRes.byFaultId[s.id];
               if (entry) {
-                s.equivalenceVerdict = entry.isEquivalentOrCosmetic ? 'EQUIVALENT_OR_COSMETIC' : 'REAL_GAP';
+                s.equivalenceVerdict =
+                  entry.isEquivalentOrCosmetic && !isLockedStructural(s) ? 'EQUIVALENT_OR_COSMETIC' : 'REAL_GAP';
                 s.equivalenceReason = entry.reason;
-                if (!entry.isEquivalentOrCosmetic && entry.suggestedTestCode && !s.suggestedTestCode) {
+                if (s.equivalenceVerdict === 'REAL_GAP' && entry.suggestedTestCode && !s.suggestedTestCode) {
                   s.suggestedTestCode = entry.suggestedTestCode;
                 }
               }
@@ -2883,7 +3069,7 @@ export class SemanticAchDiffMutator {
                 const repairedTargets: EvaluatedAchFault[] = [];
                 for (const s of needsRepair) {
                   const rep = repairRes.byFaultId[s.id];
-                  if (rep?.isEquivalentOrCosmetic) {
+                  if (rep?.isEquivalentOrCosmetic && !isLockedStructural(s)) {
                     s.equivalenceVerdict = 'EQUIVALENT_OR_COSMETIC';
                     s.equivalenceReason = rep.reason;
                     s.suggestedTestVerified = false;
@@ -2897,6 +3083,21 @@ export class SemanticAchDiffMutator {
                 }
               } catch {
                 // Keep original verification status; strict zero-unverified inline policy suppresses unverified items
+              }
+            }
+
+            // Monotonicity guard for AMHR diff-revert proofs (`amhr_*`):
+            // If an optional LLM bonus test failed verification, strip the unverified test code
+            // (preserving 0% unverified test leakage) without discarding the mechanically proven base-revert gap!
+            for (const s of candidateSurvivors) {
+              if (
+                s.id.startsWith('amhr_') &&
+                (s.suggestedTestVerificationStatus === 'FAILED_ON_ORIGINAL' ||
+                  s.suggestedTestVerificationStatus === 'DID_NOT_KILL_MUTANT')
+              ) {
+                s.suggestedTestCode = undefined;
+                s.suggestedTestVerified = false;
+                s.suggestedTestVerificationStatus = 'NOT_ATTEMPTED';
               }
             }
           } catch {
@@ -2977,6 +3178,20 @@ export class SemanticAchDiffMutator {
           if (proven) pushProvenBug(proven);
         }
 
+        // 2A-ii. Zero-LLM Executable Spec-Contract Verification (`--intent` + docstrings/doctests/JSDoc)
+        if (Object.keys(changedFilesContent).length > 0) {
+          const specBugs = await runSpecContractOracle({
+            workerDir: pool[0]!.dir,
+            prIntent: options.prIntent,
+            changedFilesContent,
+            changedLinesByFile,
+            pyBin,
+            timeoutMs: perMutantTimeoutMs,
+            extraEnv: worker0Env
+          });
+          for (const sb of specBugs) pushProvenBug(sb);
+        }
+
         // 2B. Active Type-Aware Edge-Case Crash Fuzzer + Differential "Dodgy Diff" JiTTests & Base-Revert Behavioral Oracle
         if (options.enableActiveFuzzer !== false && Object.keys(changedFilesContent).length > 0) {
           const { bugs: fuzzBugs, behavioralDiffGaps } = await runActiveFuzzerAndDifferentialJiTTestsDetailed({
@@ -3019,18 +3234,21 @@ export class SemanticAchDiffMutator {
             projectRoot: root,
             diffBaseRef,
             changedFilesContent,
-            changedLinesByFile
+            changedLinesByFile,
+            pgUrl: options.pgUrl,
+            pgContainer: options.pgContainer
           });
           for (const sb of liveSqlBugs) pushProvenBug(sb);
         }
 
-        // 2B-iv. Live Full-Stack App Server + Headless Chrome/Edge CDP Differential E2E Sandbox
+        // 2B-iv. Live Full-Stack Multi-Service App Server + Headless Chrome/Edge CDP Differential E2E Sandbox
         if (options.appCmd && options.appCmd.trim().length > 0 && Object.keys(changedFilesContent).length > 0) {
           const browserBugs = await runFullstackBrowserDifferentialSandbox({
             projectRoot: root,
             workerDir: pool[0]!.dir,
             diffBaseRef,
             appCmd: options.appCmd,
+            serviceCmds: options.serviceCmds,
             appRoutes: options.appRoutes,
             appAuthHeader: options.appAuthHeader,
             changedFilesContent,
@@ -3188,6 +3406,45 @@ export class SemanticAchDiffMutator {
     const validFaults = evaluated.filter(
       (e) => e.status === 'KILLED' || e.status === 'SURVIVED' || e.status === 'TIMEOUT'
     );
+    // Re-apply Coverage-Guided AMHR-KILLED dominance across all valid faults (including any Phase 2B gaps)
+    {
+      const killedSpans: Array<{ filePath: string; startLine: number; endLine: number }> = [];
+      for (const e of validFaults) {
+        if (e.id.startsWith('amhr_') && (e.status === 'KILLED' || e.status === 'TIMEOUT')) {
+          const span = amhrSpanByFaultId[e.id];
+          if (span) killedSpans.push(span);
+        }
+      }
+      for (const e of validFaults) {
+        if (e.status !== 'SURVIVED' || e.id.startsWith('amhr_')) continue;
+        const origContent = changedFilesContent[e.filePath] ?? '';
+        const covCheck = isMutantOnUncoveredDiffBranch({
+          filePath: e.filePath,
+          line: e.line,
+          category: e.category,
+          startOffset: e.startOffset,
+          origContent,
+          coverage: baselineCoverage
+        });
+        const lineText = origContent.split(/\r?\n/)[Math.max(0, e.line - 1)] ?? '';
+        const isDirectReturnBoundary =
+          e.description.includes('(relational_boundary)') && /^\s*return\b/.test(lineText);
+        const isDirectReturnDegenerateArith =
+          e.description.includes('(degenerate_arithmetic_probe)') && /^\s*return\b/.test(lineText);
+        if (useCoverageGuidance && (covCheck.uncovered || isDirectReturnBoundary || isDirectReturnDegenerateArith)) {
+          e.severity = 'high';
+          continue;
+        }
+        if (
+          killedSpans.length > 0 &&
+          !e.suggestedTestVerified &&
+          e.severity === 'high' &&
+          killedSpans.some((s) => s.filePath === e.filePath && e.line >= s.startLine && e.line <= s.endLine)
+        ) {
+          e.severity = 'low';
+        }
+      }
+    }
     const invalidSyntaxDiscardedCount = evaluated.filter((e) => e.status === 'INVALID_SYNTAX').length;
     const equivalentFilteredCount = validFaults.filter(
       (e) => e.status === 'SURVIVED' && e.equivalenceVerdict === 'EQUIVALENT_OR_COSMETIC'
