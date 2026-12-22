@@ -14,6 +14,7 @@ import { performance } from 'node:perf_hooks';
 import { promisify } from 'node:util';
 import { discoverPythonToolchain, normalizePath } from './ast-mutators.js';
 import { discoverCargoBinary, discoverGoBinary } from './go-rust-fuzzer.js';
+import { wrapCommandWithSandbox } from './sandbox-runner.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -305,8 +306,9 @@ export async function runTestInDir(
   extraEnv?: Record<string, string>
 ): Promise<{ passed: boolean; timedOut: boolean; durationMs: number; output: string }> {
   const t0 = performance.now();
+  const wrapped = wrapCommandWithSandbox(cwd, binary, args);
   try {
-    const { stdout, stderr } = await execFileAsync(binary, args, {
+    const { stdout, stderr } = await execFileAsync(wrapped.binary, wrapped.args, {
       cwd,
       timeout: timeoutMs,
       env: buildScrubbedTestEnv(extraEnv),
@@ -342,7 +344,7 @@ function extractPytestForwardArgs(rawArgs: string[]): string[] {
       continue;
     }
     if (tok === '-q' || tok === '-x' || tok === '--exitfirst' || tok === '--no-header') continue;
-    if (tok === '-k' || tok === '-m') {
+    if (tok === '-k' || tok === '-m' || tok === '-W') {
       if (i + 1 < rawArgs.length) {
         out.push(tok, rawArgs[i + 1]!);
         i++;
@@ -574,6 +576,7 @@ export async function runWarmPythonPytestBatch(input: {
   pytestTargets: string[];
   batch: WarmBatchItem[];
   timeoutMs: number;
+  budgetMs?: number;
   extraEnv?: Record<string, string>;
 }): Promise<WarmBatchResultMap | null> {
   if (input.batch.length === 0) return new Map();
@@ -589,36 +592,72 @@ export async function runWarmPythonPytestBatch(input: {
     'ws_root = os.path.abspath(".")',
     'targets = cfg["pytestTargets"]',
     'base_args = ["-q", "-x", "--no-header", "-o", "addopts=", *targets]',
+    'use_fork = hasattr(os, "fork") and os.name == "posix"',
+    'def run_pytest_inproc():',
+    '    buf = io.StringIO()',
+    '    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):',
+    '        return int(pytest.main(base_args))',
+    'def run_pytest_forked():',
+    '    pid = os.fork()',
+    '    if pid == 0:',
+    '        try:',
+    '            rc = run_pytest_inproc()',
+    '        except BaseException:',
+    '            rc = 1',
+    '        os._exit(0 if rc == 0 else 1)',
+    '    _, status = os.waitpid(pid, 0)',
+    '    return 0 if (os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0) else 1',
     'def purge_local_modules():',
     '    for name, mod in list(sys.modules.items()):',
     '        mfile = getattr(mod, "__file__", None)',
     '        if mfile and os.path.abspath(mfile).startswith(ws_root):',
     '            sys.modules.pop(name, None)',
     '    importlib.invalidate_caches()',
+    '# Warm baseline parity sanity check (never produce false KILLED on broken reload / collection!)',
+    'if use_fork:',
+    '    if run_pytest_forked() != 0:',
+    '        sys.exit(2)',
+    'else:',
+    '    if run_pytest_inproc() != 0:',
+    '        sys.exit(2)',
+    '    purge_local_modules()',
+    '    if run_pytest_inproc() != 0:',
+    '        sys.exit(2)',
     'results = []',
-    'for item in cfg["batch"]:',
+    'budget_sec = max(0.0, float(cfg.get("budgetMs") or 0) / 1000.0)',
+    'batch_start = time.monotonic()',
+    'for idx_item, item in enumerate(cfg["batch"]):',
+    '    if idx_item > 0 and budget_sec > 0.0 and (time.monotonic() - batch_start) >= budget_sec:',
+    '        break',
     '    rel = item["filePath"]',
     '    target_abs = os.path.abspath(rel)',
     '    t0 = time.perf_counter()',
     '    try:',
     '        with open(target_abs, "w", encoding="utf-8", newline="") as f:',
     '            f.write(item["mutatedContent"])',
-    '        purge_local_modules()',
-    '        buf = io.StringIO()',
-    '        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):',
-    '            rc = int(pytest.main(base_args))',
+    '        if use_fork:',
+    '            rc = run_pytest_forked()',
+    '        else:',
+    '            purge_local_modules()',
+    '            rc = run_pytest_inproc()',
     '        dur = round((time.perf_counter() - t0) * 1000.0, 1)',
     '        results.append({"id": item["id"], "passed": rc == 0, "durationMs": dur})',
     '    finally:',
     '        with open(target_abs, "w", encoding="utf-8", newline="") as f:',
     '            f.write(item["origContent"])',
-    '        purge_local_modules()',
+    '        if not use_fork:',
+    '            purge_local_modules()',
     'print("__CONCLAVE_WARM_JSON__" + json.dumps(results))'
   ].join('\n');
 
   await fs.writeFile(
     manifestPath,
-    JSON.stringify({ pyRoot: input.pyRoot, pytestTargets: input.pytestTargets, batch: input.batch }),
+    JSON.stringify({
+      pyRoot: input.pyRoot,
+      pytestTargets: input.pytestTargets,
+      budgetMs: input.budgetMs ?? 0,
+      batch: input.batch
+    }),
     'utf8'
   );
   await fs.writeFile(scriptPath, pyScript, 'utf8');
