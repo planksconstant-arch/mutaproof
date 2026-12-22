@@ -303,7 +303,7 @@ async function main(): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
       [
-        'mutaproof (alias: conclave-diff) — MutaProof v18.0 ("Verify, Don\'t Opine")',
+        'mutaproof (alias: conclave-diff) — MutaProof v1.0.0 ("Verify, Don\'t Opine")',
         '',
         'Usage:',
         '  mutaproof init [--preset minimal|standard|full|enterprise] [--yes]   Interactive feature-toggle setup wizard',

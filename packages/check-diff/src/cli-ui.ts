@@ -475,8 +475,8 @@ export function renderCombinedLogoFrame(step: number, totalSteps: number, useCol
     '─'.repeat(Math.max(0, barWidth - filled - 1));
 
   const tagline = useColor
-    ? `  ${rgb(56, 189, 248, orbit)} ${BOLD}MUTAPROOF v18.0${RESET} ${DIM}· Verify, Don't Opine · Tier-0 ($0) -> Tier-1 Falsifier -> Tier-2 Joint Self-Healer${RESET}`
-    : `  ${orbit} MUTAPROOF v18.0 · Verify, Don't Opine · Tier-0 ($0) -> Tier-1 Falsifier -> Tier-2 Joint Self-Healer`;
+    ? `  ${rgb(56, 189, 248, orbit)} ${BOLD}MUTAPROOF v1.0.0${RESET} ${DIM}· Verify, Don't Opine · Tier-0 ($0) -> Tier-1 Falsifier -> Tier-2 Self-Healer${RESET}`
+    : `  ${orbit} MUTAPROOF v1.0.0 · Verify, Don't Opine · Tier-0 ($0) -> Tier-1 Falsifier -> Tier-2 Self-Healer`;
   const hudLine = useColor
     ? `  ${rgb(16, 185, 129, braille)} ${rgb(167, 139, 250, scanBar)} ${DIM}${Math.round((step / Math.max(1, totalSteps)) * 100)}%${RESET}`
     : `  ${braille} ${scanBar} ${Math.round((step / Math.max(1, totalSteps)) * 100)}%`;

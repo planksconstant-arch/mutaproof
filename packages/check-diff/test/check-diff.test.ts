@@ -3074,7 +3074,7 @@ describe('@conclave/check-diff — Open-Source ACH Hybrid Engine ("Verify, Don\'
     const fEnd = renderCombinedLogoFrame(16, 16, false);
     expect(fStart).toContain('0%');
     expect(fEnd).toContain('100%');
-    expect(fEnd).toContain('MUTAPROOF v18.0');
+    expect(fEnd).toContain('MUTAPROOF v1.0.0');
     expect(fStart).not.toBe(fEnd);
 
     const card = renderVerdictCard({
