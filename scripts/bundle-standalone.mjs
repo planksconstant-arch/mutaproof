@@ -15,11 +15,16 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 function findEsbuildBin() {
   const pnpmDir = path.join(root, 'node_modules', '.pnpm');
   const entries = fs.readdirSync(pnpmDir).filter((e) => e.startsWith('@esbuild+'));
+  const binName = process.platform === 'win32' ? 'esbuild.exe' : 'esbuild';
   for (const e of entries) {
-    const binName = process.platform === 'win32' ? 'esbuild.exe' : 'esbuild';
     const pkgSub = e.slice(0, e.lastIndexOf('@')).replace('+', path.sep);
-    const full = path.join(pnpmDir, e, 'node_modules', pkgSub, binName);
-    if (fs.existsSync(full)) return full;
+    const candidates = [
+      path.join(pnpmDir, e, 'node_modules', pkgSub, 'bin', binName),
+      path.join(pnpmDir, e, 'node_modules', pkgSub, binName)
+    ];
+    for (const full of candidates) {
+      if (fs.existsSync(full)) return full;
+    }
   }
   throw new Error('Could not locate esbuild binary inside node_modules/.pnpm');
 }
