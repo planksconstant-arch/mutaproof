@@ -1,0 +1,136 @@
+name: 'MutaProof PR Verification'
+description: 'Zero-LLM ($0.0000) CG-AMHR mutation + spec-contract verification, opt-in Tier-1 3-Gate adversarial falsification & Tier-2 joint verified self-healing.'
+author: 'Namish Pathri'
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  diff:
+    description: 'Git base ref to diff against (defaults to PR base branch or HEAD~1)'
+    required: false
+    default: ''
+  test:
+    description: 'Explicit test command (optional; auto-detects pytest / vitest / jest / node --test / go test / cargo test)'
+    required: false
+    default: ''
+  intent:
+    description: 'PR intent / specification summary for Tier-0 Spec-Contract Oracle & Tier-1 Falsifier'
+    required: false
+    default: ''
+  coverage-mode:
+    description: 'CG-AMHR coverage mode: auto (default), coverage, or strict'
+    required: false
+    default: 'auto'
+  min-kill:
+    description: 'Minimum non-equivalent mutant kill score (0..1)'
+    required: false
+    default: '0.75'
+  enforce:
+    description: 'Fail the GitHub check when kill score < min-kill or a mechanically proven bug is found'
+    required: false
+    default: 'false'
+  adversarial-falsify:
+    description: 'Escalate silent Tier-0 PRs to Tier-1 3-Gate Adversarial Spec-Falsification (requires llm-url)'
+    required: false
+    default: 'false'
+  regressions-only:
+    description: 'Restrict Tier-1 findings strictly to base-PASS / PR-FAIL regressions (Gate-3C)'
+    required: false
+    default: 'true'
+  self-heal:
+    description: 'Run Tier-2 Joint Multi-Counterexample Verified Self-Healer on proven Tier-1 findings'
+    required: false
+    default: 'false'
+  air-gapped:
+    description: 'Enforce strict zero-egress air-gapped policy (blocks non-localhost LLM URLs)'
+    required: false
+    default: 'false'
+  sarif:
+    description: 'Optional output path for OASIS SARIF 2.1.0 report (e.g. mutaproof.sarif)'
+    required: false
+    default: ''
+  llm-url:
+    description: 'Optional OpenAI-compatible LLM endpoint for opt-in Tier-1/Tier-2 escalation'
+    required: false
+    default: ''
+  llm-model:
+    description: 'Optional LLM model identifier when llm-url is set'
+    required: false
+    default: ''
+  node-version:
+    description: 'Node.js major version to use (>=22)'
+    required: false
+    default: '22'
+
+outputs:
+  markdown-file:
+    description: 'Path to generated MutaProof Markdown summary comment'
+    value: ${{ steps.run-mutaproof.outputs.markdown-file }}
+  sarif-file:
+    description: 'Path to generated OASIS SARIF 2.1.0 file (if requested)'
+    value: ${{ steps.run-mutaproof.outputs.sarif-file }}
+  exit-code:
+    description: 'Exit code from MutaProof engine (0 = clean/advisory, 2 = enforced gate failure)'
+    value: ${{ steps.run-mutaproof.outputs.exit-code }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Run MutaProof Diff Verification
+      id: run-mutaproof
+      shell: bash
+      env:
+        MP_DIFF: ${{ inputs.diff }}
+        MP_TEST: ${{ inputs.test }}
+        MP_INTENT: ${{ inputs.intent }}
+        MP_COVERAGE_MODE: ${{ inputs.coverage-mode }}
+        MP_MIN_KILL: ${{ inputs.min-kill }}
+        MP_ENFORCE: ${{ inputs.enforce }}
+        MP_ADV: ${{ inputs.adversarial-falsify }}
+        MP_REG_ONLY: ${{ inputs.regressions-only }}
+        MP_SELF_HEAL: ${{ inputs.self-heal }}
+        MP_AIR_GAPPED: ${{ inputs.air-gapped }}
+        MP_SARIF: ${{ inputs.sarif }}
+        MP_LLM_URL: ${{ inputs.llm-url }}
+        MP_LLM_MODEL: ${{ inputs.llm-model }}
+      run: |
+        BASE_REF="${MP_DIFF}"
+        if [ -z "$BASE_REF" ]; then
+          if [ -n "${{ github.base_ref }}" ]; then
+            BASE_REF="origin/${{ github.base_ref }}"
+          else
+            BASE_REF="HEAD~1"
+          fi
+        fi
+
+        ARGS=(--diff "$BASE_REF" --coverage-mode "$MP_COVERAGE_MODE" --min-kill "$MP_MIN_KILL" --no-anim --markdown)
+        [ -n "$MP_TEST" ] && ARGS+=(--test "$MP_TEST")
+        [ -n "$MP_INTENT" ] && ARGS+=(--intent "$MP_INTENT")
+        [ "$MP_ENFORCE" = "true" ] && ARGS+=(--enforce)
+        [ "$MP_ADV" = "true" ] && ARGS+=(--adversarial-falsify)
+        [ "$MP_REG_ONLY" = "true" ] && ARGS+=(--regressions-only)
+        [ "$MP_SELF_HEAL" = "true" ] && ARGS+=(--self-heal)
+        [ "$MP_AIR_GAPPED" = "true" ] && ARGS+=(--air-gapped)
+        [ -n "$MP_SARIF" ] && ARGS+=(--sarif "$MP_SARIF")
+        [ -n "$MP_LLM_URL" ] && ARGS+=(--llm-url "$MP_LLM_URL")
+        [ -n "$MP_LLM_MODEL" ] && ARGS+=(--llm-model "$MP_LLM_MODEL")
+
+        MD_OUT="mutaproof-summary.md"
+        set +e
+        node "${{ github.action_path }}/packages/check-diff/dist/conclave-diff.cjs" "${ARGS[@]}" > "$MD_OUT"
+        STATUS=$?
+        set -e
+
+        if [ -f "$MD_OUT" ]; then
+          cat "$MD_OUT" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        echo "markdown-file=$MD_OUT" >> "$GITHUB_OUTPUT"
+        echo "sarif-file=$MP_SARIF" >> "$GITHUB_OUTPUT"
+        echo "exit-code=$STATUS" >> "$GITHUB_OUTPUT"
+        exit "$STATUS"

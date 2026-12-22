@@ -17,13 +17,15 @@ const sub = rawArgs[0];
 if (!sub || sub === '--help' || sub === '-h' || sub === 'help') {
   console.log(
     [
-      'Conclave — Open-Source ACH ("Verify, Don\'t Opine") & Zero-Dep MCP Schema Pinning',
+      'MutaProof (formerly Conclave) — Verify, Don\'t Opine (Tier-0 $0 CG-AMHR -> Tier-1 Falsifier -> Tier-2 Joint Self-Healer)',
       '',
       'Commands:',
-      '  conclave check-diff [options] [files...]   Hybrid Semantic + AST diff check, warm Python/Vitest runners, latent-bug verifier, --apply-tests, --mcp',
-      '  conclave mcp-pin [options] -- <cmd>        Zero-dependency MCP tool-schema SHA-256 TOFU pinning proxy (stdio & HTTP)',
+      '  mutaproof init [--preset ...]              Interactive feature-toggle setup wizard (.mutaproof.json, workflow, MCP, agent rules)',
+      '  mutaproof demo                             Preview combined CLI animation & live HUD',
+      '  mutaproof check-diff [options] [files...]  Tier-0 CG-AMHR + Spec-Contract + Tier-1/Tier-2 verification (--mcp for coding agents)',
+      '  mutaproof mcp-pin [options] -- <cmd>       Zero-dependency MCP tool-schema SHA-256 TOFU pinning proxy (stdio & HTTP)',
       '',
-      'Run `conclave check-diff --help` or `conclave mcp-pin --help` for full options.'
+      'Run `mutaproof --help` or `mutaproof mcp-pin --help` for full options.'
     ].join('\n')
   );
   process.exit(0);

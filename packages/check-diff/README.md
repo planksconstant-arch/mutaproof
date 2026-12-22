@@ -1,41 +1,50 @@
-# `@conclave/check-diff` (`conclave-diff`)
+# `mutaproof` — MutaProof ("Verify, Don't Opine")
 
-**Self-Contained, Zero-Dependency Open-Source ACH ("Verify, Don't Opine") — Hybrid Semantic + AST Diff Check, Warm Python & Vitest Runners, Mechanically Verified Latent-Bug Detection, Auto-Verified 1-Click Regression Tests, Focused 1-Tool MCP Server, and CI-Only Ed25519 `in-toto` v1 Attestations.**
+**Zero-runtime-dependency PR verification & closed-loop self-healing engine** *(formerly Conclave)*:
 
-- **Zero runtime dependencies:** single bundled executable (`dist/conclave-diff.cjs`, Node.js `>= 22.14.0`).
-- **Verify, Don't Opine:** never posts an unverified LLM opinion:
-  - **Proven Test Gaps:** injects each fault into an isolated reusable worker mirror and proves your real test suite stayed green (`exit 0`).
-  - **Proven Production Bugs (`PROVEN_PRODUCTION_BUG`):** probes surviving under-tested branches and mechanically runs repro scripts against **unmodified** code — reporting a bug ONLY when it triggers a real runtime crash or assertion failure.
-  - **Auto-Verified Regression Tests (`--apply-tests`):** executes every proposed test on your PR (`PASS`) and on the injected bug (`FAIL`) before showing or applying it (with automatic regression rollback).
-- **Warm Single-Process In-Memory Runners:** boots `pytest` (Python) or `Vitest` `vmThreads` (TypeScript) once per worker instead of cold-spawning processes per mutant.
+- **Tier-0 (`$0.0000` API cost, zero LLM):** Coverage-Guided Structural AST-Modulo-Refactoring Hunk Revert (`CG-AMHR`), 6-language diff-scoped mutation (Python, TS/JS, Go, Rust, Ruby, Java), POSIX `os.fork()` CoW warm isolation, syscall-free async Python coverage, source-mapped Jest/V8 coverage, active differential crash fuzzer, and a prompt-injection-safe Zero-LLM Executable Spec-Contract Oracle (`--intent` / doctests / JSDoc).
+- **Tier-1 (Opt-in `--adversarial-falsify`):** Execution-Guided 3-Gate Adversarial Spec-Falsification with Gate-3C intentional-change filtering — emits **only mechanically executed failing counterexample tests** (`T_adv`), never speculative text opinions.
+- **Tier-2 (Opt-in `--self-heal`):** Joint Multi-Counterexample Closed-Loop Verified Self-Healer — synthesizes one minimal surgical patch satisfying **all** proven Tier-1 counterexamples (`T_adv_1 ... T_adv_k`) AND 100% of existing repository tests simultaneously, with atomic transactional rollback if any check fails.
+- **Enterprise & Supply-Chain Ready:** `--air-gapped` egress enforcement, OASIS SARIF 2.1.0, CI-only Ed25519 `in-toto` Statement v1 attestations, interactive feature-toggle CLI (`mutaproof init`), standalone GitHub Action (`action.yml`), and 1-tool MCP server (`mutaproof --mcp`).
 
-## 10-Second Usage
+## 10-Second Quick Start
 
 ```bash
-# Zero-config advisory PR check (auto-detects pytest / vitest / node --test / go test / cargo test)
-npx @conclave/check-diff --diff HEAD --markdown
+# 1. Interactive arrow-key feature-toggle installer (writes .mutaproof.json, GitHub Actions, .mcp.json, AGENTS.md)
+npx mutaproof init
 
-# Live LLM ACH domain faults + auto-verified regression tests + safe --apply-tests
-CONCLAVE_ACH_LLM_URL=http://127.0.0.1:11434/v1 CONCLAVE_ACH_LLM_MODEL=qwen2.5-coder:7b \
-  npx @conclave/check-diff --diff origin/main --intent "Preserve Sentinel identity on copy/pickle" --markdown --apply-tests
+# 2. Preview combined CLI animation + live telemetry HUD + verdict card
+npx mutaproof demo
 
-# CI-only Ed25519 in-toto Statement v1 attestation (refuses local same-host signing!)
-CI=true CONCLAVE_AUTHORITY_PRIVATE_KEY_PEM="$CI_ED25519_KEY" \
-  npx @conclave/check-diff --diff origin/main --attest .conclave/pr.intoto.json
-npx @conclave/check-diff --verify-attestation .conclave/pr.intoto.json --trusted-key ci-authority.pub.pem
+# 3. Zero-config, Zero-LLM ($0.0000) PR verification
+npx mutaproof --diff HEAD~1 --markdown
+
+# 4. Toggle features non-interactively
+npx mutaproof config --disable activeFuzzer --enable selfHeal
 ```
 
-## Mount as a Focused 1-Tool MCP Server in Claude Code / Cursor / Antigravity
+## GitHub Actions (1-Line Drop-In)
 
-Add to `.mcp.json` or `.cursor/mcp.json` (exposes **strictly 1 tool**: `conclave_check_diff`):
+```yaml
+- uses: planksconstant-arch/mutaproof@v1
+  with:
+    coverage-mode: auto
+    sarif: mutaproof.sarif
+```
+
+## Coding-Agent MCP Server (Claude Code / Cursor / Antigravity)
+
+`npx mutaproof init` automatically writes `.mcp.json` (plus pre-commit/PR agent rules in `AGENTS.md` and `.cursor/rules/mutaproof-pre-pr.mdc`):
 
 ```json
 {
   "mcpServers": {
-    "conclave-diff": {
+    "mutaproof": {
       "command": "npx",
-      "args": ["@conclave/check-diff", "--mcp"]
+      "args": ["-y", "mutaproof", "--mcp", "--workspace", "."]
     }
   }
 }
 ```
+
+> Backward compatibility: the legacy binary alias `conclave-diff` and `.conclave.json` configs remain 100% supported.

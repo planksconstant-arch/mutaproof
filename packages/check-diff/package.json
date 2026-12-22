@@ -1,21 +1,25 @@
 {
-  "name": "@conclave/check-diff",
-  "version": "2.0.0",
-  "description": "Self-contained, zero-dependency Open-Source ACH ('Verify, Don't Opine') — Hybrid Semantic + AST diff-scoped fault injection, warm Python & Vitest runners, mechanically verified latent-bug detection, auto-verified 1-click regression tests, 1-tool MCP server, and CI-only Ed25519 in-toto v1 attestations.",
+  "name": "mutaproof",
+  "version": "1.0.0",
+  "description": "MutaProof ('Verify, Don't Opine') — Zero-runtime-dependency PR verification & closed-loop self-healing engine: Tier-0 ($0.0000) CG-AMHR + Spec-Contract Oracle, Tier-1 3-Gate Adversarial Spec-Falsification, Tier-2 Joint Multi-Counterexample Verified Self-Healer, MCP server, and CI-only Ed25519 in-toto v1 attestations.",
   "license": "Apache-2.0",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
+    "mutaproof": "./dist/conclave-diff.cjs",
     "conclave-diff": "./dist/conclave-diff.cjs"
   },
   "files": [
     "dist/conclave-diff.cjs",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "keywords": [
+    "mutaproof",
     "mutation-testing",
     "semantic-mutation",
+    "self-healing",
     "ach",
     "in-toto",
     "ai-code-review",

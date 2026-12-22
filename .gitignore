@@ -4,6 +4,9 @@ node_modules/
 
 # Build artifacts
 dist/
+!packages/check-diff/dist/
+packages/check-diff/dist/*
+!packages/check-diff/dist/conclave-diff.cjs
 build/
 coverage/
 .coverage
