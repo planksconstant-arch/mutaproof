@@ -1,0 +1,244 @@
+{
+  "generatedAt": "2026-12-22T15:33:10.492Z",
+  "protocol": "MutaProof v19.0 Iterative 2-Round CEGIS (Falsify <-> Joint Heal) + Diff-Hunk Context + Base Sibling-Test Grounding on N = 8 Official UNRESOLVED SWE-bench Verified Patches",
+  "summary": {
+    "totalEvaluated": 8,
+    "tier1Detected": 5,
+    "cegisBlindHealed": 3,
+    "cegisConvergedFixedPoint": 3,
+    "officialSweBenchRescued": 1,
+    "rescueRatePct": 12.5,
+    "rescueRateGivenBlindHealPct": 33.3
+  },
+  "results": [
+    {
+      "id": "sympy__sympy-20916",
+      "repo": "sympy/sympy",
+      "agentKey": "gpt-5-2-codex",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "roundsExecuted": 1,
+      "converged": true,
+      "totalFindingsDiscovered": 0,
+      "totalCounterexamplesHealed": 0,
+      "blindCegisHealed": false,
+      "officialSweRescued": false,
+      "rounds": [
+        {
+          "round": 1,
+          "newFindingsCount": 0,
+          "accumulatedFindingsCount": 0,
+          "healed": false,
+          "attempts": 0,
+          "counterexamplesPassed": 0
+        }
+      ],
+      "elapsedMs": 113157,
+      "officialPostHealExcerpt": ""
+    },
+    {
+      "id": "django__django-15127",
+      "repo": "django/django",
+      "agentKey": "gemini-3-pro-high",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "roundsExecuted": 2,
+      "converged": true,
+      "totalFindingsDiscovered": 2,
+      "totalCounterexamplesHealed": 2,
+      "blindCegisHealed": true,
+      "officialSweRescued": true,
+      "rounds": [
+        {
+          "round": 1,
+          "newFindingsCount": 2,
+          "accumulatedFindingsCount": 2,
+          "healed": true,
+          "attempts": 1,
+          "counterexamplesPassed": 2
+        },
+        {
+          "round": 2,
+          "newFindingsCount": 0,
+          "accumulatedFindingsCount": 2,
+          "healed": true,
+          "attempts": 0,
+          "counterexamplesPassed": 2
+        }
+      ],
+      "elapsedMs": 197159,
+      "unifiedFixDiff": "--- a/django/contrib/messages/storage/base.py\n+++ b/django/contrib/messages/storage/base.py\n- from django.conf import settings\nfrom django.contrib.messages import constants, utils\n\nLEVEL_TAGS = utils.get_level_tags()\n+ from django.conf import settings\nfrom django.contrib.messages import constants, utils\nfrom django.core.signals import setting_changed\nfrom django.dispatch import receiver\n\nLEVEL_TAGS = utils.get_level_tags()\n\n\n@receiver(setting_changed)\ndef _update_level_tags(setting, **kwargs):\n    if setting == 'MESSAGE_TAGS':\n        LEVEL_TAGS.clear()\n        LEVEL_TAGS.update(utils.get_level_tags())\n\n--- a/django/contrib/messages/storage/base.py\n+++ b/django/contrib/messages/storage/base.py\n-     @property\n    def level_tag(self):\n        return utils.get_level_tags().get(self.level, '')\n+     @property\n    def level_tag(self):\n        return LEVEL_TAGS.get(self.level, '')",
+      "officialPostHealExcerpt": "System check identified no issues (0 silenced).\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK"
+    },
+    {
+      "id": "django__django-11790",
+      "repo": "django/django",
+      "agentKey": "gpt-5-2-codex",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "roundsExecuted": 2,
+      "converged": true,
+      "totalFindingsDiscovered": 3,
+      "totalCounterexamplesHealed": 3,
+      "blindCegisHealed": true,
+      "officialSweRescued": false,
+      "rounds": [
+        {
+          "round": 1,
+          "newFindingsCount": 3,
+          "accumulatedFindingsCount": 3,
+          "healed": true,
+          "attempts": 1,
+          "counterexamplesPassed": 3
+        },
+        {
+          "round": 2,
+          "newFindingsCount": 0,
+          "accumulatedFindingsCount": 3,
+          "healed": true,
+          "attempts": 0,
+          "counterexamplesPassed": 3
+        }
+      ],
+      "elapsedMs": 254725,
+      "unifiedFixDiff": "--- a/django/contrib/auth/forms.py\n+++ b/django/contrib/auth/forms.py\n-         # Set the max length and label for the \"username\" field.\n        self.username_field = UserModel._meta.get_field(UserModel.USERNAME_FIELD)\n        self.fields['username'].max_length = self.username_field.max_length or 254\n        self.fields['username'].widget.attrs['maxlength'] = str(self.fields['username'].max_length)\n        if self.fields['username'].label is None:\n            self.fields['username'].label = capfirst(self.username_field.verbose_name)\n+         # Set the max length and label for the \"username\" field.\n        self.username_field = UserModel._meta.get_field(UserModel.USERNAME_FIELD)\n        self.fields['username'].max_length = self.username_field.max_length or 254\n        for attr, value in self.fields['username'].widget_attrs(self.fields['username'].widget).items():\n            self.fields['username'].widget.attrs.setdefault(attr, value)\n        if self.fields['username'].label is None:\n            self.fields['username'].label = capfirst(self.username_field.verbose_name)",
+      "officialPostHealExcerpt": "^^^^^^^^^^^^^^^^\n  File \"/home/namish/tc/swebench-v9-work/repos/django__django/tests/auth_tests/test_forms.py\", line 426, in test_username_field_max_length_matches_user_model\n    self.assertEqual(form.fields['username'].widget.attrs.get('maxlength'), 255)\nAssertionError: '255' != 255\n\n----------------------------------------------------------------------\nRan 79 tests in 0.117s\n\nFAILED (failures=2)"
+    },
+    {
+      "id": "django__django-14534",
+      "repo": "django/django",
+      "agentKey": "gpt-5-2-codex",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "roundsExecuted": 1,
+      "converged": true,
+      "totalFindingsDiscovered": 0,
+      "totalCounterexamplesHealed": 0,
+      "blindCegisHealed": false,
+      "officialSweRescued": false,
+      "rounds": [
+        {
+          "round": 1,
+          "newFindingsCount": 0,
+          "accumulatedFindingsCount": 0,
+          "healed": false,
+          "attempts": 0,
+          "counterexamplesPassed": 0
+        }
+      ],
+      "elapsedMs": 95684,
+      "officialPostHealExcerpt": ""
+    },
+    {
+      "id": "sympy__sympy-18698",
+      "repo": "sympy/sympy",
+      "agentKey": "gemini-3-pro-high",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "roundsExecuted": 1,
+      "converged": false,
+      "totalFindingsDiscovered": 3,
+      "totalCounterexamplesHealed": 0,
+      "blindCegisHealed": false,
+      "officialSweRescued": false,
+      "rounds": [
+        {
+          "round": 1,
+          "newFindingsCount": 3,
+          "accumulatedFindingsCount": 3,
+          "healed": false,
+          "attempts": 2,
+          "counterexamplesPassed": 3,
+          "failureReason": "Repair fixed all 3 counterexample(s) but BROKE existing test suite: wers) order of polynomial \"\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n                                DO *NOT* COMMIT!                                \n=========================== short test summary info ============================\nFAILED sympy/polys/tests/test_polytools.py::test_factor_terms - assert (1, [(...\n1 failed, 147 passed, 1 xfailed, 212 warnings in 3.01s\n\n"
+        }
+      ],
+      "elapsedMs": 266249,
+      "officialPostHealExcerpt": ""
+    },
+    {
+      "id": "sympy__sympy-23413",
+      "repo": "sympy/sympy",
+      "agentKey": "gpt-5-2-codex",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "roundsExecuted": 1,
+      "converged": false,
+      "totalFindingsDiscovered": 4,
+      "totalCounterexamplesHealed": 0,
+      "blindCegisHealed": false,
+      "officialSweRescued": false,
+      "rounds": [
+        {
+          "round": 1,
+          "newFindingsCount": 4,
+          "accumulatedFindingsCount": 4,
+          "healed": false,
+          "attempts": 2,
+          "counterexamplesPassed": 4,
+          "failureReason": "Repair fixed all 4 counterexample(s) but BROKE existing test suite: table/how-to/capture-warnings.html\n                                DO *NOT* COMMIT!                                \n=========================== short test summary info ============================\nFAILED sympy/matrices/tests/test_normalforms.py::test_hermite_normal - assert...\nFAILED sympy/polys/matrices/tests/test_normalforms.py::test_hermite_normal - ...\n2 failed, 3 passed, 4 warnings in 0.29s\n\n"
+        }
+      ],
+      "elapsedMs": 230745,
+      "officialPostHealExcerpt": ""
+    },
+    {
+      "id": "sympy__sympy-22080",
+      "repo": "sympy/sympy",
+      "agentKey": "claude-4-6-opus",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "roundsExecuted": 2,
+      "converged": true,
+      "totalFindingsDiscovered": 2,
+      "totalCounterexamplesHealed": 2,
+      "blindCegisHealed": true,
+      "officialSweRescued": false,
+      "rounds": [
+        {
+          "round": 1,
+          "newFindingsCount": 2,
+          "accumulatedFindingsCount": 2,
+          "healed": true,
+          "attempts": 2,
+          "counterexamplesPassed": 2
+        },
+        {
+          "round": 2,
+          "newFindingsCount": 0,
+          "accumulatedFindingsCount": 2,
+          "healed": true,
+          "attempts": 0,
+          "counterexamplesPassed": 2
+        }
+      ],
+      "elapsedMs": 198918,
+      "unifiedFixDiff": "--- a/sympy/printing/precedence.py\n+++ b/sympy/printing/precedence.py\n-     \"KroneckerProduct\": PRECEDENCE[\"Mul\"],\n    \"Equality\": PRECEDENCE[\"Mul\"],\n    \"Unequality\": PRECEDENCE[\"Mul\"],\n    \"Mod\": PRECEDENCE[\"Add\"],\n}\n+     \"KroneckerProduct\": PRECEDENCE[\"Mul\"],\n    \"Equality\": PRECEDENCE[\"Mul\"],\n    \"Unequality\": PRECEDENCE[\"Mul\"],\n}\n\n--- a/sympy/printing/pycode.py\n+++ b/sympy/printing/pycode.py\n-     def _print_Mod(self, expr):\n        PREC = precedence(expr)\n        return ('{} % {}'.format(*map(lambda x: self.parenthesize(x, PREC), expr.args)))\n+     def parenthesize(self, item, level, strict=False):\n        if item.__class__.__name__ == 'Mod':\n            if (40 < level) or ((not strict) and 40 <= level):\n                return \"(%s)\" % self._print(item)\n        return super(AbstractPythonCodePrinter, self).parenthesize(item, level, strict=strict)\n\n    def _print_Mod(self, expr):\n        PREC = precedence(expr)\n        return ('{} % {}'.format(*map(lambda x: self.parenthesize(x, PREC), expr.args)))",
+      "officialPostHealExcerpt": "n is deprecated\",\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n                                DO *NOT* COMMIT!                                \n=========================== short test summary info ============================\nFAILED sympy/codegen/tests/test_rewriting.py::test_create_expand_pow_optimization\n1 failed, 96 passed, 53 skipped, 1 xfailed, 168 warnings in 1.91s"
+    },
+    {
+      "id": "sympy__sympy-20428",
+      "repo": "sympy/sympy",
+      "agentKey": "claude-4-6-opus",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "roundsExecuted": 1,
+      "converged": true,
+      "totalFindingsDiscovered": 0,
+      "totalCounterexamplesHealed": 0,
+      "blindCegisHealed": false,
+      "officialSweRescued": false,
+      "rounds": [
+        {
+          "round": 1,
+          "newFindingsCount": 0,
+          "accumulatedFindingsCount": 0,
+          "healed": false,
+          "attempts": 0,
+          "counterexamplesPassed": 0
+        }
+      ],
+      "elapsedMs": 197964,
+      "officialPostHealExcerpt": ""
+    }
+  ]
+}

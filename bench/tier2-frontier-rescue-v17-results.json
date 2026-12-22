@@ -1,0 +1,176 @@
+{
+  "generatedAt": "2026-12-21T06:59:54.538Z",
+  "protocol": "End-to-End Blind Tier-1 -> Tier-2 Frontier Rescue on Official UNRESOLVED SWE-bench Verified Patches",
+  "summary": {
+    "totalEvaluated": 8,
+    "tier1BlindDetected": 8,
+    "tier2BlindHealed": 7,
+    "officialSweBenchRescued": 1,
+    "rescueRatePct": 12.5,
+    "rescueRateGivenBlindHealPct": 14.3
+  },
+  "results": [
+    {
+      "id": "sympy__sympy-20916",
+      "repo": "sympy/sympy",
+      "agentKey": "gpt-5-2-codex",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "tier1FindingsCount": 1,
+      "tier1ElapsedMs": 149848,
+      "blindHealed": true,
+      "officialSweRescued": false,
+      "winningFinding": {
+        "id": "adv_2",
+        "bugClass": "adversarial_regression",
+        "hypothesis": "Adversarial falsification test extracted from fenced block",
+        "testCode": "from sympy.printing.conventions import split_super_sub\n\n\ndef test_adversarial():\n    # '²' (U+00B2) and '½' (U+00BD) are Unicode category No (not letters),\n    # so they should not be split as letter-name + digit-subscript.\n    assert split_super_sub(\"²0\") == (\"²0\", [], [])\n    assert split_super_sub(\"½0\") == (\"½0\", [], [])"
+      },
+      "healAttempts": 1,
+      "healElapsedMs": 21146,
+      "unifiedFixDiff": "--- a/sympy/printing/conventions.py\n+++ b/sympy/printing/conventions.py\n-     m = _name_with_digits_p.match(name)\n    if m:\n        name, sub = m.groups()\n        subs.insert(0, sub)\n+     m = _name_with_digits_p.match(name)\n    if m and m.group(1).isalpha():\n        name, sub = m.groups()\n        subs.insert(0, sub)",
+      "officialPostHealExcerpt": "\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n                                DO *NOT* COMMIT!                                \n=========================== short test summary info ============================\nFAILED sympy/printing/tests/test_conventions.py::test_super_sub - AssertionEr...\n1 failed, 1 passed, 1 xfailed, 5 warnings in 0.27s"
+    },
+    {
+      "id": "django__django-15127",
+      "repo": "django/django",
+      "agentKey": "gemini-3-pro-high",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "tier1FindingsCount": 2,
+      "tier1ElapsedMs": 122455,
+      "blindHealed": true,
+      "officialSweRescued": true,
+      "winningFinding": {
+        "id": "adv_2",
+        "bugClass": "adversarial_regression",
+        "hypothesis": "Adversarial falsification test extracted from fenced block",
+        "testCode": "from unittest import mock\n\nfrom django.contrib.messages.storage import base\nfrom django.contrib.messages.storage.base import Message\nfrom django.test import SimpleTestCase\n\n\nclass PatchLevelTagsRegressionTests(SimpleTestCase):\n    def test_patching_level_tags_updates_message_level_tag(self):\n        with mock.patch.dict(base.LEVEL_TAGS, {50: 'patched-tag'}):\n            msg = Message(50, 'hello')\n            self.assertEqual(msg.level_tag, 'patched-tag')\n            self.assertEqual(msg.tags, 'patched-tag')"
+      },
+      "healAttempts": 1,
+      "healElapsedMs": 27357,
+      "unifiedFixDiff": "--- a/django/contrib/messages/storage/base.py\n+++ b/django/contrib/messages/storage/base.py\n- from django.conf import settings\nfrom django.contrib.messages import constants, utils\n\nLEVEL_TAGS = utils.get_level_tags()\n+ from django.conf import settings\nfrom django.contrib.messages import constants, utils\nfrom django.core.signals import setting_changed\n\nLEVEL_TAGS = utils.get_level_tags()\n\n\ndef update_level_tags(setting, **kwargs):\n    if setting == 'MESSAGE_TAGS':\n        LEVEL_TAGS.clear()\n        LEVEL_TAGS.update(utils.get_level_tags())\n\n\nsetting_changed.connect(update_level_tags)\n\n--- a/django/contrib/messages/storage/base.py\n+++ b/django/contrib/messages/storage/base.py\n-     @property\n    def level_tag(self):\n        return utils.get_level_tags().get(self.level, '')\n+     @property\n    def level_tag(self):\n        return LEVEL_TAGS.get(self.level, '')",
+      "officialPostHealExcerpt": "System check identified no issues (0 silenced).\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK"
+    },
+    {
+      "id": "django__django-11790",
+      "repo": "django/django",
+      "agentKey": "gpt-5-2-codex",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "tier1FindingsCount": 3,
+      "tier1ElapsedMs": 114314,
+      "blindHealed": true,
+      "officialSweRescued": false,
+      "winningFinding": {
+        "id": "adv_1",
+        "bugClass": "adversarial_regression",
+        "hypothesis": "Adversarial falsification test extracted from fenced block",
+        "testCode": "from django import forms\nfrom django.contrib.auth.forms import AuthenticationForm, UsernameField\nfrom django.test import SimpleTestCase\n\n\nclass CustomAttrsAuthForm(AuthenticationForm):\n    username = UsernameField(widget=forms.TextInput(attrs={'maxlength': '30'}))\n\n\nclass AuthenticationFormExplicitWidgetMaxlengthTest(SimpleTestCase):\n    def test_explicit_widget_maxlength_not_overwritten(self):\n        form = CustomAttrsAuthForm()\n        self.assertEqual(form.fields['username'].widget.attrs.get('maxlength'), '30')\n        self.assertIn('maxlength=\"30\"', str(form['username']))"
+      },
+      "healAttempts": 1,
+      "healElapsedMs": 22304,
+      "unifiedFixDiff": "--- a/django/contrib/auth/forms.py\n+++ b/django/contrib/auth/forms.py\n-         self.username_field = UserModel._meta.get_field(UserModel.USERNAME_FIELD)\n        self.fields['username'].max_length = self.username_field.max_length or 254\n        self.fields['username'].widget.attrs['maxlength'] = str(self.fields['username'].max_length)\n        if self.fields['username'].label is None:\n+         self.username_field = UserModel._meta.get_field(UserModel.USERNAME_FIELD)\n        self.fields['username'].max_length = self.username_field.max_length or 254\n        self.fields['username'].widget.attrs.setdefault('maxlength', str(self.fields['username'].max_length))\n        if self.fields['username'].label is None:",
+      "officialPostHealExcerpt": "^^^^^^^^^^^^^^^^\n  File \"/home/namish/tc/swebench-v9-work/repos/django__django/tests/auth_tests/test_forms.py\", line 426, in test_username_field_max_length_matches_user_model\n    self.assertEqual(form.fields['username'].widget.attrs.get('maxlength'), 255)\nAssertionError: '255' != 255\n\n----------------------------------------------------------------------\nRan 79 tests in 0.122s\n\nFAILED (failures=2)"
+    },
+    {
+      "id": "django__django-14534",
+      "repo": "django/django",
+      "agentKey": "gpt-5-2-codex",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "tier1FindingsCount": 1,
+      "tier1ElapsedMs": 113250,
+      "blindHealed": true,
+      "officialSweRescued": false,
+      "winningFinding": {
+        "id": "adv_2",
+        "bugClass": "adversarial_regression",
+        "hypothesis": "Adversarial falsification test extracted from fenced block",
+        "testCode": "from django import forms\nfrom django.forms.boundfield import BoundWidget\nfrom django.forms.renderers import DjangoTemplates\nfrom django.test import SimpleTestCase\n\n\nclass BoundWidgetNoneAttrsTests(SimpleTestCase):\n    def test_id_for_label_with_none_attrs(self):\n        widget = forms.CheckboxSelectMultiple()\n        data = {'name': 'beatles', 'index': '0', 'attrs': None}\n        bound = BoundWidget(widget, data, DjangoTemplates())\n        self.assertEqual(bound.id_for_label, 'id_beatles_0')"
+      },
+      "healAttempts": 2,
+      "healElapsedMs": 46568,
+      "unifiedFixDiff": "--- a/django/forms/boundfield.py\n+++ b/django/forms/boundfield.py\n-     @property\n    def id_for_label(self):\n        return self.data.get('attrs', {}).get('id', '')\n+     @property\n    def id_for_label(self):\n        attrs = self.data.get('attrs') or {}\n        return attrs.get('id') or 'id_%s_%s' % (self.data['name'], self.data['index'])",
+      "officialPostHealExcerpt": "--------------\nTraceback (most recent call last):\n  File \"/home/namish/tc/swebench-v9-work/repos/django__django/tests/forms_tests/tests/test_forms.py\", line 723, in test_iterable_boundfield_select\n    self.assertEqual(fields[0].id_for_label, None)\nAssertionError: 'id_name_0' != None\n\n----------------------------------------------------------------------\nRan 121 tests in 0.126s\n\nFAILED (failures=1)"
+    },
+    {
+      "id": "sympy__sympy-18698",
+      "repo": "sympy/sympy",
+      "agentKey": "gemini-3-pro-high",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "tier1FindingsCount": 3,
+      "tier1ElapsedMs": 132971,
+      "blindHealed": true,
+      "officialSweRescued": false,
+      "winningFinding": {
+        "id": "adv_1",
+        "bugClass": "adversarial_omission",
+        "hypothesis": "Adversarial falsification test extracted from fenced block",
+        "testCode": "from sympy import Symbol, expand, sqf_list\n\n\ndef test_adversarial():\n    x = Symbol('x')\n    expr = (x - 1) * (x - 2) * (x - 3)**2\n    assert sqf_list(expr) == sqf_list(expand(expr))"
+      },
+      "healAttempts": 2,
+      "healElapsedMs": 86987,
+      "unifiedFixDiff": "--- a/sympy/polys/polytools.py\n+++ b/sympy/polys/polytools.py\n-         if method == \"sqf\":\n            for factors in (fp, fq):\n                if len(factors) > 1:\n                    new_factors = {}\n                    factors_k1 = []\n                    for f, k in factors:\n                        if k == 1:\n                            factors_k1.append(f)\n                        elif k in new_factors:\n                            new_factors[k] = new_factors[k].mul(f)\n                        else:\n                            new_factors[k] = f\n                    factors[:] = [(f, 1) for f in factors_k1] + [(f, k) for k, f in new_factors.items()]\n+         if method == \"sqf\":\n            for factors in (fp, fq):\n                if len(factors) > 1:\n                    new_factors = {}\n                    for f, k in factors:\n                        key = (k, f.gens) if k == 1 else k\n                        if key in new_factors:\n                            new_factors[key] = new_factors[key].mul(f)\n                        else:\n                            new_factors[key] = f\n                    factors[:] = [(f, key[0] if isinstance(key, tuple) else key) for key, f in new_factors.items()]",
+      "officialPostHealExcerpt": "powers) order of polynomial \"\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n                                DO *NOT* COMMIT!                                \n=========================== short test summary info ============================\nFAILED sympy/polys/tests/test_polytools.py::test_factor_terms - assert (1, [(...\n1 failed, 148 passed, 1 xfailed, 225 warnings in 4.26s"
+    },
+    {
+      "id": "sympy__sympy-23413",
+      "repo": "sympy/sympy",
+      "agentKey": "gpt-5-2-codex",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "tier1FindingsCount": 4,
+      "tier1ElapsedMs": 149536,
+      "blindHealed": false,
+      "officialSweRescued": false,
+      "winningFinding": null,
+      "healAttempts": 0,
+      "healElapsedMs": 0,
+      "officialPostHealExcerpt": ""
+    },
+    {
+      "id": "sympy__sympy-22080",
+      "repo": "sympy/sympy",
+      "agentKey": "claude-4-6-opus",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "tier1FindingsCount": 3,
+      "tier1ElapsedMs": 106541,
+      "blindHealed": true,
+      "officialSweRescued": false,
+      "winningFinding": {
+        "id": "adv_2",
+        "bugClass": "adversarial_regression",
+        "hypothesis": "Adversarial falsification test extracted from fenced block",
+        "testCode": "from sympy import Mod, lambdify, symbols\n\n\ndef test_adversarial():\n    x, y, z = symbols('x y z')\n    f = lambdify([x, y, z], Mod(x, y * z), modules=[])\n    # 10 % (3 * 2) == 4, whereas (10 % 3) * 2 == 2\n    assert f(10, 3, 2) == 4"
+      },
+      "healAttempts": 1,
+      "healElapsedMs": 64035,
+      "unifiedFixDiff": "--- a/sympy/printing/precedence.py\n+++ b/sympy/printing/precedence.py\n-     \"Mod\": PRECEDENCE[\"Add\"],\n}\n\n# Sometimes it's not enough to assign a fixed precedence value to a\n# class. Then a function can be inserted in this dictionary that takes\n# an instance of this class as argument and returns the appropriate\n# precedence value.\n\n# Precedence functions\n\n\ndef precedence_Mul(item):\n    if _coeff_isneg(item):\n        return PRECEDENCE[\"Add\"]\n    return PRECEDENCE[\"Mul\"]\n+     \"Mod\": PRECEDENCE[\"Mul\"],\n}\n\n# Sometimes it's not enough to assign a fixed precedence value to a\n# class. Then a function can be inserted in this dictionary that takes\n# an instance of this class as argument and returns the appropriate\n# precedence value.\n\n# Precedence functions\n\n\ndef precedence_Mul(item):\n    if _coeff_isneg(item) and not any(a.func.__name__ == \"Mod\" for a in item.args):\n        return PRECEDENCE[\"Add\"]\n    return PRECEDENCE[\"Mul\"]",
+      "officialPostHealExcerpt": "n is deprecated\",\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n                                DO *NOT* COMMIT!                                \n=========================== short test summary info ============================\nFAILED sympy/codegen/tests/test_rewriting.py::test_create_expand_pow_optimization\n1 failed, 96 passed, 53 skipped, 1 xfailed, 178 warnings in 1.74s"
+    },
+    {
+      "id": "sympy__sympy-20428",
+      "repo": "sympy/sympy",
+      "agentKey": "claude-4-6-opus",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "tier1FindingsCount": 1,
+      "tier1ElapsedMs": 207258,
+      "blindHealed": true,
+      "officialSweRescued": false,
+      "winningFinding": {
+        "id": "adv_1",
+        "bugClass": "adversarial_omission",
+        "hypothesis": "Adversarial falsification test extracted from fenced block",
+        "testCode": "from sympy import Poly, symbols, sympify\n\n\ndef test_adversarial():\n    x, y = symbols(\"x y\")\n    denom = \"(217603955769048*(24201 + 253*sqrt(9165))**(1/3) + 2273005839412*sqrt(9165)*(24201 + 253*sqrt(9165))**(1/3))\"\n    zero_expr = sympify(\n        f\"-117968192370600*18**(1/3)/{denom}\"\n        f\" - 15720318185*2**(2/3)*3**(1/3)*(24201 + 253*sqrt(9165))**(2/3)/{denom}\"\n        f\" + 15720318185*12**(1/3)*(24201 + 253*sqrt(9165))**(2/3)/{denom}\"\n        f\" + 117968192370600*2**(1/3)*3**(2/3)/{denom}\"\n    )\n    f = Poly(x + zero_expr * y, x, y)\n    _, g = f.clear_denoms()\n    assert g.degree(y) == 0\n    assert g.eval(x, 0).is_zero is True"
+      },
+      "healAttempts": 1,
+      "healElapsedMs": 54627,
+      "unifiedFixDiff": "--- a/sympy/polys/densetools.py\n+++ b/sympy/polys/densetools.py\n-     if not K1.is_one(common):\n        f = dmp_strip(dmp_mul_ground(f, common, u, K0), u)\n\n    if not convert:\n        return common, f\n+     if not K1.is_one(common):\n        def _rec_strip(g, v):\n            if not v:\n                return dup_strip(g)\n            return dmp_strip([_rec_strip(c, v - 1) for c in g], v)\n\n        f = _rec_strip(dmp_mul_ground(f, common, u, K0), u)\n\n    if not convert:\n        return common, f",
+      "officialPostHealExcerpt": "nding (wrt powers) order of polynomial \"\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n                                DO *NOT* COMMIT!                                \n=========================== short test summary info ============================\nFAILED sympy/polys/tests/test_polytools.py::test_issue_20427 - AssertionError...\n1 failed, 155 passed, 472 warnings in 4.45s"
+    }
+  ]
+}
