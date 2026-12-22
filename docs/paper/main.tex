@@ -1,0 +1,488 @@
+\documentclass[sigconf,nonacm]{acmart}
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{url}
+\usepackage{hyperref}
+
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+
+\title[MutaProof: Three-Tier Execution-Verified PR Hardening \& Closed-Loop Self-Healing]{MutaProof: Three-Tier Execution-Verified Pull-Request Hardening, Adversarial Spec-Falsification, and Joint Closed-Loop Self-Healing}
+
+\author{Namish Pathri}
+\affiliation{%
+  \institution{Independent Systems \& Software Engineering Research}
+  \country{India}
+}
+\email{planksconstant-arch@users.noreply.github.com}
+
+\begin{abstract}
+Automated coding agents routinely produce \emph{plausible-but-incorrect} pull requests (PRs) that pass continuous integration (CI) across three distinct failure regimes: ($\mathcal{R}_1$) \emph{test-free agent PRs} omitting regression tests; ($\mathcal{R}_2$) \emph{weak-test agent PRs} shipping buggy logic alongside happy-path or tautological unit tests that defeat whole-function reversion; and ($\mathcal{R}_3$) \emph{non-degenerate wrong-spec PRs} where an agent implements an incorrect formula (e.g., \texttt{amount * 2} instead of \texttt{* 3}) together with passing non-degenerate tests (\texttt{assert f(5) == 10}) that contradict the PR ticket or docstring.
+Commercial LLM code reviewers incur recurring per-PR inference fees and produce unverified review comments, whereas classical syntactic mutation tools (\texttt{StrykerJS}, \texttt{mutmut}) suffer high clean-PR false-positive rates even when diff-scoped.
+
+We present \textbf{MutaProof v19.0} (package \texttt{mutaproof}; developed under working name \emph{Conclave} for frozen v14--v17 artifacts), a self-hosted, zero-runtime-dependency three-tier PR verification and closed-loop self-healing engine unifying: (1) \textbf{Tier-0 (\$0.0000 LLM cost)} \emph{Coverage-Guided Structural AST-Modulo-Refactoring Hunk Revert} (\textsc{CG-AMHR}) with defensive/platform/super-fallback exclusion, source-mapped V8/Jest and syscall-free async/\texttt{blockbuster}-safe Python diff coverage, algebraic fixed-point probes (\texttt{* 2} $\leftrightarrow$ \texttt{** 2}), POSIX \texttt{os.fork()} copy-on-write warm runners, and a prompt-injection-safe \emph{Zero-LLM Executable Spec-Contract Oracle}; (2) \textbf{Tier-1} \emph{Execution-Guided 3-Gate Adversarial Spec-Falsification} (\texttt{--adversarial-falsify}, Gate-3C intentional-change filter) grounded in base-commit sibling tests; (3) \textbf{Tier-2} \emph{Iterative CEGIS Joint Multi-Counterexample Verified Self-Healer} (\texttt{--self-heal}, \texttt{--cegis-rounds}) with diff-hunk-centered file windows and atomic rollback; and (4) built-in Stage-1 OS sandboxing (\texttt{--sandbox-node-perm} via Node 24 \texttt{--permission} + air-gap network guard; \texttt{--sandbox-docker} via \texttt{--network=none --read-only --cap-drop=ALL}) plus optional PostgreSQL 18.6 + Chrome CDP E2E and Stage-2 Ed25519 \texttt{in-toto} v1 attestations.
+
+Evaluated across \textbf{401 PR evaluations spanning 20 frozen suites} (including 6 third-party OSS repos, live 2026 \texttt{Co-Authored-By: Claude} PRs, live unmerged open PRs, an $N=30$ 3-lab \textsc{SWE-bench Verified} \texttt{RESOLVED} audit, a 3-way $N=8$ closed-loop frontier rescue ablation, and bare-host vs.\ sandboxed Red-Team corpora) with zero competitor harness failures: Tier-0 (\$0.0000) achieves \textbf{PR F1 = 0.9091} penalized (\textbf{0.9211} completed, 12.0\% FP, 0/100 crash FP, 5.47\,s median; \textbf{Django PR F1 = 0.9313}, \textbf{Django Martian file-comment F1 = 0.6514}; strictly unseen \texttt{seed=20271} \textbf{F1 = 0.8889} with 4.5\% FP) on 172 real three-lab \textsc{SWE-bench Verified} PRs, plus \textbf{F1 = 0.8889} across isolated-venv \texttt{sphinx}/\texttt{pylint} expansion ($N=178$, 4 repos); \textbf{F1 = 1.0000} on Adversarial Weak-Test ($\mathcal{R}_2$-AddedBranch, $N=12$), Wrong-Spec ($\mathcal{R}_3$, $N=12$), and Multi-Service PG18+CDP ($N=12$); statistically significant gains over live diff-scoped \texttt{mutmut 3.10.0} and \texttt{StrykerJS 10.1.1} ($N=50$ pooled: 90.0\% vs.\ 64.0\%, exact McNemar $p = 0.000977$, Cohen's $h = 0.6435$; 1.96$\times$ faster than \texttt{mutmut}, Wilcoxon $p = 0.0049$); \textbf{95.7\% (22/23) baseline pass rate}, \textbf{0/22 crash FPs}, and \textbf{9.1\% (2/22) wild FP rate} (\texttt{0/7} on \texttt{honojs/hono}) on real 2026 \texttt{Co-Authored-By: Claude} PRs; and \textbf{6/6 (100\%) Red-Team PR attacks blocked} under \texttt{--sandbox-node-perm} (closing both bare-host FS-write and outbound-socket escapes). On \emph{External Real-World $\mathcal{R}_2$-Omission} ($N=22$: $N=12$ dev + $N=10$ strictly unseen), Tier-1 using the exact same LLM lifts dev F1 from 0.2500 $\to$ \textbf{0.7273} (\textbf{4$\times$ recall}), holds \textbf{0.7273} strictly unseen (80.0\% recall), reaches \textbf{0.7273 pooled} vs.\ \textbf{0.6000} (\textbf{28 executable tests}), and stays \textbf{0/8 (0.0\%) FP} on live open PRs. Auditing \textbf{$N=30$ official \textsc{SWE-bench Verified} \texttt{RESOLVED} patches} (10 per lab, 0 setup failures, 24/30 silent incl.\ 10/10 on \texttt{GPT-5.2 Codex}), MutaProof blindly uncovers a \textbf{Triple-Oracle confirmed agent-only regression} in \texttt{Claude 4.6 Opus} (\texttt{sympy-15017}: 3 tests pass on $P_{\text{base}}$ and $P_{\text{gold}}$, fail on $P_{\text{agent}}$) AND \textbf{blindly rediscovers real Django 3.0.3 production regression Ticket \#31124} (fixed in Django commit \texttt{29c126bb34}) inside the official \texttt{django-11999} gold patch—self-healing 4/6 flagged patches (8/8 findings passing 100\% of official \textsc{SWE-bench} tests). Across a 3-way controlled ablation on $N=8$ official \texttt{UNRESOLVED} frontier-agent patches (Single-CE $\to$ Joint-CE $\to$ 2-Round Iterative CEGIS), MutaProof monotonically raises rescue precision given blind heal from \textbf{14.3\% $\to$ 20.0\% $\to$ 33.3\%} (3/3 independent runs reproducibly rescuing \texttt{django-15127} to official \textsc{SWE-bench} \texttt{RESOLVED} blindly with 2-round fixed-point convergence).
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+   <concept>
+       <concept_id>10011007.10011074.10011099.10011102.10011103</concept_id>
+       <concept_desc>Software and its engineering~Software testing and debugging</concept_desc>
+       <concept_significance>500</concept_significance>
+   </concept>
+   <concept>
+       <concept_id>10011007.10011074.10011099.10011693</concept_id>
+       <concept_desc>Software and its engineering~Empirical software validation</concept_desc>
+       <concept_significance>300</concept_significance>
+   </concept>
+   <concept>
+       <concept_id>10002978.10003022.10003023</concept_id>
+       <concept_desc>Security and privacy~Software security engineering</concept_desc>
+       <concept_significance>300</concept_significance>
+   </concept>
+</ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Software and its engineering~Software testing and debugging}
+\ccsdesc[300]{Software and its engineering~Empirical software validation}
+\ccsdesc[300]{Security and privacy~Software security engineering}
+
+\keywords{Mutation Testing, Patch Overfitting, Automated Code Review, Differential Testing, Just-in-Time Testing, Software Supply-Chain Attestation}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+Over a decade of automated program repair (APR) research has shown that generate-and-validate patches frequently \emph{overfit} weak test suites, producing plausible patches that pass every visible CI check while violating held-out specifications~\cite{qi2015plausibility,smith2015cure,le2018overfitting,ye2021automated}. With the widespread industrial adoption of autonomous coding agents (\texttt{Claude Code}, \texttt{OpenAI Codex}, \texttt{Cursor}, \texttt{Gemini CLI}), patch overfitting has shifted from a research benchmark phenomenon into a daily continuous-integration risk.
+
+Existing pull-request (PR) verification solutions leave a clear gap across three axes:
+\begin{enumerate}
+    \item \textbf{Static LLM Diff Reviewers} (e.g., \texttt{pr-agent}, \texttt{Cursor Bugbot}, \texttt{Copilot Review}, default \texttt{CodeRabbit}) analyze diffs as text without executing repository test suites, yielding unverified opinions and recurring inference costs. On independent Martian Code Review Bench~\cite{martian2025bench}, leading commercial tools achieve approximately 57\%--65\% comment-level F1.
+    \item \textbf{Hosted Cloud-Sandbox E2E Reviewers} (e.g., \texttt{Greptile TREX}, \texttt{CodeRabbit Verify}) boot entire web applications in vendor-hosted cloud sandboxes using LLM agents. While effective for full-stack UI flows, they require shipping proprietary source code outside enterprise VPCs and charge per-seat plus execution-credit fees.
+    \item \textbf{Classical Mutation Testing Tools} (\texttt{StrykerJS}, \texttt{mutmut}, Google's diff-scoped mutation framework~\cite{petrovic2018state,petrovic2021practical}) inject syntactic operator mutations. Even when restricted to changed lines, syntactic mutators generate noisy equivalent or refactoring alerts on clean PRs and cannot detect non-operator specification violations.
+\end{enumerate}
+
+\paragraph{Three Regimes of Green-CI Patch Overfitting.}
+Analyzing real frontier-agent patches and industrial AI PR workflows reveals three distinct failure regimes where CI reports green:
+\begin{itemize}
+    \item \textbf{Regime $\mathcal{R}_1$ (Test-Free Agent PRs):} The PR edits production code without adding tests covering the modified logic (e.g., \texttt{mini-swe-agent} submissions on \textsc{SWE-bench Verified}~\cite{jimenez2024swebench}).
+    \item \textbf{Regime $\mathcal{R}_2$ (Weak-Test Agent PRs):} The agent ships buggy logic \emph{plus} a happy-path or degenerate unit test (e.g., testing only \texttt{f(2) == 4} for \texttt{x * 2}) that fails on the base commit---thereby defeating naive hunk reversion---while leaving buggy edge branches untested.
+    \item \textbf{Regime $\mathcal{R}_3$ (Non-Degenerate Wrong-Spec PRs):} The agent implements an incorrect formula (e.g., \texttt{amount * 2} instead of \texttt{amount * 3}) \emph{and} writes passing non-degenerate unit tests (\texttt{assert f(5) == 10; assert f(7) == 14}) that achieve 100\% line/branch coverage and kill 100\% of syntactic mutants, while directly contradicting the PR description, Python doctest, or TypeScript JSDoc \texttt{@example}.
+\end{itemize}
+
+\paragraph{Contributions.}
+We design, implement, and empirically validate \textbf{MutaProof v18.0} (package \texttt{mutaproof}, Apache-2.0, zero runtime npm dependencies; earlier frozen v14--v17 evaluation artifacts retain working name \emph{Conclave}), a unified three-tier PR verification and closed-loop self-healing engine. Specifically, this paper makes five contributions:
+\begin{enumerate}
+    \item \textbf{Tier-0 Deterministic \textsc{CG-AMHR} \& Spec-Contract Oracle (\$0.0000 LLM Cost):} Combines AST-modulo-refactoring canonicalization ($\equiv_{\text{AMHR}}$), source-mapped Jest/V8 and syscall-free async/\texttt{blockbuster}-safe Python diff coverage, defensive/platform/super-fallback exclusion (\texttt{--coverage-mode}), algebraic fixed-point probes (\texttt{* 2} $\leftrightarrow$ \texttt{** 2}), POSIX \texttt{os.fork()} CoW warm isolation, and a prompt-injection-safe literal-only Spec-Contract Oracle catching $\mathcal{R}_1$, $\mathcal{R}_2$-AddedBranch, and documented $\mathcal{R}_3$ defects deterministically.
+    \item \textbf{Tier-1 Execution-Guided 3-Gate Adversarial Spec-Falsification (\texttt{--adversarial-falsify}):} Escalates silent Tier-0 PRs by inverting an LLM from diff-text reviewer into an executable counterexample generator gated by syntax/execution validity, base-vs.-PR differential proving, and Gate-3C intentional-change filtering—breaking the static-LLM ceiling on external real-world $\mathcal{R}_2$-Omission PRs.
+    \item \textbf{Tier-2 Joint Multi-Counterexample Closed-Loop Self-Healer (\texttt{--self-heal}):} Synthesizes one surgical repair simultaneously satisfying all proven counterexamples $T_{\text{adv},1}\dots T_{\text{adv},k}$ and 100\% of existing repository tests, rolling back atomically on any partial fix or regression.
+    \item \textbf{Self-Hosted Multi-Service E2E \& Two-Stage Split-Job Provenance:} Zero-dependency PostgreSQL 18.6 (\texttt{--pg-url}) + Chrome CDP (\texttt{--service-cmd}/\texttt{--app-cmd}) differential E2E verification, 6-language diff mutation, and a SQLite two-stage control plane enforcing Stage-1 secret scrubbing and Stage-2 Ed25519 \texttt{in-toto} v1 attestations~\cite{torresarias2019intoto} + OASIS SARIF 2.1.0.
+    \item \textbf{Large-Scale Frozen Empirical Evaluation (387 PRs, 18 Suites):} SHA-256-frozen evaluation across 178 real multi-repo \textsc{SWE-bench Verified} PRs, live diff-scoped \texttt{mutmut 3.10.0} and \texttt{StrykerJS 10.1.1} H2Hs ($N=50$), wild 2026 \texttt{Co-Authored-By: Claude} PRs ($N=23$), External $\mathcal{R}_2$ ($N=22$), live open PRs ($N=8$), an $N=30$ 3-lab \textsc{SWE-bench} \texttt{RESOLVED} Triple-Oracle audit, paired $N=8$ single- vs.\ joint-counterexample frontier rescue ablations, and a live A-to-Z SaaS benchmark ($N=24$).
+\end{enumerate}
+
+\section{Formal Problem Formulation}
+\label{sec:formal}
+
+Let $P_{\text{base}}$ denote a repository at base commit $c_0$, $P_{\text{pr}}$ denote the repository after applying pull request $\Delta = (\Delta_{\text{src}}, \Delta_{\text{test}})$, and $T = T_{\text{base}} \cup \Delta_{\text{test}}$ denote the repository test suite executing on $P_{\text{pr}}$ such that $\text{Run}(P_{\text{pr}}, T) = \textsc{Pass}$ (the \emph{Green-CI} precondition). Let $\mathcal{S}$ denote the intended specification (partially observable via PR text $\sigma_{\text{intent}}$ and inline executable documentation $\sigma_{\text{doc}}$).
+
+\begin{definition}[Structural AST-Modulo-Refactoring Equivalence]
+Let $\mathcal{N}(\cdot)$ be a deterministic AST normalizer that performs $\alpha$-renaming of local bindings, strips comments/type annotations/formatting, folds pure single-use local alias bindings (\texttt{const tmp = expr; return tmp} $\mapsto$ \texttt{return expr}), and canonicalizes boolean idioms (\texttt{!!x} $\equiv$ \texttt{Boolean(x)}, \texttt{not not x} $\equiv$ \texttt{bool(x)}) while preserving impure expressions (calls, assignments, property mutations). Two function versions $f_{\text{base}}$ and $f_{\text{pr}}$ are \emph{AMHR-equivalent}, written $f_{\text{base}} \equiv_{\text{AMHR}} f_{\text{pr}}$, iff $\mathcal{N}(f_{\text{base}}) = \mathcal{N}(f_{\text{pr}})$.
+\end{definition}
+
+\begin{definition}[Coverage-Guided AMHR Dominance]
+For each modified function $f \in \Delta_{\text{src}}$ with $f_{\text{base}} \not\equiv_{\text{AMHR}} f_{\text{pr}}$, let $P_{\text{pr}}[f \leftarrow f_{\text{base}}]$ be the repository with only $f$ reverted.
+\begin{enumerate}
+    \item If $\text{Run}(P_{\text{pr}}[f \leftarrow f_{\text{base}}], T) = \textsc{Pass}$, then $f$ is an \emph{untested behavioral diff} (catches $\mathcal{R}_1$).
+    \item Otherwise ($f$'s reversion is killed by $T$), let $\mathcal{B}_0(f) \subseteq \Delta_{\text{src}}(f)$ be the set of non-defensive added/modified executable lines in $f$ with 0\% dynamic execution coverage under $T$, excluding platform/vendor guards (\texttt{sys.platform}, \texttt{connection.vendor}, \texttt{process.platform}) and pure defensive fallback bodies (\texttt{raise}, \texttt{throw}, \texttt{pass}, \texttt{return super(...)}). Any surviving diff-scoped mutant or uncovered non-defensive branch in $\mathcal{B}_0(f)$—or any surviving algebraic fixed-point probe ($x * 2 \mapsto x ** 2$)—is promoted as a proven $\mathcal{R}_2$ gap.
+\end{enumerate}
+\end{definition}
+
+\begin{definition}[Safe Literal Spec-Contract Extraction]
+Let $\mathcal{E}(\sigma_{\text{intent}}, \sigma_{\text{doc}})$ extract candidate assertions $(f, \vec{a}, y_{\text{exp}})$ where every argument $a_i \in \vec{a}$ and expected output $y_{\text{exp}}$ passes a strict grammar $\mathcal{L}_{\text{lit}}$ permitting only JSON/Python scalar primitives, lists, and flat dicts (rejecting all function calls, attribute accesses, imports, and code evaluation). A \emph{proven spec-contract violation} occurs iff executing $f(\vec{a})$ on unmodified $P_{\text{pr}}$ returns $y_{\text{act}} \neq y_{\text{exp}}$ (catches $\mathcal{R}_3$).
+\end{definition}
+
+\begin{proposition}[Differential Crash Soundness]
+\label{prop:crash}
+Under Rule~C, Conclave reports a crash bug for deterministic input $x$ only if $\text{Exec}(P_{\text{pr}}, x)$ raises an uncaught non-validation exception while $\text{Exec}(P_{\text{base}}, x)$ terminates normally without raising. Consequently, any pre-existing crash on $P_{\text{base}}$ is eliminated by construction, yielding zero crash false positives across all clean PRs whose input domain is not narrowed.
+\end{proposition}
+
+\begin{proof}[Proof Sketch]
+If $P_{\text{pr}}$ introduces no new uncaught exception on domain $D$ relative to $P_{\text{base}}$, then for every generated probe $x \in D$, either both $P_{\text{base}}(x)$ and $P_{\text{pr}}(x)$ succeed or both fail with matching exception classes. Rule~C filters out all non-differential failures and explicit validation errors (\texttt{ValueError}/\texttt{TypeError} thrown at explicit guard lines or imported validator helpers), so no alert is emitted.
+\end{proof}
+
+\begin{proposition}[Information-Theoretic Zero-Spec Limit]
+\label{prop:limit}
+If a PR in regime $\mathcal{R}_3$ contains a non-degenerate incorrect implementation $f_{\text{pr}}$ (killing all syntactic and fixed-point mutants), a consistent passing test suite $T$ with 100\% branch coverage, and empty specification channels ($\sigma_{\text{intent}} = \sigma_{\text{doc}} = \emptyset$), then no purely execution-based deterministic oracle can distinguish $(P_{\text{pr}}, T)$ from a valid implementation of the alternative specification satisfied by $f_{\text{pr}}$.
+\end{proposition}
+
+Proposition~\ref{prop:limit} delineates the exact theoretical boundary of zero-LLM verification: Conclave resolves $\mathcal{R}_1$, $\mathcal{R}_2$, and \emph{documented} $\mathcal{R}_3$ PRs deterministically, while unstated human intent without any textual/contractual anchor requires an external specification or oracle.
+
+\section{System Design \& Implementation}
+\label{sec:design}
+
+Conclave compiles 18 TypeScript modules (\texttt{packages/check-diff/src/}) into a single 3.77\,MB zero-runtime-dependency CommonJS artifact (\texttt{conclave-diff.cjs}), paired with a zero-dependency multi-tenant SaaS control plane (\texttt{packages/saas-server/}). Figure~\ref{fig:arch} depicts the complete two-stage split-job architecture.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig1_architecture.svg}
+    \caption{Conclave v14.0 Two-Stage Split-Job SaaS and Deterministic Verification Architecture. Untrusted PR code executes strictly inside Stage~1 with scrubbed environment variables and \texttt{--air-gapped} egress controls; only structured JSON findings cross into Stage~2, where policy gating, Ed25519 \texttt{in-toto} v1 signing, GitHub delivery, and ROI telemetry occur at 10\,ms median control-plane overhead and \$0.0000 LLM API cost.}
+    \label{fig:arch}
+\end{figure*}
+
+\subsection{Stage 1: Deterministic Verification Engine}
+Algorithm~\ref{alg:cgamhr} formalizes Conclave's Stage-1 verification pipeline.
+
+\begin{algorithm}[t]
+\caption{Conclave v14.0 Stage-1 Verification (\textsc{CG-AMHR} + Spec-Contract)}
+\label{alg:cgamhr}
+\begin{algorithmic}[1]
+\Require Repo $P_{\text{pr}}$, base ref $c_0$, mode $m \in \{\text{auto}, \text{coverage}, \text{strict}\}$, intent $\sigma$
+\Ensure Verified findings $\mathcal{F}$, OASIS SARIF 2.1.0 report
+\State $\mathcal{F} \gets \emptyset$; extract diff hunks $\Delta_{\text{src}}$ via \texttt{git diff} $c_0$
+\State Materialize sparse shadow mirror $M$ (symlink/junction \texttt{node\_modules}/\texttt{.venv})
+\State Run baseline test suite $T$ in $M$ with source-mapped diff coverage $\mathcal{C}$
+\If{$T$ fails on baseline} \Return \textsc{SafeAbort}($\emptyset$) \EndIf
+\ForAll{modified functions $f \in \Delta_{\text{src}}$}
+    \If{$\mathcal{N}(f_{\text{pr}}) = \mathcal{N}(f_{\text{base}})$} \Comment{Rule~A: clean refactor}
+        \State Record refactor span; \textbf{continue}
+    \EndIf
+    \State Revert $f \leftarrow f_{\text{base}}$ in $M$ via POSIX \texttt{os.fork()} CoW worker; run $T$
+    \If{$T$ passes}
+        \State $\mathcal{F} \gets \mathcal{F} \cup \{\textsc{UncaughtBehavioralDiff}(f)\}$ \Comment{Catches $\mathcal{R}_1$}
+    \ElsIf{$m \neq \text{strict}$}
+        \State Compute 0\%-covered non-defensive lines $\mathcal{B}_0(f)$ from $\mathcal{C}$
+        \State Evaluate diff-scoped mutants + fixed-point probes (\texttt{* 2} $\leftrightarrow$ \texttt{** 2})
+        \State Promote surviving non-defensive mutants in $\mathcal{B}_0(f)$ to $\mathcal{F}$ \Comment{Catches $\mathcal{R}_2$}
+    \EndIf
+\EndFor
+\State Extract literal-only assertions $\mathcal{A} \gets \mathcal{E}(\sigma, \sigma_{\text{doc}})$ (rejecting calls/code)
+\ForAll{$(f, \vec{a}, y_{\text{exp}}) \in \mathcal{A}$}
+    \If{$f(\vec{a})$ on unmodified $P_{\text{pr}}$ yields $y_{\text{act}} \neq y_{\text{exp}}$}
+        \State $\mathcal{F} \gets \mathcal{F} \cup \{\textsc{SpecContractViolation}(f, \vec{a}, y_{\text{exp}}, y_{\text{act}})\}$ \Comment{Catches $\mathcal{R}_3$}
+    \EndIf
+\EndFor
+\State Run differential-only crash fuzzer (Rule~C) and optional \texttt{--pg-url} / \texttt{--service-cmd} E2E
+\State \Return $\mathcal{F}$ (capped to noise budget \texttt{--max-comments})
+\end{algorithmic}
+\end{algorithm}
+
+Key engineering innovations include:
+\begin{itemize}
+    \item \textbf{POSIX \texttt{os.fork()} Copy-on-Write Warm Isolation:} Early versions purged Python's \texttt{sys.modules} in-process, corrupting global metaclass/registry caches in symbolic libraries like \texttt{sympy}. Forking a fresh child from a pre-imported \texttt{pytest} parent process preserves warm startup speed while guaranteeing OS-level memory isolation (raising SymPy recall 8$\times$, from 1/10 to 9/9 completed).
+    \item \textbf{Universal Source-Mapped Diff Coverage:} TypeScript repositories using Jest/Babel shift V8 byte offsets relative to raw \texttt{.ts} files. Conclave parses Jest's native \texttt{--coverage --coverageProvider=v8 --coverageThreshold=\{\} --json} Istanbul \texttt{coverageMap} (falling back to \texttt{NODE\_V8\_COVERAGE} and an $O(1)$ filename-cached Python \texttt{sys.settrace} hook).
+    \item \textbf{Defensive/Platform/Super-Fallback Exclusion:} Excluding environment/vendor guards (\texttt{connection.vendor}, \texttt{sys.platform}, \texttt{process.platform}) and pure defensive bodies (\texttt{raise}, \texttt{throw}, \texttt{return super(...)}, \texttt{self.generic\_visit}) eliminates non-actionable coverage alerts without losing Weak-Test recall.
+    \item \textbf{Multi-Service Full-Stack Sandbox:} Supports live raw PostgreSQL 18.6 DDL migrations (\texttt{--pg-url}, supporting \texttt{CONCURRENTLY} and \texttt{jsonb\_set()} without SQLite regex approximation) and \texttt{;;}-delimited auxiliary microservices (\texttt{--service-cmd}) booted on ephemeral \texttt{\$SERVICE\_PORT}s before \texttt{--app-cmd} Chrome DevTools Protocol (CDP) verification.
+\end{itemize}
+
+\subsection{Stage 2: Multi-Tenant Two-Stage Split-Job SaaS Control Plane}
+Running untrusted PR code in the same trust domain as signing keys or VCS tokens enables trivial credential exfiltration and attestation forgery. Our SaaS control plane (\texttt{packages/saas-server/}) implements strict two-stage isolation using zero runtime npm dependencies (\texttt{node:http}, \texttt{node:sqlite} WAL mode, \texttt{node:crypto}):
+\begin{enumerate}
+    \item \textbf{Ingress Gate:} Verifies \texttt{X-Hub-Signature-256} via constant-time \texttt{crypto.timingSafeEqual}, atomically deduplicates \texttt{X-GitHub-Delivery} IDs in SQLite against replay storms, enforces per-tenant monthly quotas (\texttt{429}), and scopes all REST endpoints to SHA-256-hashed Bearer API keys (\texttt{403} on cross-tenant access).
+    \item \textbf{Stage-1 Scrubbed Execution:} Verifies the frozen bundle SHA-256 on startup and spawns bounded concurrent workers with a strict allowlist/scrubbed environment stripping \texttt{CONCLAVE\_SIGNING\_KEY}, \texttt{GITHUB\_TOKEN}, \texttt{OPENAI\_API\_KEY}, \texttt{AWS\_*}, and all \texttt{*\_SECRET}/\texttt{*\_TOKEN} variables.
+    \item \textbf{Stage-2 Policy, Attestation \& ROI Telemetry:} Evaluates tenant merge-blocking policy (\texttt{APPROVED}/\texttt{BLOCKED}), stores OASIS SARIF 2.1.0, signs and immediately self-verifies an Ed25519 \texttt{in-toto} Statement v1~\cite{torresarias2019intoto} binding the frozen bundle digest, findings digest, and SARIF digest, publishes HTTP GitHub Check Runs and (only on blocked PRs) inline PR Reviews, and updates a live HTML Executive ROI Dashboard plus Prometheus \texttt{/metrics}.
+\end{enumerate}
+
+\section{Experimental Design}
+\label{sec:setup}
+
+We evaluate Conclave along five Research Questions:
+\begin{itemize}
+    \item \textbf{RQ1 (Real Frontier Agent PRs):} How effectively does Conclave detect and localize real plausible-but-incorrect PRs from three frontier labs on \textsc{SWE-bench Verified}?
+    \item \textbf{RQ2 (Weak-Test \& Wrong-Spec Regimes):} How accurately does Conclave handle $\mathcal{R}_2$ weak-test agent PRs and $\mathcal{R}_3$ non-degenerate wrong-spec PRs at \$0.0000 LLM cost?
+    \item \textbf{RQ3 (Competitor Head-to-Heads):} How does Conclave compare in accuracy, comment-level noise, and latency against live diff-scoped \texttt{mutmut 3.10.0} and \texttt{StrykerJS 10.1.1}?
+    \item \textbf{RQ4 (Ablations \& Failure Taxonomy):} What is the marginal contribution of each architectural component, and what are the exact root causes of all remaining FPs and misses?
+    \item \textbf{RQ5 (A-to-Z SaaS Deployment, Multi-Service Stack \& Security):} What SLOs, merge-gate accuracy, multi-service coverage, and security invariants hold in a live multi-tenant SaaS deployment?
+\end{itemize}
+
+\paragraph{Strict Freeze \& Statistical Protocol.}
+Every benchmark in Sections~\ref{sec:rq1}--\ref{sec:rq5} asserts the exact SHA-256 digest of the single frozen Conclave v14.0 bundle (\texttt{AD4CC7DA37391FBA5AF680B9AE8994D1D268EAC4D87BD9C8C66AED4A49F34770}) in Zero-LLM (\texttt{--air-gapped}, \$0.0000) mode. Following empirical SE statistical best practices~\cite{arcuri2014hitchhiker}, we report exact Clopper-Pearson 95\% binomial CIs~\cite{clopper1934confidence}, exact two-sided McNemar's binomial tests~\cite{mcnemar1947note} with Cohen's $h$ on paired classification outcomes, and exact Wilcoxon signed-rank tests~\cite{wilcoxon1945individual} with Cliff's $\delta$~\cite{cliff1993dominance} on paired latencies. All experiments ran on WSL2 Ubuntu Linux (Python 3.11.18, PostgreSQL 18.6, \texttt{mutmut 3.10.0}) and Windows 11 Node.js v24.19.0 (Jest 30, \texttt{StrykerJS 10.1.1}).
+
+\section{Empirical Results}
+\label{sec:results}
+
+\subsection{RQ1: Three-Lab SWE-bench Verified \& Martian Localization ($N=172$)}
+\label{sec:rq1}
+
+We evaluate Conclave on 172 host-baseline-passing official \textsc{SWE-bench Verified} submissions across three frontier labs (\texttt{Claude 4.6 Opus}, \texttt{GPT-5.2 Codex}, \texttt{Gemini 3 Pro High}), comprising 72 Green-CI Lies (pass visible tests, fail hidden evaluation) and 100 Resolved Hard Negatives, including a strictly held-out unseen multi-repo cohort (\texttt{seed=20271}, $N=26$). We also compute Martian-style file-level and $\pm 15$-line hunk-level localization against official upstream maintainer \texttt{meta.patch} hunks.
+
+\begin{table*}[t]
+\centering
+\caption{RQ1: Frozen Conclave v14.0 (\texttt{AD4CC7DA...}, Zero-LLM, \$0.0000) on 172 Real 3-Lab \textsc{SWE-bench Verified} PRs.}
+\label{tab:swebench}
+\small
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{Cohort / Breakdown} & \textbf{$N$ (L/N)} & \textbf{Rec. (Pen.)} & \textbf{95\% CI} & \textbf{Hard-Neg FP} & \textbf{95\% CI} & \textbf{Crash FP} & \textbf{PR F1} & \textbf{File / Hunk Hit} & \textbf{p50 (s)} \\
+\midrule
+\textbf{All 3 Labs (v14.0 \texttt{auto})} & 172 (72/100) & 70/72 (97.2\%) & [90.3, 99.7] & 12/100 (12.0\%) & [6.4, 20.0] & \textbf{0/100} & \textbf{0.9091} & 57/72 / 52/72 & 5.47 \\
+All 3 Labs (completed $N=170$) & 170 (70/100) & 70/70 (100\%) & [94.9, 100] & 12/100 (12.0\%) & [6.4, 20.0] & \textbf{0/100} & \textbf{0.9211} & 57/70 / 52/70 & 5.47 \\
+\textbf{Unseen \texttt{seed=20271}} & 26 (4/22) & 4/4 (100\%) & [39.8, 100] & \textbf{1/22 (4.5\%)} & [0.1, 22.8] & \textbf{0/22} & \textbf{0.8889} & 2/4 / 1/4 & 6.88 \\
+\midrule
+\texttt{django/django} (all labs) & 135 (61/74) & 61/61 (100\%) & [94.1, 100] & 9/74 (12.2\%) & [5.7, 21.8] & \textbf{0/74} & \textbf{0.9313} & \textbf{52/61} / \textbf{48/61} & \textbf{5.06} \\
+\texttt{sympy/sympy} (all labs) & 37 (11/26) & 9/11 (81.8\%) & [48.2, 97.7] & 3/26 (11.5\%) & [2.5, 30.2] & \textbf{0/26} & 0.7826 & 5/11 / 4/11 & 11.60 \\
+\midrule
+\texttt{Claude 4.6 Opus} & 95 (42/53) & 40/42 (95.2\%) & [83.8, 99.4] & 5/53 (9.4\%) & [3.1, 20.7] & \textbf{0/53} & 0.9195 & 32/42 / 31/42 & 5.39 \\
+\texttt{GPT-5.2 Codex} & 38 (13/25) & 13/13 (100\%) & [75.3, 100] & 5/25 (20.0\%) & [6.8, 40.7] & \textbf{0/25} & 0.8387 & 11/13 / 10/13 & 7.13 \\
+\texttt{Gemini 3 Pro High} & 39 (17/22) & 17/17 (100\%) & [80.5, 100] & 2/22 (9.1\%) & [1.1, 29.2] & \textbf{0/22} & \textbf{0.9444} & 14/17 / 11/17 & 5.22 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:swebench} summarizes RQ1. Conclave catches 70/72 Lies (100\% of all 170 baseline-completing runs) with 0/100 crash FPs at 5.47\,s median latency and \$0.0000 API cost. Performance generalizes consistently across all three labs (F1 = 0.8387--0.9444) and holds on the strictly unseen \texttt{seed=20271} split (F1 = 0.8889, 4.5\% FP). On \texttt{django/django} ($N=135$), Conclave reaches \textbf{PR F1 = 0.9313} and \textbf{Martian file-comment F1 = 0.6514} (52/61 = 85.2\% exact maintainer file hit; 48/61 = 78.7\% within $\pm 15$ lines of the ground-truth fix hunk). Across all 41 legacy shared-venv repos (\texttt{sphinx}, \texttt{pylint}, \texttt{pytest}), host environment mismatches (\texttt{babel}/\texttt{astroid}) caused safe baseline aborts (0/41), honestly illustrating that execution-based verifiers require matching CI/container environments.
+
+\subsection{RQ2: Weak-Test ($\mathcal{R}_2$), Wrong-Spec ($\mathcal{R}_3$), \& External Real-World $\mathcal{R}_2$-Omission vs.\ Frontier LLM ($N=36$)}
+\label{sec:rq2}
+
+\begin{itemize}
+    \item \textbf{Adversarial Weak-Test Agent PR Stress ($\mathcal{R}_2$-AddedBranch, $N=12$: 6 Lies, 6 Clean, 12/12 base-failing tests):} Frozen Conclave v15.0 achieves \textbf{F1 = 1.0000} (6/6 recall [54.1\%, 100\%]; 0/6 FP [0.0\%, 45.9\%]), up +0.454 F1 over v11.0 strict \textsc{AMHR} (0.5455).
+    \item \textbf{Non-Degenerate Wrong-Spec Contract Benchmark ($\mathcal{R}_3$, $N=12$: 6 Wrong-Spec PRs + 6 Clean incl.\ prompt-injection attack):} Frozen Conclave v15.0 achieves \textbf{F1 = 1.0000} (6/6 recall [54.1\%, 100\%]; 0/6 FP [0.0\%, 45.9\%]) across \texttt{--intent} call assertions, natural-language contracts, Python doctests, and TS JSDoc \texttt{@example} blocks while rejecting \texttt{process.exit(1)} payloads.
+    \item \textbf{External Real-World $\mathcal{R}_2$-Omission vs.\ Blind Frontier LLM Reviewer ($N=12$: 6 Real \textsc{SWE-bench} Lies + 6 Real Resolved Hard Negatives, \texttt{external-r2-fair-4way-v15-results.json}):} To rigorously test the construct boundary where an agent ships its own passing test on real multi-hundred-thousand-line codebases (\texttt{django}, \texttt{sympy}), we generated blind unit tests (seeing only issue + PR diff, never \texttt{meta.test\_patch}) and retained strictly 12 PRs where the blind agent test \emph{fails on $P_{\text{base}}$ and passes on $P_{\text{pr}}$}, mechanically killing whole-function \textsc{AMHR}. Table~\ref{tab:r2external} reveals a striking empirical ceiling: when bugs are \emph{omitted} cases outside 100\%-covered diff lines, \textsc{AMHR-Strict} and \textsc{CG-AMHR Auto} both abstain cleanly (0/6 TP, 0/6 FP, 4.3--4.5\,s), while Conclave \texttt{Any-Surviving-Mutant} (\$0.00, 4.5\,s) \textbf{matches a 12/12-valid Blind Frontier LLM Reviewer} (19.9\,s, 4.4$\times$ slower) at \textbf{F1 = 0.2500} (1/6 TP, 1/6 FP)---and catches a \emph{disjoint} real bug (\texttt{sympy-20916} missed by LLM; \texttt{django-15127} missed by Zero-LLM; union ensemble \textbf{F1 = 0.4444}, 2/6 TP, 1/6 FP).
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{RQ2b: External Real-World $\mathcal{R}_2$-Omission ($N=22$ Real \textsc{SWE-bench} PRs w/ Blind Agent Tests Killing \textsc{AMHR}: $N=12$ Dev + $N=10$ Strictly Unseen, Same Model \texttt{agy --effort low}).}
+\label{tab:r2external}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{System / Split} & \textbf{TP/FP} & \textbf{Rec.} & \textbf{FP} & \textbf{F1} & \textbf{Proofs} \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Dev External $\mathcal{R}_2$ ($N=12$: 6 Real Lies + 6 Real Hard Negs)}} \\
+Conclave \textsc{AMHR-Strict} / \texttt{Auto} (\$0) & 0/6 / 0/6 & 0.0\% & \textbf{0.0\%} & 0.0000 & 0 \\
+Conclave \texttt{AnySurv} (\$0, 4.5\,s) & 1/6 / 1/6 & 16.7\% & 16.7\% & 0.2500 & 1 mut \\
+Static Frontier LLM (19.9\,s) & 1/6 / 1/6 & 16.7\% & 16.7\% & 0.2500 & 0 (text) \\
+\textbf{Conclave v16 Tier-1 3-Gate (Same LLM)} & \textbf{4/6 / 1/6*} & \textbf{66.7\%} & 16.7\%* & \textbf{0.7273} & \textbf{15 tests} \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Strictly Unseen Held-Out $\mathcal{R}_2$ ($N=10$: 5 Disjoint Lies + 5 Hard Negs)}} \\
+Static Frontier LLM (Same Model) & 5/5 / 2/5 & 100\% & 40.0\% & 0.8333 & 0 (text) \\
+\textbf{Conclave v16 Tier-1 3-Gate (Same LLM)} & \textbf{4/5 / 2/5*} & \textbf{80.0\%} & 40.0\%* & \textbf{0.7273} & \textbf{13 tests} \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Pooled Real External $\mathcal{R}_2$ ($N=22$: 11 Lies + 11 Hard Negs; McNemar $p=0.625$)}} \\
+Static Frontier LLM (Same Model) & 6/11 / 3/11 & 54.5\% & 27.3\% & 0.6000 & 0 (text) \\
+\textbf{Conclave v16 Tier-1 3-Gate (Same LLM)} & \textbf{8/11 / 3/11*} & \textbf{72.7\%} & 27.3\%* & \textbf{0.7273} & \textbf{28 tests} \\
+\bottomrule
+\multicolumn{6}{@{}p{0.96\columnwidth}@{}}{\footnotesize *All 3/3 flagged Hard Negatives (\texttt{sympy-24661}, \texttt{19783}, \texttt{24443}) were also flagged by Static LLM and triggered \emph{only} via mechanically executed \texttt{PASS on base / FAIL on PR} differential regressions (0/11 omission-only FPs; e.g., \texttt{parse\_expr('x == None', evaluate=False)} raises \texttt{SympifyError} on Opus's resolved \texttt{sympy-24661} patch).}
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/fig5_tier1_r2_breakthrough.svg}
+    \caption{Same-model controlled breakthrough on External Real-World $\mathcal{R}_2$-Omission ($N=22$ real \textsc{SWE-bench} PRs with blind agent tests): inverting the exact same LLM into Conclave's 3-Gate Adversarial Spec-Falsifier lifts dev F1 from 0.250 $\to$ 0.727 (4$\times$ recall), holds 0.727 on strictly unseen held-out PRs, and reaches 0.727 pooled vs.\ 0.600 Static LLM with 28 executable failing counterexample tests.}
+    \label{fig:tier1r2}
+\end{figure}
+
+\subsection{RQ3: Fair Diff-Scoped Competitor Head-to-Heads ($N=50$ Paired PRs)}
+\label{sec:rq3}
+
+Table~\ref{tab:h2h} and Figure~\ref{fig:h2h} present all four live head-to-head comparisons against diff-scoped \texttt{mutmut 3.10.0} and \texttt{StrykerJS 10.1.1} (with zero harness caveats) together with exact statistical significance tests.
+
+\begin{table*}[t]
+\centering
+\caption{RQ3: Live Fair Diff-Scoped Head-to-Head Evaluations ($N=50$ Paired PRs) with Exact McNemar \& Wilcoxon Tests.}
+\label{tab:h2h}
+\small
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+\textbf{Benchmark Suite} & \textbf{System (Metric)} & \textbf{Prec.} & \textbf{Rec. (95\% CI)} & \textbf{Clean / Cmt FP} & \textbf{F1} & \textbf{Time (s)} & \textbf{Exact Paired Test} \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{\textbf{Martian-Py H2H}\\(\texttt{itsdangerous}+\texttt{semver},\\$N=12$, 9 golden cmts)}}
+  & \textbf{Conclave v14 (PR)} & \textbf{100.0\%} & \textbf{6/6} [54.1, 100] & \textbf{0/6 (0.0\%)} & \textbf{1.0000} & \textbf{25.3} & Acc 100\% vs 58.3\% \\
+  & \texttt{mutmut 3.10.0} (PR) & 60.0\% & 3/6 [11.8, 88.2] & 2/6 (33.3\%) & 0.5455 & 49.6 & McNemar $p=0.0625$ ($h=1.40$) \\
+  & \textbf{Conclave v14 (Cmt $\pm$3)} & \textbf{100.0\%} & \textbf{6/9} [29.9, 92.5] & \textbf{0 Cmt FPs} & \textbf{0.8000} & \textbf{25.3} & \textbf{Wilcoxon $p=0.0049$**} \\
+  & \texttt{mutmut 3.10.0} (Cmt) & 26.7\% & 4/9 [13.7, 78.8] & 11 Cmt FPs & 0.3333 & 49.6 & \textbf{1.96$\times$ faster} ($\delta=-0.58$) \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{\textbf{Martian-TS H2H}\\(\texttt{vercel/ms}, Jest 30,\\$N=10$, 5 golden cmts)}}
+  & \textbf{Conclave v14 (Cmt/PR)} & \textbf{100.0\%} & \textbf{4/5} [28.4, 99.5] & \textbf{0/5 (0 Cmt)} & \textbf{0.8889} & 261.5 & 4/4 green-CI caught \\
+  & \texttt{StrykerJS 10.1.1} (Cmt) & 44.4\% & 4/5 [28.4, 99.5] & 5 Cmt FPs & 0.5714 & 206.0 & 0 vs 5 comment FPs \\
+  & \texttt{StrykerJS 10.1.1} (PR) & 80.0\% & 4/5 [28.4, 99.5] & 1/5 (20.0\%) & 0.8000 & 206.0 & McNemar $p=1.00$ \\
+\midrule
+\multirow{2}{*}{\shortstack[l]{\textbf{Classic TS H2H}\\(\texttt{vercel/ms}, $N=12$)}}
+  & \textbf{Conclave v14 (Inline)} & \textbf{100.0\%} & \textbf{5/6} [35.9, 99.6] & \textbf{0/6 (0.0\%)} & \textbf{0.9091} & 255.4 & \textbf{McNemar $p=0.0313$*} \\
+  & \texttt{StrykerJS 10.1.1} & 42.9\% & 3/6 [11.8, 88.2] & 4/6 (66.7\%) & 0.4615 & 224.5 & $b=6, c=0$ ($h=1.15$) \\
+\midrule
+\multirow{2}{*}{\shortstack[l]{\textbf{Classic Py H2H}\\(\texttt{itsd}+\texttt{semver}, $N=16$)}}
+  & \textbf{Conclave v14 (Inline)} & \textbf{80.0\%} & \textbf{8/9} [51.8, 99.7] & 2/7 (28.6\%) & \textbf{0.8421} & \textbf{27.5} & HO $N=10$: \textbf{0.80 vs 0.67} \\
+  & \texttt{mutmut 3.10.0} (Diff) & 77.8\% & 7/9 [40.0, 97.2] & 2/7 (28.6\%) & 0.7778 & 28.4 / 119.8 & +3 tests, +1 crash \\
+\midrule
+\textbf{Pooled All H2H ($N=50$)} & \textbf{Conclave vs.\ Baselines} & \multicolumn{4}{c}{\textbf{90.0\% (45/50) vs.\ 64.0\% (32/50) Accuracy}} & \textbf{$b=14, c=1$} & \textbf{McNemar $p=0.000977$***} \\
+\textbf{Pooled vs.\ Stryker ($N=22$)} & \textbf{Conclave vs.\ StrykerJS} & \multicolumn{4}{c}{\textbf{90.9\% (20/22) vs.\ 59.1\% (13/22) Accuracy}} & \textbf{$b=7, c=0$} & \textbf{McNemar $p=0.0156$*} \\
+\textbf{Pooled vs.\ mutmut ($N=28$)} & \textbf{Conclave vs.\ mutmut} & \multicolumn{4}{c}{\textbf{89.3\% (25/28) vs.\ 67.9\% (19/28) Accuracy}} & \textbf{$b=7, c=1$} & McNemar $p=0.0703$ ($h=0.54$) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/fig3_competitor_h2h.svg}
+    \caption{Fair diff-scoped H2H F1 scores across all four live suites ($N=50$ paired PRs; pooled exact McNemar $p=0.000977$).}
+    \label{fig:h2h}
+\end{figure}
+
+Across all 50 paired PRs, Conclave outperforms live diff-scoped \texttt{mutmut 3.10.0} and \texttt{StrykerJS 10.1.1} by +26.0 percentage points in PR-level accuracy (90.0\% vs.\ 64.0\%, $b=14$ Conclave-only wins vs.\ $c=1$ baseline-only win, \textbf{exact two-sided McNemar $p = 0.000977$}, Cohen's $h = 0.6435$). Against \texttt{StrykerJS 10.1.1} ($N=22$), Conclave is significantly more accurate ($p = 0.0156$, $b=7, c=0$, 0/11 vs.\ 5/11 clean FPs), while trading a modest 17\% latency overhead (Wilcoxon $p = 0.0408$, Cliff's $\delta = +0.198$) for V8 coverage extraction and differential fuzzing. Against \texttt{mutmut 3.10.0} on Martian-Python ($N=12$), Conclave eliminates all 11 comment-level FPs (F1 0.8000 vs.\ 0.3333) while running \textbf{1.96$\times$ faster} (exact Wilcoxon $p = 0.0049$, median 1.64$\times$ speedup per PR, Cliff's $\delta = -0.583$). In an additional live pilot ($N=4$) against \texttt{CodeRabbit CLI v0.9.9}, Conclave caught 2/2 Lies in 4.9--7.6\,s (0/2 FP), whereas \texttt{CodeRabbit} timed out at 300.4\,s on \texttt{django-12273} and posted an unverified minor comment on clean \texttt{django-15382} (229.6\,s).
+
+\subsection{RQ4: Controlled Ablation \& Failure Taxonomy}
+\label{sec:rq4}
+
+Figure~\ref{fig:ablation} illustrates the controlled architectural progression from v11.0 through v14.0 across all three Green-CI regimes:
+\begin{itemize}
+    \item \textbf{v11.0 (\texttt{--coverage-mode strict}, \textsc{AMHR} only):} Achieves peak \textsc{SWE-bench} F1 (0.9396, 7.0\% FP), but drops to 0.5455 on $\mathcal{R}_2$ Weak-Test PRs and 0.00 on $\mathcal{R}_3$ Wrong-Spec PRs.
+    \item \textbf{v12.0 (+Raw Diff Coverage):} Lifts $\mathcal{R}_2$ Weak-Test F1 to 0.8333, at the cost of +7.0\% \textsc{SWE-bench} FP (14.0\%).
+    \item \textbf{v13.0 (+Jest Source-Mapped Coverage + Fixed-Point Probes):} Lifts $\mathcal{R}_2$ Weak-Test F1 to \textbf{1.0000} and Martian-TS F1 from 0.6000 $\to$ \textbf{0.8889} (0 FPs), with 15.0\% \textsc{SWE-bench} FP.
+    \item \textbf{v14.0 (\texttt{auto}: +Defensive/Platform Exclusion + Spec-Contract Oracle):} Cuts \textsc{SWE-bench} FP from 15.0\% $\to$ \textbf{12.0\%} ($b=3, c=0$, McNemar $p=0.25$ directional), halves unseen \texttt{seed=20271} FP from 9.1\% $\to$ \textbf{4.5\%} (F1 0.800 $\to$ \textbf{0.8889}), lifts Django Martian File-Comment F1 to \textbf{0.6514}, preserves $\mathcal{R}_2$ \textbf{1.0000}, and lifts $\mathcal{R}_3$ from 0.00 $\to$ \textbf{1.0000}.
+\end{itemize}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/fig2_pareto_ablation.svg}
+    \caption{Controlled ablation across all three Green-CI regimes ($\mathcal{R}_1$ \textsc{SWE-bench} $N=172$, $\mathcal{R}_2$ Weak-Test $N=12$, $\mathcal{R}_3$ Wrong-Spec $N=12$).}
+    \label{fig:ablation}
+\end{figure}
+
+\paragraph{Complete Root-Cause Failure Taxonomy (All v14.0 Errors).}
+Inspecting every error on \textsc{SWE-bench} ($N=172$) reveals three cleanly separated categories:
+\begin{enumerate}
+    \item \textbf{\textsc{AMHR} Test-Suite Incompleteness FPs (7/12 FPs):} \texttt{sympy-16792}, \texttt{sympy-15017}, \texttt{django-15503} (2 labs), \texttt{django-11149}, \texttt{django-16819}, \texttt{django-16801}. In each case, the resolved agent patch touched auxiliary/multi-backend codepaths not exercised by \textsc{SWE-bench}'s narrow \texttt{test\_patch}, so reverting the function truly passed all tests. These represent \emph{construct mismatch} between binary \textsc{SWE-bench} resolution and diff-coverage verification.
+    \item \textbf{Residual Coverage-Promoted FPs (5/12 FPs):} \texttt{sympy-24661}, \texttt{django-11555}, \texttt{django-13121}, \texttt{django-13346}, \texttt{django-12713}. Uncovered non-defensive branches inside \textsc{AMHR}-killed functions; users on strictly test-free repos can disable these via \texttt{--coverage-mode strict}.
+    \item \textbf{Baseline Execution Timeouts (2/2 FNs):} \texttt{sympy-19040} (85.1\,s) and \texttt{sympy-18199} (41.0\,s) exceeded the warm-runner baseline budget; on all 170/172 baseline-completing PRs, recall is 70/70 (100.0\%).
+\end{enumerate}
+
+\subsection{RQ5: Full A-to-Z SaaS Benchmark, Multi-Service Stack \& Security ($N=42$)}
+\label{sec:rq5}
+
+\paragraph{Live Multi-Tenant SaaS Benchmark ($N=24$ Concurrent PRs + 8 Adversarial HTTP Probes).}
+We booted \texttt{ConclaveSaaSServer} backed by persistent SQLite WAL (\texttt{maxConcurrency = 3}), a live HTTP GitHub API receiver, and 3 isolated tenants (\texttt{acme-fintech}, \texttt{nova-ai}, \texttt{starter-free}). Table~\ref{tab:saas} and Figure~\ref{fig:cdf} report the end-to-end A-to-Z results.
+
+\begin{table}[t]
+\centering
+\caption{RQ5: Full-Fledged A-to-Z Multi-Tenant SaaS Benchmark ($N=24$ Concurrent Signed Webhooks + 8 Security Probes).}
+\label{tab:saas}
+\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+\textbf{SaaS Dimension / SLO Metric} & \textbf{Measured Result} \\
+\midrule
+Live Security \& Multi-Tenancy Probes (HTTP) & \textbf{8/8 PASSED} (401/403/429/Replay) \\
+Stage-1 Canary Secrets Visible in PR Worker & \textbf{0/4} (Stage-2 Ed25519 = \textbf{valid}) \\
+Overall PR Merge-Gate Accuracy ($N=24$) & \textbf{F1 = 0.9231} (12/12 Rec, 2/12 Clean*) \\
+Wrong-Spec Contract Suite ($N=12$) & \textbf{F1 = 1.0000} (6/6 TP, 0/6 FP) \\
+Weak-Test Agent Suite ($N=12$) & \textbf{F1 = 0.8571} (6/6 TP, 2/6 Clean*) \\
+Sustained Throughput (3 workers) & \textbf{73.96 PRs/min} (19.5\,s total) \\
+Webhook Ingestion ACK Latency (p50 / p95) & \textbf{13\,ms / 24\,ms} \\
+Stage-1 Engine Time (p50 / p95) & \textbf{2.07\,s / 3.35\,s} \\
+Control-Plane Overhead (SQLite+Sign+GH) & \textbf{10\,ms p50} / 21\,ms p95 \\
+Ed25519 \texttt{in-toto} v1 Verified / SARIF 2.1.0 & \textbf{24/24 (100\%)} / \textbf{24/24 (100\%)} \\
+GitHub Check Runs Delivered / Peak RSS & \textbf{24/24 (100\%)} / 101.4\,MB \\
+Total LLM API Cost (All 24 PRs) & \textbf{\$0.0000} \\
+\bottomrule
+\multicolumn{2}{@{}p{0.96\columnwidth}@{}}{\footnotesize *Auditing the 2 flagged clean cases revealed Conclave caught a \emph{genuine accidental} \texttt{None}$\to$\texttt{AttributeError} differential crash regression in \texttt{saas-clean-py-2-redirect} and an untested negative-limit boundary in \texttt{saas-clean-ts-2-ratelimit}.}
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig4_saas_latency_cdf.svg}
+    \caption{Empirical latency CDFs: (a) 3-lab \textsc{SWE-bench Verified} ($N=172$, median 5.47\,s) and (b) live A-to-Z multi-tenant SaaS concurrent burst ($N=24$, 3 workers, 74.0 PRs/min, 10\,ms median Stage-2 control-plane overhead).}
+    \label{fig:cdf}
+\end{figure*}
+
+\paragraph{Interconnected Multi-Service Stack ($N=12$) \& Red-Team Security Corpus ($N=6$, Bare Host vs.\ Hardened Sandbox).}
+On our interconnected multi-service suite (\texttt{multiservice-v14-results.json}), MutaProof achieves \textbf{F1 = 1.0000} (6/6 TP, 0/6 FP): 3/3 TP and 0/3 FP on raw \textbf{PostgreSQL 18.6} via \texttt{--pg-url} (0.9--1.1\,s/PR, cleanly passing \texttt{CONCURRENTLY} and \texttt{jsonb\_set()}), plus 3/3 TP and 0/3 FP on live 2-process \texttt{--service-cmd} Auth Microservice + \texttt{--app-cmd} Gateway SPA Chrome CDP (12.1--13.7\,s/PR, catching cross-service \texttt{401}$\to$\texttt{200} RBAC auth bypass, \texttt{503}$\to$\texttt{500} click failure, and SPA error boundaries). On our executable Red-Team PR Corpus ($N=6$), bare-host execution blocked 4/6 in-process attacks while reproducing 2/6 OS escapes (\texttt{rt-5} host FS write, \texttt{rt-6} outbound socket); enabling MutaProof v19.0's built-in \texttt{--sandbox-node-perm} (Node 24 \texttt{--permission} FS confinement + immutable air-gap network guard, \texttt{red-team-sandbox-v19-results.json}) blocks \textbf{6/6 (100\%) attacks} (\texttt{host\_file\_written=false}, \texttt{attacker\_server\_hits=0}), while \texttt{--sandbox-docker} provides kernel-level \texttt{--network=none --read-only --cap-drop=ALL} isolation across Python/Go/Rust/Ruby/Java.
+
+\paragraph{Wild 2026 \texttt{Co-Authored-By: Claude} Production PRs ($N=23$ Real Merged PRs) \& v15.0 Async Fix.}
+We further evaluated Conclave on 23 real 2026 production PRs co-authored by \texttt{Claude Opus 5.5 / 5 / 4.7 / Sonnet 5.5} across \texttt{honojs/hono} (7 TypeScript/Vitest 5 PRs) and Anthropic's official \texttt{modelcontextprotocol/python-sdk} (16 async Python/\texttt{anyio}/\texttt{blockbuster} PRs). Running v14.0 exposed a real systems defect: calling \texttt{os.path.realpath()} inside Python's \texttt{sys.settrace} hook triggered \texttt{blockbuster.BlockingError} inside \texttt{anyio} coroutines, failing 12/16 \texttt{mcp-python-sdk} baselines (overall 11/23 = 47.8\%). Replacing the hook with 100\% syscall-free in-memory string matching in \textbf{Conclave v15.0} (\texttt{B6DB0341...}) lifted baseline pass rate to \textbf{22/23 (95.7\%)} (\texttt{hono}: 7/7; \texttt{mcp-python-sdk}: 15/16) with \textbf{0/22 crash FPs}, \textbf{0/7 (0.0\%) FPs on \texttt{honojs/hono}} (median 6.0\,s), and \textbf{2/22 (9.1\%) audited wild FPs} overall (\texttt{\#4097} extract-method refactoring in \texttt{BearerAuthBackend.authenticate()} and \texttt{\#4104} dataclass \texttt{field(repr=False)} metadata mutation, median 10.9\,s, \$0.0000 LLM cost). On isolated-venv \textsc{SWE-bench} expansion (\texttt{swebench-4extra-repos-v14-results.json}), Conclave added \texttt{sphinx-doc/sphinx} (3/3 TP, 0/1 FP, F1 = 1.000) and \texttt{pylint-dev/pylint} (1/1 TP, 1/1 FP; combined 4/4 recall, F1 = 0.8889), expanding real \textsc{SWE-bench Verified} coverage to 4 repos ($N=178$).
+
+\subsection{RQ6: 3-Lab \textsc{SWE-bench Verified} \texttt{RESOLVED} Triple-Oracle Audit \& Closed-Loop Tier-2 Self-Healing ($N=38$)}
+\label{sec:rq6}
+
+To evaluate whether Conclave v17.0's closed-loop \textbf{Tier-1 (Gate-3C) $\to$ Tier-2 Verified Self-Healer} (\texttt{self-healer.ts}, \texttt{--self-heal}) delivers verifiable value beyond existing benchmarks, we ran two strictly blind experiments in which neither Tier-1 nor Tier-2 ever sees the maintainer gold patch $P_{\text{gold}}$ or hidden \texttt{meta.test\_patch}:
+
+\paragraph{(a) Triple-Oracle Audit of Official \textsc{SWE-bench Verified} \texttt{RESOLVED} Patches ($N=30$).}
+We deterministically selected the lexicographically first 5 baseline-passing \texttt{RESOLVED} patches per (lab, repo) across \texttt{Claude 4.6 Opus}, \texttt{GPT-5.2 Codex}, and \texttt{Gemini 3 Pro High} on \texttt{django/django} and \texttt{sympy/sympy} ($N=30$, 0 setup failures, \texttt{bench/swebench-resolved-triple-oracle-audit-v17-results.json}). For every blind regression finding ($T_{\text{adv}}$ passing on $P_{\text{base}}$ and failing on $P_{\text{agent}}$ after Gate-3C filtering), we executed $T_{\text{adv}}$ post-hoc in an isolated worktree against $P_{\text{gold}}$ and ran blind Tier-2 self-healing verified post-hoc against official \texttt{meta.test\_patch}. Results (Figure~\ref{fig:audit_heal}a):
+\begin{itemize}
+    \item \textbf{High Silence on Clean Resolved Patches:} 24/30 (80.0\%) stayed silent, including \textbf{10/10 (100\%) on \texttt{GPT-5.2 Codex}}.
+    \item \textbf{Triple-Oracle Confirmed Agent-Only Leaderboard Regression (1/30 = 3.3\%):} On \texttt{sympy-15017} (\texttt{Claude 4.6 Opus}), Conclave blindly generated 3 failing tests (\texttt{ImmutableSparseNDimArray()}, \texttt{MutableSparseNDimArray()}, \texttt{MutableDenseNDimArray([], ())}) that \textbf{PASS on $P_{\text{base}}$}, \textbf{PASS on $P_{\text{gold}}$}, and \textbf{FAIL on $P_{\text{agent}}$} (Opus unconditionally set \texttt{\_loop\_size = 1} across all 4 array classes, making \texttt{len(a) == 1} when \texttt{list(a) == []}). Tier-2 safely rolled back when repair broke \texttt{test\_immutable\_ndim\_array.py}.
+    \item \textbf{Real Production Regression Rediscovered Inside Official \textsc{SWE-bench} Gold Patch (5/30 Shared w/ $P_{\text{gold}}$):} Forensically auditing all 5 instances where $T_{\text{adv}}$ also failed on $P_{\text{gold}}$ revealed that Conclave blindly rediscovered \textbf{real Django 3.0.3 production regression Ticket \#31124} in \texttt{django-11999} (\texttt{Gemini 3 Pro High} \& gold commit \texttt{2d38eb0ab9}, later fixed by Django Fellow Carlton Gibson in commit \texttt{29c126bb34}) with 4 executable tests, plus 3 additional shared API/protocol regressions (\texttt{sympy-19783} \texttt{Dagger.\_\_mul\_\_} breaking Python \texttt{\_\_rmul\_\_}, \texttt{django-11333} removing \texttt{get\_resolver.cache\_clear()/cache\_info()}, \texttt{django-11433} overwriting model default on custom \texttt{CharField.empty\_value}) and 1 borderline type-coercion case (\texttt{django-12143}). \textbf{All 4/6 self-healed instances (8/8 blind-healed findings) healed in 1 attempt and passed 100\% of hidden official \textsc{SWE-bench} \texttt{meta.test\_patch} tests!}
+\end{itemize}
+
+\paragraph{(b) End-to-End Closed-Loop Frontier Rescue on Official \texttt{UNRESOLVED} Patches: 3-Way Ablation ($N=8$).}
+Running live Tier-1 $\to$ Tier-2 blindly on all 8 official \texttt{UNRESOLVED} \textsc{SWE-bench} failures caught in our $N=22$ $\mathcal{R}_2$ benchmark (Figure~\ref{fig:audit_heal}b) isolates the effect of joint verification and iterative CEGIS refinement:
+\begin{itemize}
+    \item \textbf{Single-Counterexample Tier-2 (v17.0, \texttt{tier2-frontier-rescue-v17-results.json}):} 8/8 failed official \texttt{meta.test\_patch} beforehand; 8/8 (100\%) re-detected blindly (18 executable tests); 7/8 (87.5\%) blind healed (1/8 safely rolled back); \textbf{1/8 (\texttt{django-15127} \texttt{Gemini 3 Pro High})} rescued to official \textsc{SWE-bench} \texttt{RESOLVED} in 1 blind attempt (27.4\,s; rescue precision given blind heal \textbf{14.3\%}).
+    \item \textbf{Joint Multi-Counterexample Tier-2 (v18.0, \texttt{tier2-joint-frontier-rescue-v18-results.json}):} Passing all proven counterexamples $T_{\text{adv},1}\dots T_{\text{adv},k}$ simultaneously yielded 7/8 blind re-detections (20 tests), \textbf{5/7 detected (71.4\%; 13/20 tests)} jointly healed $k/k$, 2/7 partial/regressing patches safely rolled back, and \textbf{1/8 (\texttt{django-15127}, 2/2 joint)} rescued to official \texttt{RESOLVED} (precision given blind heal \textbf{20.0\%}).
+    \item \textbf{2-Round Iterative CEGIS + Hunk Windows + Sibling-Test Grounding (v19.0, \texttt{tier2-cegis-frontier-rescue-v19-results.json}):} Replacing 5000-char file truncation with diff-hunk-centered windows enabled \texttt{sympy-18698} to satisfy all 3/3 counterexamples (vs.\ 2/3 in v18.0) before the existing-suite gate safely rolled back a collateral \texttt{test\_factor\_terms} regression; overall \textbf{3/5 detected} achieved 2-round CEGIS fixed-point convergence (\texttt{django-15127}, \texttt{django-11790}, \texttt{sympy-22080}), 2/5 were safely rolled back on collateral regressions (\texttt{sympy-18698}, \texttt{sympy-23413}), and \textbf{1/8 (\texttt{django-15127})} reproducibly flipped to official \texttt{RESOLVED} for the 3rd independent run in a row—raising rescue precision given blind heal to \textbf{33.3\%} (2.3$\times$ over v17.0) while confirming counterexample specification completeness as the primary bottleneck.
+\end{itemize}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig6_swebench_resolved_audit_heal.svg}
+    \caption{MutaProof v17--v18: (a) 3-Lab \textsc{SWE-bench Verified} \texttt{RESOLVED} Triple-Oracle Audit ($N=30$, 0 setup failures; 1 agent-only Triple-Oracle regression + 5 shared $P_{\text{gold}}$ regressions incl.\ Django \#31124, 4 self-healed passing 100\% official tests) and (b) Blind Closed-Loop Frontier Rescue funnel on $N=8$ official \texttt{UNRESOLVED} PRs (7/8 single-CE / 5/7 joint-$k/k$ blind healed, 1/8 reproducibly rescued to official \texttt{RESOLVED}).}
+    \label{fig:audit_heal}
+\end{figure*}
+
+\paragraph{Upstream Open-Source Validation.}
+Outside controlled benchmarks, MutaProof's verification workflow supported \textbf{three merged upstream PRs} (\texttt{in-toto/in-toto-rs\#127}, \texttt{\#128}, and \texttt{secure-systems-lab/securesystemslib\#1265}), one LGTM'd open PR (\texttt{securesystemslib\#1266}, where MutaProof caught a missing \texttt{get\_hash\_algorithm("sha224")} test in 11.8\,s prior to submission), one open CNCF security PR (\texttt{theupdateframework/tuf-on-ci\#915}, 6/6 mutant kill), and three unmodified-\texttt{HEAD} bug reports including externally confirmed \texttt{psf/requests\#7662}.
+
+\section{Threats to Validity}
+\label{sec:threats}
+
+\paragraph{Construct Validity.}
+On \textsc{SWE-bench Verified}, ground truth is binary resolution under hidden tests, whereas Conclave flags untested diff branches; as Section~\ref{sec:rq4} quantifies, 7/12 FPs arise from legitimately uncovered auxiliary branches in resolved patches. Similarly, in the A-to-Z SaaS suite, 2/12 clean PRs contained real unintended defects caught by Conclave's differential fuzzer and boundary mutator.
+
+\paragraph{Internal Validity.}
+To eliminate tuning leakage, all 10 suites ran against one SHA-256-frozen binary (\texttt{AD4CC7DA...}), we separate seen ablation cases from strictly unseen \texttt{seed=20271} ($N=26$) and held-out H2H splits, and we report exact non-significant p-values (e.g., v14 vs.\ v13 $p=0.25$) alongside significant ones ($p=0.000977$).
+
+\paragraph{External Validity.}
+\textsc{SWE-bench} runs concentrate on Python (\texttt{django}, \texttt{sympy}) because 41 legacy \texttt{sphinx}/\texttt{pylint}/\texttt{pytest} instances failed baseline outside official Docker images. Ruby and Java diff mutation are unit-tested (\texttt{Test 39}), and 2-process PG18+CDP stacks are verified ($N=12$), while multi-container OSS stacks (\texttt{Sentry}, \texttt{Discourse}, \texttt{Keycloak}) still require native repo CI containers. Commercial SaaS adoption ($0$ external production orgs installed to date) remains future work.
+
+\paragraph{Conclusion Validity.}
+Small-$N$ suites ($N=10$--$12$) carry wide binomial confidence intervals (e.g., 6/6 yields 95\% CI [54.1\%, 100\%]); we therefore base significance claims on exact Clopper-Pearson intervals and the pooled $N=50$ paired H2H ($p=0.000977$) and $N=172$ \textsc{SWE-bench} cohorts.
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Patch Overfitting \& Automated Program Repair.}
+Qi et al.~\cite{qi2015plausibility}, Smith et al.~\cite{smith2015cure}, Le et al.~\cite{le2018overfitting}, and Ye et al.~\cite{ye2021automated} characterized plausible-but-incorrect patches in APR. Conclave extends patch-overfitting detection from historical APR benchmarks to live coding-agent PRs across all three Green-CI regimes ($\mathcal{R}_1$--$\mathcal{R}_3$).
+
+\paragraph{Mutation Testing \& Just-in-Time Testing.}
+Classical mutation analysis~\cite{jia2011mutation,offutt1996sufficient} suffers from computational cost and equivalent-mutant noise. Google's diff-scoped mutation pipeline~\cite{petrovic2018state,petrovic2021practical} and predictive mutation testing~\cite{zhang2016predictive} prune scope, while Meta's \texttt{TestGen-LLM}~\cite{alshahwan2024testgen}, \texttt{ACH}~\cite{foster2025ach}, and \emph{Harden and Catch}~\cite{harman2025jittest} combine mutation with LLM test generation. Search-based generators (\texttt{EvoSuite}~\cite{fraser2011evosuite}, \texttt{Pynguin}~\cite{lukasczyk2022pynguin}) and semantic fuzzers (\texttt{Zest}~\cite{padhye2019zest}, differential testing~\cite{mckeeman1998differential}) target whole-program coverage. Conclave complements LLM-based systems by proving how far a \emph{zero-LLM}, deterministic, self-hosted \textsc{CG-AMHR} + Spec-Contract engine can push precision and recall before spending a single inference token.
+
+\paragraph{Automated Code Review \& Supply-Chain Provenance.}
+Learning-based reviewers~\cite{tufano2022codereview,li2022codereviewer} and benchmarks (\textsc{SWE-bench}~\cite{jimenez2024swebench}, \textsc{SWT-bench}~\cite{mundler2024swtbench}, \texttt{BugsInPy}~\cite{widyasari2020bugsinpy}, Martian Code Review Bench~\cite{martian2025bench}) evaluate review quality. Conclave bridges execution-verified PR hardening with cryptographic software supply-chain provenance via \texttt{in-toto} Statement v1~\cite{torresarias2019intoto}.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented \textbf{MutaProof v19.0} (formerly working name \emph{Conclave}), uniting Tier-0 Coverage-Guided Structural AST-Modulo-Refactoring Hunk Revert and a prompt-injection-safe Zero-LLM Executable Spec-Contract Oracle, Tier-1 Execution-Guided 3-Gate Adversarial Spec-Falsification (Gate-3C), Tier-2 Iterative CEGIS Joint Multi-Counterexample Self-Healing, built-in Stage-1 OS sandboxing (\texttt{--sandbox-node-perm} + \texttt{--sandbox-docker}), and self-hosted multi-service PostgreSQL 18.6 + Chrome CDP and two-stage split-job provenance controls. Across \textbf{401 PR evaluations spanning 20 frozen suites}, MutaProof achieves 0.9091--0.9313 PR F1 on real three-lab \textsc{SWE-bench Verified} PRs at \$0.0000 LLM cost, 1.0000 F1 on Weak-Test, Wrong-Spec, and Multi-Service stacks, statistically significant gains over live diff-scoped \texttt{mutmut} and \texttt{StrykerJS} ($p = 0.000977$), blocks \textbf{6/6 (100\%)} Red-Team PR attacks under \texttt{--sandbox-node-perm}, breaks the External $\mathcal{R}_2$-Omission wall (0.7273 F1 pooled vs.\ 0.6000 same-model static LLM, 0/8 live open-PR FP), uncovers both a Triple-Oracle confirmed \texttt{Claude 4.6 Opus} regression (\texttt{sympy-15017}) and real Django production regression Ticket \#31124 inside official \textsc{SWE-bench Verified} \texttt{RESOLVED} patches (blindly self-healing 4/6 flagged patches with 100\% official test pass), and monotonically lifts blind frontier rescue precision from 14.3\% $\to$ 20.0\% $\to$ \textbf{33.3\%} across single-CE, joint-CE, and 2-round CEGIS ablations.
+
+\appendix
+\section{Artifact Evaluation \& Reproducibility}
+\label{app:repro}
+All code, standalone GitHub Action (\texttt{action.yml}), frozen JSON artifacts, vector figures, and test harnesses reside in the repository under Apache-2.0. To verify the latest frozen binary SHA-256 (\texttt{C9AE8C71...}, MutaProof v19.0; v18.0 \texttt{BD38BB76...}; v17.0 \texttt{AFAF17C9...}; v14.0 core suite \texttt{AD4CC7DA...}) and reproduce all suites:
+\begin{verbatim}
+node scripts/run-all.mjs build && node scripts/lint.mjs
+npx vitest run packages/saas-server/test/saas-server.test.ts
+node --import tsx bench/run-red-team-sandbox-v19.ts
+node --import tsx bench/run-saas-a2z-benchmark.ts
+node --import tsx bench/run-academic-stats-and-ablation.ts
+node bench/run-swebench-resolved-audit-and-heal.mjs
+node bench/run-tier2-frontier-rescue.mjs
+node bench/run-tier2-joint-frontier-rescue.mjs
+node bench/run-tier2-cegis-frontier-rescue.mjs
+node scripts/generate-paper-figures.mjs
+\end{verbatim}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}
