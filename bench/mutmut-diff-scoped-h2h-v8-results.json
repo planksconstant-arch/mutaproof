@@ -1,0 +1,199 @@
+{
+  "generatedAt": "2026-12-12T07:06:32.220Z",
+  "frozenBundleSha256": "14BEBF4809DC7F1F8F4E9B7AAE7A970B39A11FAC98CD4ED1AD7834BE0A410BBD",
+  "mutmutVersion": "3.10.0",
+  "totalCases": 6,
+  "conclaveStrictBug": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 3,
+    "tn": 2,
+    "precision": 1,
+    "recall": 0.25,
+    "f1": 0.4
+  },
+  "conclaveInlineAlerting": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 3,
+    "tn": 2,
+    "precision": 1,
+    "recall": 0.25,
+    "f1": 0.4
+  },
+  "conclaveAnySignal": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 3,
+    "tn": 2,
+    "precision": 1,
+    "recall": 0.25,
+    "f1": 0.4
+  },
+  "mutmutDiffScoped": {
+    "tp": 4,
+    "fp": 1,
+    "fn": 0,
+    "tn": 1,
+    "precision": 0.8,
+    "recall": 1,
+    "f1": 0.8889
+  },
+  "mutmutWholeFile": {
+    "tp": 4,
+    "fp": 2,
+    "fn": 0,
+    "tn": 0,
+    "precision": 0.6667,
+    "recall": 1,
+    "f1": 0.8
+  },
+  "conclaveTotalMs": 4832,
+  "mutmutTotalMs": 46574,
+  "results": [
+    {
+      "id": "its-bug-1",
+      "category": "BUGGY",
+      "changedLines": [
+        14
+      ],
+      "conclave": {
+        "provenBugs": 1,
+        "provenGaps": 1,
+        "inlineComments": 1,
+        "durationMs": 997
+      },
+      "mutmut": {
+        "wholeFileSurvived": 26,
+        "diffScopedSurvived": 7,
+        "diffScopedNames": [
+          "itsdangerous.encoding.x_want_bytes__mutmut_5",
+          "itsdangerous.encoding.x_want_bytes__mutmut_6",
+          "itsdangerous.encoding.x_want_bytes__mutmut_7",
+          "itsdangerous.encoding.x_want_bytes__mutmut_8",
+          "itsdangerous.encoding.x_want_bytes__mutmut_9",
+          "itsdangerous.encoding.x_want_bytes__mutmut_10",
+          "itsdangerous.encoding.x_want_bytes__mutmut_11"
+        ],
+        "durationMs": 9580
+      }
+    },
+    {
+      "id": "its-bug-2",
+      "category": "BUGGY",
+      "changedLines": [
+        24,
+        25
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "inlineComments": 0,
+        "durationMs": 870
+      },
+      "mutmut": {
+        "wholeFileSurvived": 23,
+        "diffScopedSurvived": 4,
+        "diffScopedNames": [
+          "itsdangerous.encoding.x_base64_encode__mutmut_2",
+          "itsdangerous.encoding.x_base64_encode__mutmut_3",
+          "itsdangerous.encoding.x_base64_encode__mutmut_4",
+          "itsdangerous.encoding.x_base64_encode__mutmut_5"
+        ],
+        "durationMs": 8094
+      }
+    },
+    {
+      "id": "its-bug-3",
+      "category": "BUGGY",
+      "changedLines": [
+        50,
+        51
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "inlineComments": 0,
+        "durationMs": 878
+      },
+      "mutmut": {
+        "wholeFileSurvived": 21,
+        "diffScopedSurvived": 2,
+        "diffScopedNames": [
+          "itsdangerous.encoding.x_int_to_bytes__mutmut_2",
+          "itsdangerous.encoding.x_int_to_bytes__mutmut_3"
+        ],
+        "durationMs": 7410
+      }
+    },
+    {
+      "id": "its-bug-4",
+      "category": "BUGGY",
+      "changedLines": [
+        54,
+        55
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "inlineComments": 0,
+        "durationMs": 767
+      },
+      "mutmut": {
+        "wholeFileSurvived": 22,
+        "diffScopedSurvived": 3,
+        "diffScopedNames": [
+          "itsdangerous.encoding.x_bytes_to_int__mutmut_2",
+          "itsdangerous.encoding.x_bytes_to_int__mutmut_3",
+          "itsdangerous.encoding.x_bytes_to_int__mutmut_4"
+        ],
+        "durationMs": 7760
+      }
+    },
+    {
+      "id": "its-clean-1",
+      "category": "CLEAN",
+      "changedLines": [
+        24,
+        25
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "inlineComments": 0,
+        "durationMs": 712
+      },
+      "mutmut": {
+        "wholeFileSurvived": 19,
+        "diffScopedSurvived": 3,
+        "diffScopedNames": [
+          "itsdangerous.encoding.x_base64_encode__mutmut_3",
+          "itsdangerous.encoding.x_base64_encode__mutmut_4",
+          "itsdangerous.encoding.x_base64_encode__mutmut_6"
+        ],
+        "durationMs": 6734
+      }
+    },
+    {
+      "id": "its-clean-2",
+      "category": "CLEAN",
+      "changedLines": [
+        14,
+        15,
+        16
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "inlineComments": 0,
+        "durationMs": 608
+      },
+      "mutmut": {
+        "wholeFileSurvived": 19,
+        "diffScopedSurvived": 0,
+        "diffScopedNames": [],
+        "durationMs": 6996
+      }
+    }
+  ]
+}

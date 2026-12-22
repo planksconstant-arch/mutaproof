@@ -1,0 +1,379 @@
+{
+  "generatedAt": "2026-12-17T15:36:17.303Z",
+  "frozenBundleSha256": "18215B61C1C7FED47B9D2E0FC6ECDE8BD0B03E5A4E3FEC2075FE6F98C7B10308",
+  "strykerVersion": "10.1.1",
+  "summary": {
+    "heldOut_N8": {
+      "conclaveInline": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 1,
+        "tn": 5,
+        "precision": 1,
+        "recall": 0.6667,
+        "fpRate": 0,
+        "f1": 0.8
+      },
+      "conclaveAny": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 1,
+        "tn": 5,
+        "precision": 1,
+        "recall": 0.6667,
+        "fpRate": 0,
+        "f1": 0.8
+      },
+      "strykerDiffScoped": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "tn": 5,
+        "precision": 1,
+        "recall": 0,
+        "fpRate": 0,
+        "f1": 0
+      },
+      "conclaveTotalMs": 91175,
+      "strykerTotalMs": 14840
+    },
+    "all_N12": {
+      "conclaveInline": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 1,
+        "tn": 6,
+        "precision": 1,
+        "recall": 0.8333,
+        "fpRate": 0,
+        "f1": 0.9091
+      },
+      "conclaveAny": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 1,
+        "tn": 6,
+        "precision": 1,
+        "recall": 0.8333,
+        "fpRate": 0,
+        "f1": 0.9091
+      },
+      "strykerDiffScoped": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 6,
+        "tn": 6,
+        "precision": 1,
+        "recall": 0,
+        "fpRate": 0,
+        "f1": 0
+      },
+      "conclaveTotalMs": 164750,
+      "strykerTotalMs": 24071
+    }
+  },
+  "results": [
+    {
+      "id": "ms-seen-bug-1",
+      "split": "SEEN_V4",
+      "label": "BUGGY",
+      "mutateRanges": [
+        "src/index.ts:230-230"
+      ],
+      "conclave": {
+        "durationMs": 12937,
+        "mutantsTotal": 2,
+        "provenBugs": 1,
+        "provenGaps": 1,
+        "inlineComments": 2,
+        "detectedInline": true,
+        "detectedAny": true
+      },
+      "stryker": {
+        "durationMs": 6150,
+        "mutantsTotal": 0,
+        "killed": 0,
+        "survived": 0,
+        "detectedIssue": false,
+        "error": "exit=1"
+      }
+    },
+    {
+      "id": "ms-seen-bug-2",
+      "split": "SEEN_V4",
+      "label": "BUGGY",
+      "mutateRanges": [
+        "src/index.ts:242-242"
+      ],
+      "conclave": {
+        "durationMs": 23933,
+        "mutantsTotal": 3,
+        "provenBugs": 0,
+        "provenGaps": 1,
+        "inlineComments": 1,
+        "detectedInline": true,
+        "detectedAny": true
+      },
+      "stryker": {
+        "durationMs": 1084,
+        "mutantsTotal": 0,
+        "killed": 0,
+        "survived": 0,
+        "detectedIssue": false,
+        "error": "exit=1"
+      }
+    },
+    {
+      "id": "ms-seen-bug-3",
+      "split": "SEEN_V4",
+      "label": "BUGGY",
+      "mutateRanges": [
+        "src/index.ts:72-72"
+      ],
+      "conclave": {
+        "durationMs": 32154,
+        "mutantsTotal": 8,
+        "provenBugs": 0,
+        "provenGaps": 2,
+        "inlineComments": 2,
+        "detectedInline": true,
+        "detectedAny": true
+      },
+      "stryker": {
+        "durationMs": 1073,
+        "mutantsTotal": 0,
+        "killed": 0,
+        "survived": 0,
+        "detectedIssue": false,
+        "error": "exit=1"
+      }
+    },
+    {
+      "id": "ms-seen-clean-1",
+      "split": "SEEN_V4",
+      "label": "CLEAN",
+      "mutateRanges": [
+        "src/index.ts:54-55",
+        "src/index.ts:57-57"
+      ],
+      "conclave": {
+        "durationMs": 4551,
+        "mutantsTotal": 0,
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "inlineComments": 0,
+        "detectedInline": false,
+        "detectedAny": false
+      },
+      "stryker": {
+        "durationMs": 924,
+        "mutantsTotal": 0,
+        "killed": 0,
+        "survived": 0,
+        "detectedIssue": false,
+        "error": "exit=1"
+      }
+    },
+    {
+      "id": "ms-ho-bug-1",
+      "split": "HELD_OUT",
+      "label": "BUGGY",
+      "mutateRanges": [
+        "src/index.ts:112-112"
+      ],
+      "conclave": {
+        "durationMs": 3777,
+        "mutantsTotal": 0,
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "inlineComments": 0,
+        "detectedInline": false,
+        "detectedAny": false
+      },
+      "stryker": {
+        "durationMs": 856,
+        "mutantsTotal": 0,
+        "killed": 0,
+        "survived": 0,
+        "detectedIssue": false,
+        "error": "exit=1"
+      }
+    },
+    {
+      "id": "ms-ho-bug-2",
+      "split": "HELD_OUT",
+      "label": "BUGGY",
+      "mutateRanges": [
+        "src/index.ts:169-169"
+      ],
+      "conclave": {
+        "durationMs": 24380,
+        "mutantsTotal": 2,
+        "provenBugs": 0,
+        "provenGaps": 1,
+        "inlineComments": 1,
+        "detectedInline": true,
+        "detectedAny": true
+      },
+      "stryker": {
+        "durationMs": 810,
+        "mutantsTotal": 0,
+        "killed": 0,
+        "survived": 0,
+        "detectedIssue": false,
+        "error": "exit=1"
+      }
+    },
+    {
+      "id": "ms-ho-bug-3",
+      "split": "HELD_OUT",
+      "label": "BUGGY",
+      "mutateRanges": [
+        "src/index.ts:230-230"
+      ],
+      "conclave": {
+        "durationMs": 21874,
+        "mutantsTotal": 4,
+        "provenBugs": 0,
+        "provenGaps": 2,
+        "inlineComments": 2,
+        "detectedInline": true,
+        "detectedAny": true
+      },
+      "stryker": {
+        "durationMs": 5508,
+        "mutantsTotal": 0,
+        "killed": 0,
+        "survived": 0,
+        "detectedIssue": false,
+        "error": "exit=1"
+      }
+    },
+    {
+      "id": "ms-ho-clean-1",
+      "split": "HELD_OUT",
+      "label": "CLEAN",
+      "mutateRanges": [
+        "src/index.ts:230-231"
+      ],
+      "conclave": {
+        "durationMs": 4432,
+        "mutantsTotal": 0,
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "inlineComments": 0,
+        "detectedInline": false,
+        "detectedAny": false
+      },
+      "stryker": {
+        "durationMs": 762,
+        "mutantsTotal": 0,
+        "killed": 0,
+        "survived": 0,
+        "detectedIssue": false,
+        "error": "exit=1"
+      }
+    },
+    {
+      "id": "ms-ho-clean-2",
+      "split": "HELD_OUT",
+      "label": "CLEAN",
+      "mutateRanges": [
+        "src/index.ts:242-243"
+      ],
+      "conclave": {
+        "durationMs": 3784,
+        "mutantsTotal": 0,
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "inlineComments": 0,
+        "detectedInline": false,
+        "detectedAny": false
+      },
+      "stryker": {
+        "durationMs": 754,
+        "mutantsTotal": 0,
+        "killed": 0,
+        "survived": 0,
+        "detectedIssue": false,
+        "error": "exit=1"
+      }
+    },
+    {
+      "id": "ms-ho-clean-3",
+      "split": "HELD_OUT",
+      "label": "CLEAN",
+      "mutateRanges": [
+        "src/index.ts:156-158",
+        "src/index.ts:160-160"
+      ],
+      "conclave": {
+        "durationMs": 7120,
+        "mutantsTotal": 0,
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "inlineComments": 0,
+        "detectedInline": false,
+        "detectedAny": false
+      },
+      "stryker": {
+        "durationMs": 4402,
+        "mutantsTotal": 0,
+        "killed": 0,
+        "survived": 0,
+        "detectedIssue": false,
+        "error": "exit=1"
+      }
+    },
+    {
+      "id": "ms-ho-clean-4",
+      "split": "HELD_OUT",
+      "label": "CLEAN",
+      "mutateRanges": [
+        "src/index.ts:72-72"
+      ],
+      "conclave": {
+        "durationMs": 18972,
+        "mutantsTotal": 2,
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "inlineComments": 0,
+        "detectedInline": false,
+        "detectedAny": false
+      },
+      "stryker": {
+        "durationMs": 848,
+        "mutantsTotal": 0,
+        "killed": 0,
+        "survived": 0,
+        "detectedIssue": false,
+        "error": "exit=1"
+      }
+    },
+    {
+      "id": "ms-ho-clean-5",
+      "split": "HELD_OUT",
+      "label": "CLEAN",
+      "mutateRanges": [
+        "src/index.ts:227-227"
+      ],
+      "conclave": {
+        "durationMs": 6836,
+        "mutantsTotal": 2,
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "inlineComments": 0,
+        "detectedInline": false,
+        "detectedAny": false
+      },
+      "stryker": {
+        "durationMs": 900,
+        "mutantsTotal": 0,
+        "killed": 0,
+        "survived": 0,
+        "detectedIssue": false,
+        "error": "exit=1"
+      }
+    }
+  ]
+}

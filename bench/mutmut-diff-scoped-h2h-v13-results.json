@@ -1,0 +1,600 @@
+{
+  "generatedAt": "2026-12-17T17:23:52.849Z",
+  "frozenBundleSha256": "E8BBF8228B561A8D8601104BD33CAF16033C018850C0DADC44064CF20BEB786A",
+  "mutmutVersion": "3.10.0",
+  "summary": {
+    "heldOut_N10": {
+      "totalCases": 10,
+      "conclaveStrictBug": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 5,
+        "tn": 5,
+        "precision": 1,
+        "recall": 0,
+        "fpRate": 0,
+        "f1": 0
+      },
+      "conclaveInlineAlerting": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 1,
+        "tn": 4,
+        "precision": 0.8,
+        "recall": 0.8,
+        "fpRate": 0.2,
+        "f1": 0.8
+      },
+      "conclaveAnySignal": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 1,
+        "tn": 4,
+        "precision": 0.8,
+        "recall": 0.8,
+        "fpRate": 0.2,
+        "f1": 0.8
+      },
+      "mutmutDiffScoped": {
+        "tp": 3,
+        "fp": 1,
+        "fn": 2,
+        "tn": 4,
+        "precision": 0.75,
+        "recall": 0.6,
+        "fpRate": 0.2,
+        "f1": 0.6667
+      },
+      "mutmutWholeFile": {
+        "tp": 3,
+        "fp": 3,
+        "fn": 2,
+        "tn": 2,
+        "precision": 0.5,
+        "recall": 0.6,
+        "fpRate": 0.6,
+        "f1": 0.5455
+      },
+      "conclaveTotalMs": 20741,
+      "mutmutRunOnlyTotalMs": 20578,
+      "mutmutWithFilterTotalMs": 59191
+    },
+    "seenAblation_N6": {
+      "totalCases": 6,
+      "conclaveStrictBug": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 3,
+        "tn": 2,
+        "precision": 1,
+        "recall": 0.25,
+        "fpRate": 0,
+        "f1": 0.4
+      },
+      "conclaveInlineAlerting": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0,
+        "tn": 1,
+        "precision": 0.8,
+        "recall": 1,
+        "fpRate": 0.5,
+        "f1": 0.8889
+      },
+      "conclaveAnySignal": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0,
+        "tn": 1,
+        "precision": 0.8,
+        "recall": 1,
+        "fpRate": 0.5,
+        "f1": 0.8889
+      },
+      "mutmutDiffScoped": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0,
+        "tn": 1,
+        "precision": 0.8,
+        "recall": 1,
+        "fpRate": 0.5,
+        "f1": 0.8889
+      },
+      "mutmutWholeFile": {
+        "tp": 4,
+        "fp": 2,
+        "fn": 0,
+        "tn": 0,
+        "precision": 0.6667,
+        "recall": 1,
+        "fpRate": 1,
+        "f1": 0.8
+      },
+      "conclaveTotalMs": 8631,
+      "mutmutRunOnlyTotalMs": 6032,
+      "mutmutWithFilterTotalMs": 53732
+    },
+    "itsdangerous_N12": {
+      "totalCases": 12,
+      "conclaveStrictBug": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 6,
+        "tn": 5,
+        "precision": 1,
+        "recall": 0.1429,
+        "fpRate": 0,
+        "f1": 0.25
+      },
+      "conclaveInlineAlerting": {
+        "tp": 7,
+        "fp": 2,
+        "fn": 0,
+        "tn": 3,
+        "precision": 0.7778,
+        "recall": 1,
+        "fpRate": 0.4,
+        "f1": 0.875
+      },
+      "conclaveAnySignal": {
+        "tp": 7,
+        "fp": 2,
+        "fn": 0,
+        "tn": 3,
+        "precision": 0.7778,
+        "recall": 1,
+        "fpRate": 0.4,
+        "f1": 0.875
+      },
+      "mutmutDiffScoped": {
+        "tp": 7,
+        "fp": 2,
+        "fn": 0,
+        "tn": 3,
+        "precision": 0.7778,
+        "recall": 1,
+        "fpRate": 0.4,
+        "f1": 0.875
+      },
+      "mutmutWholeFile": {
+        "tp": 7,
+        "fp": 5,
+        "fn": 0,
+        "tn": 0,
+        "precision": 0.5833,
+        "recall": 1,
+        "fpRate": 1,
+        "f1": 0.7368
+      },
+      "conclaveTotalMs": 23627,
+      "mutmutRunOnlyTotalMs": 19237,
+      "mutmutWithFilterTotalMs": 104265
+    },
+    "all_N16": {
+      "totalCases": 16,
+      "conclaveStrictBug": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 8,
+        "tn": 7,
+        "precision": 1,
+        "recall": 0.1111,
+        "fpRate": 0,
+        "f1": 0.2
+      },
+      "conclaveInlineAlerting": {
+        "tp": 8,
+        "fp": 2,
+        "fn": 1,
+        "tn": 5,
+        "precision": 0.8,
+        "recall": 0.8889,
+        "fpRate": 0.2857,
+        "f1": 0.8421
+      },
+      "conclaveAnySignal": {
+        "tp": 8,
+        "fp": 2,
+        "fn": 1,
+        "tn": 5,
+        "precision": 0.8,
+        "recall": 0.8889,
+        "fpRate": 0.2857,
+        "f1": 0.8421
+      },
+      "mutmutDiffScoped": {
+        "tp": 7,
+        "fp": 2,
+        "fn": 2,
+        "tn": 5,
+        "precision": 0.7778,
+        "recall": 0.7778,
+        "fpRate": 0.2857,
+        "f1": 0.7778
+      },
+      "mutmutWholeFile": {
+        "tp": 7,
+        "fp": 5,
+        "fn": 2,
+        "tn": 2,
+        "precision": 0.5833,
+        "recall": 0.7778,
+        "fpRate": 0.7143,
+        "f1": 0.6667
+      },
+      "conclaveTotalMs": 29372,
+      "mutmutRunOnlyTotalMs": 26610,
+      "mutmutWithFilterTotalMs": 112923
+    }
+  },
+  "results": [
+    {
+      "id": "its-seen-bug-1",
+      "split": "SEEN_ABLATION",
+      "repo": "itsdangerous",
+      "category": "BUGGY",
+      "changedLines": [
+        14
+      ],
+      "conclave": {
+        "provenBugs": 1,
+        "provenGaps": 1,
+        "verifiedTests": 0,
+        "inlineComments": 1,
+        "durationMs": 1727
+      },
+      "mutmut": {
+        "wholeFileSurvived": 26,
+        "diffScopedSurvived": 7,
+        "runOnlyMs": 1162,
+        "totalWithFilterMs": 11140
+      }
+    },
+    {
+      "id": "its-seen-bug-2",
+      "split": "SEEN_ABLATION",
+      "repo": "itsdangerous",
+      "category": "BUGGY",
+      "changedLines": [
+        24,
+        25
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 1,
+        "verifiedTests": 0,
+        "inlineComments": 1,
+        "durationMs": 1428
+      },
+      "mutmut": {
+        "wholeFileSurvived": 23,
+        "diffScopedSurvived": 4,
+        "runOnlyMs": 993,
+        "totalWithFilterMs": 9599
+      }
+    },
+    {
+      "id": "its-seen-bug-3",
+      "split": "SEEN_ABLATION",
+      "repo": "itsdangerous",
+      "category": "BUGGY",
+      "changedLines": [
+        50,
+        51
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 1,
+        "verifiedTests": 1,
+        "inlineComments": 1,
+        "durationMs": 1611
+      },
+      "mutmut": {
+        "wholeFileSurvived": 21,
+        "diffScopedSurvived": 2,
+        "runOnlyMs": 1008,
+        "totalWithFilterMs": 8588
+      }
+    },
+    {
+      "id": "its-seen-bug-4",
+      "split": "SEEN_ABLATION",
+      "repo": "itsdangerous",
+      "category": "BUGGY",
+      "changedLines": [
+        54,
+        55
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 1,
+        "verifiedTests": 1,
+        "inlineComments": 1,
+        "durationMs": 1537
+      },
+      "mutmut": {
+        "wholeFileSurvived": 22,
+        "diffScopedSurvived": 3,
+        "runOnlyMs": 948,
+        "totalWithFilterMs": 8955
+      }
+    },
+    {
+      "id": "its-seen-clean-1",
+      "split": "SEEN_ABLATION",
+      "repo": "itsdangerous",
+      "category": "CLEAN",
+      "changedLines": [
+        24,
+        25
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "durationMs": 1030
+      },
+      "mutmut": {
+        "wholeFileSurvived": 19,
+        "diffScopedSurvived": 3,
+        "runOnlyMs": 972,
+        "totalWithFilterMs": 7736
+      }
+    },
+    {
+      "id": "its-seen-clean-2",
+      "split": "SEEN_ABLATION",
+      "repo": "itsdangerous",
+      "category": "CLEAN",
+      "changedLines": [
+        14,
+        15,
+        16
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 1,
+        "verifiedTests": 0,
+        "inlineComments": 1,
+        "durationMs": 1298
+      },
+      "mutmut": {
+        "wholeFileSurvived": 19,
+        "diffScopedSurvived": 0,
+        "runOnlyMs": 949,
+        "totalWithFilterMs": 7714
+      }
+    },
+    {
+      "id": "url-ho-bug-1",
+      "split": "HELD_OUT",
+      "repo": "itsdangerous",
+      "category": "BUGGY",
+      "changedLines": [
+        60
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 1,
+        "verifiedTests": 0,
+        "inlineComments": 1,
+        "durationMs": 2865
+      },
+      "mutmut": {
+        "wholeFileSurvived": 14,
+        "diffScopedSurvived": 2,
+        "runOnlyMs": 1963,
+        "totalWithFilterMs": 6839
+      }
+    },
+    {
+      "id": "url-ho-bug-2",
+      "split": "HELD_OUT",
+      "repo": "itsdangerous",
+      "category": "BUGGY",
+      "changedLines": [
+        32,
+        33
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 2,
+        "verifiedTests": 1,
+        "inlineComments": 2,
+        "durationMs": 2873
+      },
+      "mutmut": {
+        "wholeFileSurvived": 16,
+        "diffScopedSurvived": 1,
+        "runOnlyMs": 2066,
+        "totalWithFilterMs": 8103
+      }
+    },
+    {
+      "id": "url-ho-bug-3",
+      "split": "HELD_OUT",
+      "repo": "itsdangerous",
+      "category": "BUGGY",
+      "changedLines": [
+        64
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 1,
+        "verifiedTests": 0,
+        "inlineComments": 1,
+        "durationMs": 3177
+      },
+      "mutmut": {
+        "wholeFileSurvived": 21,
+        "diffScopedSurvived": 6,
+        "runOnlyMs": 2527,
+        "totalWithFilterMs": 10487
+      }
+    },
+    {
+      "id": "sem-ho-bug-1",
+      "split": "HELD_OUT",
+      "repo": "semver",
+      "category": "BUGGY",
+      "changedLines": [
+        277,
+        278
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 1,
+        "verifiedTests": 0,
+        "inlineComments": 1,
+        "durationMs": 1881
+      },
+      "mutmut": {
+        "wholeFileSurvived": 0,
+        "diffScopedSurvived": 0,
+        "runOnlyMs": 1888,
+        "totalWithFilterMs": 2226
+      }
+    },
+    {
+      "id": "sem-ho-bug-2",
+      "split": "HELD_OUT",
+      "repo": "semver",
+      "category": "BUGGY",
+      "changedLines": [
+        349,
+        350
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "durationMs": 1076
+      },
+      "mutmut": {
+        "wholeFileSurvived": 0,
+        "diffScopedSurvived": 0,
+        "runOnlyMs": 1786,
+        "totalWithFilterMs": 2099
+      }
+    },
+    {
+      "id": "url-ho-clean-1",
+      "split": "HELD_OUT",
+      "repo": "itsdangerous",
+      "category": "CLEAN",
+      "changedLines": [
+        64,
+        67,
+        69
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "durationMs": 1572
+      },
+      "mutmut": {
+        "wholeFileSurvived": 15,
+        "diffScopedSurvived": 0,
+        "runOnlyMs": 2117,
+        "totalWithFilterMs": 7601
+      }
+    },
+    {
+      "id": "url-ho-clean-2",
+      "split": "HELD_OUT",
+      "repo": "itsdangerous",
+      "category": "CLEAN",
+      "changedLines": [
+        56,
+        57
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "durationMs": 1370
+      },
+      "mutmut": {
+        "wholeFileSurvived": 15,
+        "diffScopedSurvived": 0,
+        "runOnlyMs": 2063,
+        "totalWithFilterMs": 7528
+      }
+    },
+    {
+      "id": "url-ho-clean-3",
+      "split": "HELD_OUT",
+      "repo": "itsdangerous",
+      "category": "CLEAN",
+      "changedLines": [
+        32,
+        33
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 1,
+        "verifiedTests": 0,
+        "inlineComments": 1,
+        "durationMs": 3139
+      },
+      "mutmut": {
+        "wholeFileSurvived": 20,
+        "diffScopedSurvived": 5,
+        "runOnlyMs": 2469,
+        "totalWithFilterMs": 9975
+      }
+    },
+    {
+      "id": "sem-ho-clean-1",
+      "split": "HELD_OUT",
+      "repo": "semver",
+      "category": "CLEAN",
+      "changedLines": [
+        276,
+        277
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "durationMs": 1415
+      },
+      "mutmut": {
+        "wholeFileSurvived": 0,
+        "diffScopedSurvived": 0,
+        "runOnlyMs": 1898,
+        "totalWithFilterMs": 2214
+      }
+    },
+    {
+      "id": "sem-ho-clean-2",
+      "split": "HELD_OUT",
+      "repo": "semver",
+      "category": "CLEAN",
+      "changedLines": [
+        349,
+        350
+      ],
+      "conclave": {
+        "provenBugs": 0,
+        "provenGaps": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "durationMs": 1373
+      },
+      "mutmut": {
+        "wholeFileSurvived": 0,
+        "diffScopedSurvived": 0,
+        "runOnlyMs": 1801,
+        "totalWithFilterMs": 2119
+      }
+    }
+  ]
+}
