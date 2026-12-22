@@ -87,7 +87,7 @@ When an agent writes `return amount * 2` instead of `amount * 3` and adds `asser
   ╭────────────────────────────────────────────────────────────────────╮
   │  Verdict: BLOCKED   Kill Score: 100.0%   Proven Bugs: 1   Self-Healed: 0
   │  Cost: $0.0000   Elapsed: 1.4s
-  │  Active Modules: CG-AMHR, ActiveFuzzer, SpecContract, Tier-1, Tier-2
+  │  Active Modules: HunkRevert, ActiveFuzzer, SpecContract, Tier-1, Tier-2
   ╰────────────────────────────────────────────────────────────────────╯
 ```
 
@@ -103,14 +103,14 @@ git clone https://github.com/planksconstant-arch/mutaproof.git
 cd mutaproof
 
 # Preview the CLI animation and HUD
-node packages/check-diff/dist/conclave-diff.cjs demo
+node bin/mutaproof.mjs demo
 
 # Interactive setup wizard in your target repo (writes .mutaproof.json, CI workflow, .mcp.json, AGENTS.md)
 cd /path/to/your-repo
-node /path/to/mutaproof/packages/check-diff/dist/conclave-diff.cjs init
+node /path/to/mutaproof/bin/mutaproof.mjs init
 
 # Run zero-LLM ($0) verification against origin/main
-node /path/to/mutaproof/packages/check-diff/dist/conclave-diff.cjs --diff origin/main --markdown
+node /path/to/mutaproof/bin/mutaproof.mjs --diff origin/main --markdown
 ```
 
 ### GitHub Action ([`action.yml`](./action.yml))
@@ -137,7 +137,7 @@ jobs:
   "mcpServers": {
     "mutaproof": {
       "command": "node",
-      "args": ["/path/to/mutaproof/packages/check-diff/dist/conclave-diff.cjs", "--mcp", "--workspace", "."]
+      "args": ["/path/to/mutaproof/bin/mutaproof.mjs", "--mcp", "--workspace", "."]
     }
   }
 }
@@ -146,13 +146,13 @@ jobs:
 ### Sandboxed execution & opt-in LLM falsification / repair
 ```bash
 # Node 24 --permission FS confinement + air-gap network guard (no Docker required for JS/TS)
-node packages/check-diff/dist/conclave-diff.cjs --diff origin/main --air-gapped --sandbox-node-perm
+node bin/mutaproof.mjs --diff origin/main --air-gapped --sandbox-node-perm
 
 # Docker container isolation for any language (--network=none --read-only --cap-drop=ALL)
-node packages/check-diff/dist/conclave-diff.cjs --diff origin/main --sandbox-docker node:22-bookworm-slim
+node bin/mutaproof.mjs --diff origin/main --sandbox-docker node:22-bookworm-slim
 
 # Opt-in adversarial test generation + 2-round falsify-and-repair loop
-node packages/check-diff/dist/conclave-diff.cjs --diff origin/main \
+node bin/mutaproof.mjs --diff origin/main \
   --intent "Refresh LEVEL_TAGS when MESSAGE_TAGS setting changes" \
   --llm-url http://127.0.0.1:11434/v1 --llm-model qwen2.5-coder:32b \
   --adversarial-falsify --cegis-rounds 2
@@ -175,7 +175,7 @@ flowchart LR
 - **Tier-0 (`$0`, deterministic):** Structural AST-modulo-refactoring hunk revert (skips clean refactors), diff-scoped mutation across Python, TS/JS, Go, Rust, Ruby, and Java, source-mapped Jest/V8 and syscall-free `anyio`/`blockbuster`-safe Python coverage, `os.fork()` warm isolation, differential crash fuzzing, and literal spec checks from `--intent`, doctests, and JSDoc `@example`.
 - **Tier-1 (opt-in `--adversarial-falsify`):** Uses an LLM strictly to synthesize runnable counterexample tests grounded in the issue description and existing repo tests, discarding any candidate that passes on the PR, fails with broken setup/imports, or asserts an intentional change.
 - **Tier-2 (opt-in `--self-heal` / `--cegis-rounds 2`):** Synthesizes one surgical patch satisfying all proven counterexamples and 100% of the existing test suite simultaneously, rolling back atomically if any check fails.
-- **Supply chain & full-stack options:** `--sandbox-node-perm`, `--sandbox-docker`, `--air-gapped`, `--policy`, OASIS SARIF 2.1.0, CI-only Ed25519 `in-toto` Statement v1 attestations, optional live PostgreSQL DDL checks (`--pg-url`), Chrome CDP multi-service checks (`--service-cmd` / `--app-cmd`), and a reference two-stage multi-tenant server (`packages/saas-server`).
+- **Optional extensions:** Live PostgreSQL DDL migration checks, multi-service Chrome CDP E2E probes, Ed25519 `in-toto` attestations, and the reference multi-tenant server prototype live in [docs/EXTENSIONS.md](./docs/EXTENSIONS.md).
 
 ---
 

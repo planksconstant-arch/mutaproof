@@ -554,7 +554,7 @@ async function main(): Promise<void> {
   if (animEnabled) {
     await playIntroAnimation(process.stderr, { fast: true });
   }
-  const hud = startVerificationHud('[1/3] Running Tier-0 CG-AMHR, Diff Coverage & Probes...', {
+  const hud = startVerificationHud('[1/3] Running Tier-0 Hunk Revert, Diff Coverage & Probes...', {
     stream: process.stderr,
     enabled: animEnabled
   });
@@ -763,7 +763,7 @@ async function main(): Promise<void> {
           costUsd: report.usageMetrics?.estimatedUsdCost ?? 0,
           elapsedSec: (report.totalDurationMs ?? 0) / 1000,
           enabledFeatures: [
-            'CG-AMHR',
+            'HunkRevert',
             ...(!noFuzz ? ['Fuzzer'] : []),
             ...(!noAst ? ['AST'] : []),
             ...(adversarialFalsify ? ['Tier-1'] : []),

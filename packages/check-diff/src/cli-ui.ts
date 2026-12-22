@@ -844,15 +844,15 @@ export async function runInteractiveInit(opts: {
  */
 export async function runAnimationDemo(stream: NodeJS.WriteStream = process.stdout): Promise<void> {
   await playIntroAnimation(stream, { force: true });
-  const hud = startVerificationHud('[1/4] Parsing Git Diff & Structural AMHR AST...', {
+  const hud = startVerificationHud('[1/4] Parsing Git Diff & Structural AST...', {
     stream,
     enabled: Boolean(stream.isTTY)
   });
   const phases: Array<[string, number, number]> = [
-    ['[1/4] Parsing Git Diff & Structural AMHR AST...', 20, 320],
+    ['[1/4] Parsing Git Diff & Structural AST...', 20, 320],
     ['[2/4] Warm Runner Baseline + Source-Mapped Diff Coverage...', 48, 360],
     ['[3/4] Injecting Mutants, Spec-Contracts & Differential Probes...', 76, 380],
-    ['[4/4] Tier-1 Falsifier (Gate-3C) -> Tier-2 Verified Self-Heal...', 100, 340]
+    ['[4/4] Tier-1 Falsifier -> Tier-2 Verified Self-Heal...', 100, 340]
   ];
   for (const [label, pct, waitMs] of phases) {
     hud.update(label, pct);
@@ -869,7 +869,7 @@ export async function runAnimationDemo(stream: NodeJS.WriteStream = process.stdo
       selfHealed: 1,
       costUsd: 0.0,
       elapsedSec: 1.4,
-      enabledFeatures: ['CG-AMHR', 'ActiveFuzzer', 'SpecContract', 'Tier-1', 'Tier-2 Self-Heal'],
+      enabledFeatures: ['HunkRevert', 'ActiveFuzzer', 'SpecContract', 'Tier-1', 'Tier-2'],
       useColor: Boolean(stream.isTTY)
     }) + '\n\n'
   );

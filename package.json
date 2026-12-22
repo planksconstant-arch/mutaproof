@@ -5,10 +5,11 @@
   "license": "Apache-2.0",
   "type": "module",
   "bin": {
-    "mutaproof": "./bin/conclave.mjs",
+    "mutaproof": "./bin/mutaproof.mjs",
     "conclave": "./bin/conclave.mjs"
   },
   "files": [
+    "bin/mutaproof.mjs",
     "bin/conclave.mjs",
     "packages/check-diff/dist/conclave-diff.cjs",
     "packages/mcp-pin/bin/mcp-pin.mjs",
