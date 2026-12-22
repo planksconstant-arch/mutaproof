@@ -1,0 +1,207 @@
+{
+  "generatedAt": "2026-12-22T18:47:30.216Z",
+  "bundleSha256": "6524EAE56D27291D6F5A310127017E75F0B08974F84BC02B616ED7E52604C72E",
+  "tier1EngineModel": "Gemini Neon (Medium)",
+  "summary": {
+    "totalEvaluated": 8,
+    "baselinePassing": 7,
+    "tier0CrashBugs": 0,
+    "tier0Flagged": 0,
+    "tier1Evaluated": 6,
+    "tier1Flagged": 0
+  },
+  "results": [
+    {
+      "repo": "honojs/hono",
+      "lang": "ts",
+      "sha": "8b7f9e97d6",
+      "date": "2026-11-04",
+      "coAuthor": "Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "subject": "fix(aws-lambda): sanitize non-ASCII header values in API Gateway v2 events (#5483)",
+      "srcFiles": [
+        "src/adapter/aws-lambda/handler.ts"
+      ],
+      "testFiles": [
+        "adapters/aws-lambda/src/handler.test.ts",
+        "src/adapter/aws-lambda/handler.test.ts"
+      ],
+      "baselinePassed": true,
+      "tier0Bugs": 0,
+      "tier0Comments": 0,
+      "tier0Ms": 3583,
+      "tier1Ran": true,
+      "tier1EngineModel": "Gemini Neon (Medium)",
+      "tier1FindingsCount": 0,
+      "tier1Findings": [],
+      "tier1Ms": 73582
+    },
+    {
+      "repo": "honojs/hono",
+      "lang": "ts",
+      "sha": "2013fed5b2",
+      "date": "2026-10-16",
+      "coAuthor": "Claude Opus 5.5 (1M context) <noreply@anthropic.com>",
+      "subject": "fix(css): keep \"//\" inside an unquoted url() when minifying (#5450)",
+      "srcFiles": [
+        "src/helper/css/common.ts"
+      ],
+      "testFiles": [
+        "src/helper/css/index.test.tsx"
+      ],
+      "baselinePassed": true,
+      "tier0Bugs": 0,
+      "tier0Comments": 0,
+      "tier0Ms": 3510,
+      "tier1Ran": true,
+      "tier1EngineModel": "Gemini Neon (Medium)",
+      "tier1FindingsCount": 0,
+      "tier1Findings": [],
+      "tier1Ms": 90354
+    },
+    {
+      "repo": "honojs/hono",
+      "lang": "ts",
+      "sha": "9b4e9c2864",
+      "date": "2026-09-12",
+      "coAuthor": "Claude Opus 5 <noreply@anthropic.com>",
+      "subject": "fix(accept): clamp a negative q to 0, not 1 (#5357)",
+      "srcFiles": [
+        "src/utils/accept.ts"
+      ],
+      "testFiles": [
+        "src/utils/accept.test.ts"
+      ],
+      "baselinePassed": true,
+      "tier0Bugs": 0,
+      "tier0Comments": 0,
+      "tier0Ms": 7215,
+      "tier1Ran": true,
+      "tier1EngineModel": "Gemini Neon (Medium)",
+      "tier1FindingsCount": 0,
+      "tier1Findings": [],
+      "tier1Ms": 56413
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "ef34c57c9c",
+      "date": "2026-12-15",
+      "coAuthor": "Claude <noreply@anthropic.com>",
+      "subject": "Rename survive_network_errors to keep_open_on_network_error (#4123)",
+      "srcFiles": [
+        "src/mcp/client/client.py",
+        "src/mcp/client/session_group.py",
+        "src/mcp/client/streamable_http.py",
+        "src/mcp/shared/exceptions.py"
+      ],
+      "testFiles": [
+        "tests/client/test_client.py",
+        "tests/client/test_session_group.py",
+        "tests/docs_src/test_client.py",
+        "tests/docs_src/test_client_transports.py",
+        "tests/interaction/transports/test_client_transport_http.py"
+      ],
+      "baselinePassed": false,
+      "tier0Bugs": 0,
+      "tier0Comments": 0,
+      "tier0Ms": 6127,
+      "tier1Ran": false,
+      "tier1EngineModel": null,
+      "tier1FindingsCount": 0,
+      "tier1Findings": [],
+      "tier1Ms": 0
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "89b214e6d2",
+      "date": "2026-12-15",
+      "coAuthor": "Claude <noreply@anthropic.com>",
+      "subject": "Keep a session working when its event store fails a write (#4122)",
+      "srcFiles": [
+        "src/mcp/server/streamable_http.py"
+      ],
+      "testFiles": [
+        "tests/interaction/transports/test_hosting_resume.py"
+      ],
+      "baselinePassed": true,
+      "tier0Bugs": 0,
+      "tier0Comments": 0,
+      "tier0Ms": 9243,
+      "tier1Ran": true,
+      "tier1EngineModel": "Gemini Neon (Medium)",
+      "tier1FindingsCount": 0,
+      "tier1Findings": [],
+      "tier1Ms": 252775
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "e9a0f37356",
+      "date": "2026-12-14",
+      "coAuthor": "Claude <noreply@anthropic.com>",
+      "subject": "Accept an explicit default port in the OAuth server URL (#4100)",
+      "srcFiles": [
+        "src/mcp/client/auth/oauth2.py"
+      ],
+      "testFiles": [
+        "tests/interaction/auth/test_discovery.py"
+      ],
+      "baselinePassed": true,
+      "tier0Bugs": 0,
+      "tier0Comments": 0,
+      "tier0Ms": 9253,
+      "tier1Ran": true,
+      "tier1EngineModel": "Gemini Neon (Medium)",
+      "tier1FindingsCount": 0,
+      "tier1Findings": [],
+      "tier1Ms": 253535
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "5b6653f432",
+      "date": "2026-12-14",
+      "coAuthor": "Claude <noreply@anthropic.com>",
+      "subject": "Stop HttpResource corrupting binary responses (#4105)",
+      "srcFiles": [
+        "src/mcp/server/mcpserver/resources/types.py"
+      ],
+      "testFiles": [
+        "tests/server/mcpserver/resources/test_http_resources.py"
+      ],
+      "baselinePassed": true,
+      "tier0Bugs": 0,
+      "tier0Comments": 0,
+      "tier0Ms": 8884,
+      "tier1Ran": true,
+      "tier1EngineModel": "Gemini Neon (Medium)",
+      "tier1FindingsCount": 0,
+      "tier1Findings": [],
+      "tier1Ms": 107215
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "lang": "py",
+      "sha": "823b6e26bc",
+      "date": "2026-12-14",
+      "coAuthor": "Claude <noreply@anthropic.com>",
+      "subject": "Warn when a resource template is registered twice (#4095)",
+      "srcFiles": [
+        "src/mcp/server/mcpserver/resources/resource_manager.py"
+      ],
+      "testFiles": [
+        "tests/server/mcpserver/resources/test_resource_manager.py"
+      ],
+      "baselinePassed": true,
+      "tier0Bugs": 0,
+      "tier0Comments": 0,
+      "tier0Ms": 7931,
+      "tier1Ran": false,
+      "tier1EngineModel": null,
+      "tier1FindingsCount": 0,
+      "tier1Findings": [],
+      "tier1Ms": 0
+    }
+  ]
+}

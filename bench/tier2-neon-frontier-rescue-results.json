@@ -1,0 +1,280 @@
+{
+  "generatedAt": "2026-12-22T19:47:25.027Z",
+  "engineModel": "Gemini Neon (Medium)",
+  "protocol": "MutaProof v1.0.0 Gemini Neon (Medium) 2-Round Iterative CEGIS on N = 8 Official UNRESOLVED SWE-bench Verified Patches",
+  "summary": {
+    "totalEvaluated": 8,
+    "tier1Detected": 8,
+    "cegisBlindHealed": 6,
+    "cegisConvergedFixedPoint": 4,
+    "officialSweBenchRescued": 1,
+    "rescueRatePct": 12.5,
+    "rescueRateGivenBlindHealPct": 16.7
+  },
+  "results": [
+    {
+      "id": "sympy__sympy-20916",
+      "repo": "sympy/sympy",
+      "agentKey": "gpt-5-2-codex",
+      "engineModel": "Gemini Neon (Medium)",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "roundsExecuted": 2,
+      "converged": false,
+      "totalFindingsDiscovered": 4,
+      "totalCounterexamplesHealed": 4,
+      "blindCegisHealed": true,
+      "officialSweRescued": false,
+      "rounds": [
+        {
+          "round": 1,
+          "newFindingsCount": 3,
+          "accumulatedFindingsCount": 3,
+          "healed": true,
+          "attempts": 1,
+          "counterexamplesPassed": 3
+        },
+        {
+          "round": 2,
+          "newFindingsCount": 1,
+          "accumulatedFindingsCount": 4,
+          "healed": true,
+          "attempts": 1,
+          "counterexamplesPassed": 4
+        }
+      ],
+      "elapsedMs": 444152,
+      "unifiedFixDiff": "--- a/sympy/printing/conventions.py\n+++ b/sympy/printing/conventions.py\n- _name_with_digits_p = re.compile(r'^([^\\W\\d_]+)([0-9]+)$', re.UNICODE)\n+ _name_with_digits_p = re.compile(r'^([^\\W\\d_]+)([0-9]+)\\Z', re.UNICODE)",
+      "officialPostHealExcerpt": "\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n                                DO *NOT* COMMIT!                                \n=========================== short test summary info ============================\nFAILED sympy/printing/tests/test_conventions.py::test_super_sub - AssertionEr...\n1 failed, 1 passed, 1 xfailed, 5 warnings in 0.18s"
+    },
+    {
+      "id": "django__django-15127",
+      "repo": "django/django",
+      "agentKey": "gemini-3-pro-high",
+      "engineModel": "Gemini Neon (Medium)",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "roundsExecuted": 2,
+      "converged": true,
+      "totalFindingsDiscovered": 2,
+      "totalCounterexamplesHealed": 2,
+      "blindCegisHealed": true,
+      "officialSweRescued": true,
+      "rounds": [
+        {
+          "round": 1,
+          "newFindingsCount": 2,
+          "accumulatedFindingsCount": 2,
+          "healed": true,
+          "attempts": 1,
+          "counterexamplesPassed": 2
+        },
+        {
+          "round": 2,
+          "newFindingsCount": 0,
+          "accumulatedFindingsCount": 2,
+          "healed": true,
+          "attempts": 0,
+          "counterexamplesPassed": 2
+        }
+      ],
+      "elapsedMs": 413215,
+      "unifiedFixDiff": "--- a/django/contrib/messages/storage/base.py\n+++ b/django/contrib/messages/storage/base.py\n- from django.conf import settings\nfrom django.contrib.messages import constants, utils\n\nLEVEL_TAGS = utils.get_level_tags()\n+ from django.conf import settings\nfrom django.contrib.messages import constants, utils\nfrom django.core.signals import setting_changed\n\nLEVEL_TAGS = utils.get_level_tags()\n\n\ndef _update_level_tags(setting, **kwargs):\n    global LEVEL_TAGS\n    if setting == 'MESSAGE_TAGS':\n        LEVEL_TAGS = utils.get_level_tags()\n\n\nsetting_changed.connect(_update_level_tags)\n\n--- a/django/contrib/messages/storage/base.py\n+++ b/django/contrib/messages/storage/base.py\n-     @property\n    def level_tag(self):\n        return utils.get_level_tags().get(self.level, '')\n+     @property\n    def level_tag(self):\n        return LEVEL_TAGS.get(self.level, '')",
+      "officialPostHealExcerpt": "System check identified no issues (0 silenced).\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK"
+    },
+    {
+      "id": "django__django-11790",
+      "repo": "django/django",
+      "agentKey": "gpt-5-2-codex",
+      "engineModel": "Gemini Neon (Medium)",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "roundsExecuted": 2,
+      "converged": true,
+      "totalFindingsDiscovered": 3,
+      "totalCounterexamplesHealed": 3,
+      "blindCegisHealed": true,
+      "officialSweRescued": false,
+      "rounds": [
+        {
+          "round": 1,
+          "newFindingsCount": 3,
+          "accumulatedFindingsCount": 3,
+          "healed": true,
+          "attempts": 1,
+          "counterexamplesPassed": 3
+        },
+        {
+          "round": 2,
+          "newFindingsCount": 0,
+          "accumulatedFindingsCount": 3,
+          "healed": true,
+          "attempts": 0,
+          "counterexamplesPassed": 3
+        }
+      ],
+      "elapsedMs": 387380,
+      "unifiedFixDiff": "--- a/django/contrib/auth/forms.py\n+++ b/django/contrib/auth/forms.py\n-         # Set the max length and label for the \"username\" field.\n        self.username_field = UserModel._meta.get_field(UserModel.USERNAME_FIELD)\n        self.fields['username'].max_length = self.username_field.max_length or 254\n        self.fields['username'].widget.attrs['maxlength'] = str(self.fields['username'].max_length)\n        if self.fields['username'].label is None:\n            self.fields['username'].label = capfirst(self.username_field.verbose_name)\n+         # Set the max length and label for the \"username\" field.\n        self.username_field = UserModel._meta.get_field(UserModel.USERNAME_FIELD)\n        self.fields['username'].max_length = self.username_field.max_length or 254\n        if 'maxlength' not in self.fields['username'].widget.attrs:\n            maxlength = self.fields['username'].widget_attrs(self.fields['username'].widget).get('maxlength')\n            if maxlength is not None:\n                self.fields['username'].widget.attrs['maxlength'] = maxlength\n        if self.fields['username'].label is None:\n            self.fields['username'].label = capfirst(self.username_field.verbose_name)",
+      "officialPostHealExcerpt": "^^^^^^^^^^^^^^^^\n  File \"/home/namish/tc/swebench-v9-work/repos/django__django/tests/auth_tests/test_forms.py\", line 426, in test_username_field_max_length_matches_user_model\n    self.assertEqual(form.fields['username'].widget.attrs.get('maxlength'), 255)\nAssertionError: '255' != 255\n\n----------------------------------------------------------------------\nRan 79 tests in 0.076s\n\nFAILED (failures=2)"
+    },
+    {
+      "id": "django__django-14534",
+      "repo": "django/django",
+      "agentKey": "gpt-5-2-codex",
+      "engineModel": "Gemini Neon (Medium)",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "roundsExecuted": 2,
+      "converged": false,
+      "totalFindingsDiscovered": 3,
+      "totalCounterexamplesHealed": 3,
+      "blindCegisHealed": true,
+      "officialSweRescued": false,
+      "rounds": [
+        {
+          "round": 1,
+          "newFindingsCount": 1,
+          "accumulatedFindingsCount": 1,
+          "healed": true,
+          "attempts": 2,
+          "counterexamplesPassed": 1
+        },
+        {
+          "round": 2,
+          "newFindingsCount": 2,
+          "accumulatedFindingsCount": 3,
+          "healed": true,
+          "attempts": 2,
+          "counterexamplesPassed": 3
+        }
+      ],
+      "elapsedMs": 487217,
+      "unifiedFixDiff": "--- a/django/forms/boundfield.py\n+++ b/django/forms/boundfield.py\n-     @property\n    def id_for_label(self):\n        return (\n            self.data.get('attrs', {}).get('id')\n            or 'id_%s_%s' % (self.data['name'], self.data['index'])\n        )\n+     @property\n    def id_for_label(self):\n        attrs = self.data.get('attrs') or {}\n        if 'id' in attrs:\n            if attrs['id'] is not None:\n                return attrs['id']\n        elif getattr(self.parent_widget, 'option_inherits_attrs', False):\n            return None\n        return 'id_%s_%s' % (self.data['name'], self.data['index'])",
+      "officialPostHealExcerpt": "--------------\nTraceback (most recent call last):\n  File \"/home/namish/tc/swebench-v9-work/repos/django__django/tests/forms_tests/tests/test_forms.py\", line 723, in test_iterable_boundfield_select\n    self.assertEqual(fields[0].id_for_label, None)\nAssertionError: 'id_name_0' != None\n\n----------------------------------------------------------------------\nRan 121 tests in 0.087s\n\nFAILED (failures=1)"
+    },
+    {
+      "id": "sympy__sympy-18698",
+      "repo": "sympy/sympy",
+      "agentKey": "gemini-3-pro-high",
+      "engineModel": "Gemini Neon (Medium)",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "roundsExecuted": 1,
+      "converged": false,
+      "totalFindingsDiscovered": 4,
+      "totalCounterexamplesHealed": 0,
+      "blindCegisHealed": false,
+      "officialSweRescued": false,
+      "rounds": [
+        {
+          "round": 1,
+          "newFindingsCount": 4,
+          "accumulatedFindingsCount": 4,
+          "healed": false,
+          "attempts": 2,
+          "counterexamplesPassed": 0,
+          "failureReason": "No valid ===EDIT=== surgical blocks parsed from LLM response."
+        }
+      ],
+      "elapsedMs": 480238,
+      "officialPostHealExcerpt": ""
+    },
+    {
+      "id": "sympy__sympy-23413",
+      "repo": "sympy/sympy",
+      "agentKey": "gpt-5-2-codex",
+      "engineModel": "Gemini Neon (Medium)",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "roundsExecuted": 1,
+      "converged": false,
+      "totalFindingsDiscovered": 4,
+      "totalCounterexamplesHealed": 0,
+      "blindCegisHealed": false,
+      "officialSweRescued": false,
+      "rounds": [
+        {
+          "round": 1,
+          "newFindingsCount": 4,
+          "accumulatedFindingsCount": 4,
+          "healed": false,
+          "attempts": 2,
+          "counterexamplesPassed": 4,
+          "failureReason": "No valid ===EDIT=== surgical blocks parsed from LLM response."
+        }
+      ],
+      "elapsedMs": 431573,
+      "officialPostHealExcerpt": ""
+    },
+    {
+      "id": "sympy__sympy-22080",
+      "repo": "sympy/sympy",
+      "agentKey": "claude-4-6-opus",
+      "engineModel": "Gemini Neon (Medium)",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "roundsExecuted": 2,
+      "converged": true,
+      "totalFindingsDiscovered": 4,
+      "totalCounterexamplesHealed": 4,
+      "blindCegisHealed": true,
+      "officialSweRescued": false,
+      "rounds": [
+        {
+          "round": 1,
+          "newFindingsCount": 4,
+          "accumulatedFindingsCount": 4,
+          "healed": true,
+          "attempts": 1,
+          "counterexamplesPassed": 4
+        },
+        {
+          "round": 2,
+          "newFindingsCount": 0,
+          "accumulatedFindingsCount": 4,
+          "healed": true,
+          "attempts": 0,
+          "counterexamplesPassed": 4
+        }
+      ],
+      "elapsedMs": 301585,
+      "unifiedFixDiff": "--- a/sympy/printing/precedence.py\n+++ b/sympy/printing/precedence.py\n-     \"KroneckerProduct\": PRECEDENCE[\"Mul\"],\n    \"Equality\": PRECEDENCE[\"Mul\"],\n    \"Unequality\": PRECEDENCE[\"Mul\"],\n    \"Mod\": PRECEDENCE[\"Add\"],\n}\n+     \"KroneckerProduct\": PRECEDENCE[\"Mul\"],\n    \"Equality\": PRECEDENCE[\"Mul\"],\n    \"Unequality\": PRECEDENCE[\"Mul\"],\n}\n\n--- a/sympy/printing/pycode.py\n+++ b/sympy/printing/pycode.py\n-     def _print_Mod(self, expr):\n        PREC = precedence(expr)\n        return ('{} % {}'.format(*map(lambda x: self.parenthesize(x, PREC), expr.args)))\n+     def parenthesize(self, item, level, strict=False):\n        from sympy.core.mod import Mod\n        if isinstance(item, Mod) and type(self)._print_Mod is AbstractPythonCodePrinter._print_Mod:\n            from .precedence import PRECEDENCE\n            prec = PRECEDENCE[\"Add\"]\n            if (prec < level) or ((not strict) and prec <= level):\n                return \"(%s)\" % self._print(item)\n            return self._print(item)\n        return super().parenthesize(item, level, strict=strict)\n\n    def _print_Mod(self, expr):\n        from .precedence import PRECEDENCE\n        PREC = PRECEDENCE[\"Mul\"]\n        return ('{} % {}'.format(*map(lambda x: self.parenthesize(x, PREC), expr.args)))",
+      "officialPostHealExcerpt": "n is deprecated\",\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n                                DO *NOT* COMMIT!                                \n=========================== short test summary info ============================\nFAILED sympy/codegen/tests/test_rewriting.py::test_create_expand_pow_optimization\n1 failed, 96 passed, 53 skipped, 1 xfailed, 179 warnings in 1.15s"
+    },
+    {
+      "id": "sympy__sympy-20428",
+      "repo": "sympy/sympy",
+      "agentKey": "claude-4-6-opus",
+      "engineModel": "Gemini Neon (Medium)",
+      "ok": true,
+      "beforeOfficialSwePassed": false,
+      "roundsExecuted": 2,
+      "converged": true,
+      "totalFindingsDiscovered": 1,
+      "totalCounterexamplesHealed": 1,
+      "blindCegisHealed": true,
+      "officialSweRescued": false,
+      "rounds": [
+        {
+          "round": 1,
+          "newFindingsCount": 1,
+          "accumulatedFindingsCount": 1,
+          "healed": true,
+          "attempts": 1,
+          "counterexamplesPassed": 1
+        },
+        {
+          "round": 2,
+          "newFindingsCount": 0,
+          "accumulatedFindingsCount": 1,
+          "healed": true,
+          "attempts": 0,
+          "counterexamplesPassed": 1
+        }
+      ],
+      "elapsedMs": 597304,
+      "unifiedFixDiff": "--- a/sympy/polys/densetools.py\n+++ b/sympy/polys/densetools.py\n- def _rec_clear_denoms(g, v, K0, K1):\n    \"\"\"Recursive helper for :func:`dmp_clear_denoms`.\"\"\"\n    common = K1.one\n\n    if not v:\n        for c in g:\n            common = K1.lcm(common, K0.denom(c))\n    else:\n        w = v - 1\n\n        for c in g:\n            common = K1.lcm(common, _rec_clear_denoms(c, w, K0, K1))\n\n    return common\n\n\ndef dmp_clear_denoms(f, u, K0, K1=None, convert=False):\n    \"\"\"\n    Clear denominators, i.e. transform ``K_0`` to ``K_1``.\n\n    Examples\n    ========\n\n    >>> from sympy.polys import ring, QQ\n    >>> R, x,y = ring(\"x,y\", QQ)\n\n    >>> f = QQ(1,2)*x + QQ(1,3)*y + 1\n\n    >>> R.dmp_clear_denoms(f, convert=False)\n    (6, 3*x + 2*y + 6)\n    >>> R.dmp_clear_denoms(f, convert=True)\n    (6, 3*x + 2*y + 6)\n\n    \"\"\"\n    if not u:\n        return dup_clear_denoms(f, K0, K1, convert=convert)\n\n    if K1 is None:\n        if K0.has_assoc_Ring:\n            K1 = K0.get_ring()\n        else:\n            K1 = K0\n\n    common = _rec_clear_denoms(f, u, K0, K1)\n\n    if not K1.is_one(common):\n        f = dmp_strip(dmp_mul_ground(f, common, u, K0), u)\n+ def _rec_clear_denoms(g, v, K0, K1):\n    \"\"\"Recursive helper for :func:`dmp_clear_denoms`.\"\"\"\n    common = K1.one\n\n    if not v:\n        for c in g:\n            common = K1.lcm(common, K0.denom(c))\n    else:\n        w = v - 1\n\n        for c in g:\n            common = K1.lcm(common, _rec_clear_denoms(c, w, K0, K1))\n\n    return common\n\n\ndef _rec_strip(g, v):\n    \"\"\"Recursively strip leading zeros at all levels of a DMP.\"\"\"\n    if not v:\n        return dup_strip(g)\n    w = v - 1\n    return dmp_strip([_rec_strip(c, w) for c in g], v)\n\n\ndef dmp_clear_denoms(f, u, K0, K1=None, convert=False):\n    \"\"\"\n    Clear denominators, i.e. transform ``K_0`` to ``K_1``.\n\n    Examples\n    ========\n\n    >>> from sympy.polys import ring, QQ\n    >>> R, x,y = ring(\"x,y\", QQ)\n\n    >>> f = QQ(1,2)*x + QQ(1,3)*y + 1\n\n    >>> R.dmp_clear_denoms(f, convert=False)\n    (6, 3*x + 2*y + 6)\n    >>> R.dmp_clear_denoms(f, convert=True)\n    (6, 3*x + 2*y + 6)\n\n    \"\"\"\n    if not u:\n        return dup_clear_denoms(f, K0, K1, convert=convert)\n\n    if K1 is None:\n        if K0.has_assoc_Ring:\n            K1 = K0.get_ring()\n        else:\n            K1 = K0\n\n    common = _rec_clear_denoms(f, u, K0, K1)\n\n    if not K1.is_one(common):\n        f = _rec_strip(dmp_mul_ground(f, common, u, K0), u)",
+      "officialPostHealExcerpt": "nding (wrt powers) order of polynomial \"\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n                                DO *NOT* COMMIT!                                \n=========================== short test summary info ============================\nFAILED sympy/polys/tests/test_polytools.py::test_issue_20427 - AssertionError...\n1 failed, 155 passed, 471 warnings in 3.19s"
+    }
+  ]
+}
