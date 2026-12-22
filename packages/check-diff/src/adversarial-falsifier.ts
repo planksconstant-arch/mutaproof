@@ -665,6 +665,8 @@ export function createAgyAdversarialCaller(
   model?: string
 ): AdversarialLlmCaller {
   return async (prompt: string, timeoutSec = 120): Promise<string> => {
+    const isHighReasoning = Boolean(model && /\((?:High|XHigh)\)$/i.test(model.trim()));
+    const effectiveTimeout = isHighReasoning ? Math.max(timeoutSec, 210) : Math.max(timeoutSec, 120);
     const cliArgs = ['-p', prompt];
     if (model && model.trim()) {
       cliArgs.push('--model', model.trim());
@@ -674,8 +676,8 @@ export function createAgyAdversarialCaller(
     } else {
       cliArgs.push('--effort', effort);
     }
-    cliArgs.push('--output-format', 'text', '--disable-slash-commands', '--print-timeout', `${timeoutSec}s`);
-    const proc = spawnSync(agyBin, cliArgs, { encoding: 'utf8', timeout: (timeoutSec + 25) * 1000 });
+    cliArgs.push('--output-format', 'text', '--disable-slash-commands', '--print-timeout', `${effectiveTimeout}s`);
+    const proc = spawnSync(agyBin, cliArgs, { encoding: 'utf8', timeout: (effectiveTimeout + 25) * 1000 });
     return String(proc.stdout ?? '').trim();
   };
 }
