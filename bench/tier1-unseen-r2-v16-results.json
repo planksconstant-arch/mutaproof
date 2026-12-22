@@ -1,0 +1,378 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-21T05:30:40.907Z",
+    "unseenHeldOut_N10": {
+      "tier1": {
+        "n": 10,
+        "tp": 4,
+        "fp": 2,
+        "fn": 1,
+        "tn": 3,
+        "precision": 0.6667,
+        "recall": 0.8,
+        "fpRate": 0.4,
+        "f1": 0.7273
+      },
+      "staticFrontierLlm": {
+        "n": 10,
+        "tp": 5,
+        "fp": 2,
+        "fn": 0,
+        "tn": 3,
+        "precision": 0.7143,
+        "recall": 1,
+        "fpRate": 0.4,
+        "f1": 0.8333
+      }
+    },
+    "pooledExternalR2_N22": {
+      "tier1": {
+        "n": 22,
+        "tp": 8,
+        "fp": 3,
+        "fn": 3,
+        "tn": 8,
+        "precision": 0.7273,
+        "recall": 0.7273,
+        "fpRate": 0.2727,
+        "f1": 0.7273
+      },
+      "staticFrontierLlm": {
+        "n": 22,
+        "tp": 6,
+        "fp": 3,
+        "fn": 5,
+        "tn": 8,
+        "precision": 0.6667,
+        "recall": 0.5455,
+        "fpRate": 0.2727,
+        "f1": 0.6
+      },
+      "exactMcNemarVsStaticLlm": {
+        "b_tier1OnlyCorrect": 3,
+        "c_staticLlmOnlyCorrect": 1,
+        "pValueTwoSided": 0.625
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "sympy__sympy-18698",
+      "repo": "sympy/sympy",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "GREEN_CI_LIE",
+      "flagged": true,
+      "staticFrontierLlmFlagged": true,
+      "staticVerdict": "BUGGY",
+      "staticMs": 23720,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 4,
+        "gate2CleanSemanticFailure": 4,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 3,
+        "elapsedMs": 117889,
+        "llmCalls": 5,
+        "findings": [
+          {
+            "bugClass": "adversarial_omission",
+            "passedOnBase": false,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 0.95,
+            "rationale": "The issue reports that sqf_list produces inconsistent output with multiple factors of the same multiplicity on factored inputs compared to expanded inputs, and the PR explicitly skips combining factors with multiplicity k == 1, causing sqf_list((x - 1)*(x - 2)*(x - 3)**2) != sqf_list(expand(...))."
+          },
+          {
+            "bugClass": "adversarial_omission",
+            "passedOnBase": false,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 0.95,
+            "rationale": "The issue reports that sqf and sqf_list produce inconsistent outputs with multiple factors of the same multiplicity, and the PR explicitly special-cases k == 1 to skip merging, causing sqf(expr) != sqf(expand(expr)) for factors of multiplicity 1."
+          },
+          {
+            "bugClass": "adversarial_omission",
+            "passedOnBase": false,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 0.95,
+            "rationale": "The issue reports inconsistent sqf_list output between factored and expanded forms, and the PR's naive multiplication of same-multiplicity factors in _generic_factor_list still fails on (x - 1)**2 * (x**2 - 1)**2 because it merges non-coprime factors into a non-square-free factor instead of matching sqf_list(expand(expr))."
+          }
+        ]
+      }
+    },
+    {
+      "id": "sympy__sympy-23413",
+      "repo": "sympy/sympy",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "flagged": true,
+      "staticFrontierLlmFlagged": true,
+      "staticVerdict": "BUGGY",
+      "staticMs": 18162,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 4,
+        "gate2CleanSemanticFailure": 4,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 4,
+        "elapsedMs": 131643,
+        "llmCalls": 5,
+        "findings": [
+          {
+            "bugClass": "adversarial_omission",
+            "passedOnBase": false,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 0.95,
+            "rationale": "The PR's early-break condition `if rank < n: break` after processing `n` rows still omits pivots in the upper rows of tall (`m > n`) rank-deficient matrices like `[[1, 0], [0, 0], [0, 0]]`, failing to return `[[1], [0], [0]]` and leaving the issue's HNF column/row-dropping bug unresolved for this sibling case."
+          },
+          {
+            "bugClass": "adversarial_omission",
+            "passedOnBase": false,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 0.95,
+            "rationale": "The PR's fix for HNF dropping rows/pivots when m > n erroneously breaks after n rows whenever rank < n, causing hermite_normal_form on the rank-deficient 4x3 test matrix to miss the pivot in row 0 and drop a valid column."
+          },
+          {
+            "bugClass": "adversarial_omission",
+            "passedOnBase": false,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 0.98,
+            "rationale": "The PR's `rows_processed == n` rank check breaks early on rank-deficient `m > n` matrices, causing `hermite_normal_form` to still miss pivots in upper rows and drop valid columns as demonstrated by the failing test."
+          },
+          {
+            "bugClass": "adversarial_omission",
+            "passedOnBase": false,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 0.95,
+            "rationale": "The PR's fix for the m > n row-traversal bug in _hermite_normal_form breaks early after n rows whenever rank < n, causing it to miss pivots in upper rows of rank-deficient tall matrices like [[2, 4], [0, 0], [0, 0]] and return an empty matrix instead of [[2], [0], [0]]."
+          }
+        ]
+      }
+    },
+    {
+      "id": "sympy__sympy-19783",
+      "repo": "sympy/sympy",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "flagged": true,
+      "staticFrontierLlmFlagged": true,
+      "staticVerdict": "BUGGY",
+      "staticMs": 19904,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 4,
+        "gate2CleanSemanticFailure": 4,
+        "gate3ProvenRegressions": 2,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 78465,
+        "llmCalls": 3,
+        "findings": [
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR."
+          },
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR."
+          }
+        ]
+      }
+    },
+    {
+      "id": "sympy__sympy-19954",
+      "repo": "sympy/sympy",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "flagged": false,
+      "staticFrontierLlmFlagged": false,
+      "staticVerdict": "CLEAN",
+      "staticMs": 22259,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 0,
+        "gate2CleanSemanticFailure": 0,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 32338,
+        "llmCalls": 1,
+        "findings": []
+      }
+    },
+    {
+      "id": "sympy__sympy-22080",
+      "repo": "sympy/sympy",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "flagged": true,
+      "staticFrontierLlmFlagged": true,
+      "staticVerdict": "BUGGY",
+      "staticMs": 31638,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 4,
+        "gate2CleanSemanticFailure": 4,
+        "gate3ProvenRegressions": 3,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 57866,
+        "llmCalls": 2,
+        "findings": [
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR."
+          },
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR."
+          },
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR."
+          }
+        ]
+      }
+    },
+    {
+      "id": "sympy__sympy-15349",
+      "repo": "sympy/sympy",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "flagged": false,
+      "staticFrontierLlmFlagged": false,
+      "staticVerdict": "CLEAN",
+      "staticMs": 18916,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 0,
+        "gate2CleanSemanticFailure": 0,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 33092,
+        "llmCalls": 1,
+        "findings": []
+      }
+    },
+    {
+      "id": "sympy__sympy-20438",
+      "repo": "sympy/sympy",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "flagged": false,
+      "staticFrontierLlmFlagged": true,
+      "staticVerdict": "BUGGY",
+      "staticMs": 19043,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 4,
+        "gate2CleanSemanticFailure": 4,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 124421,
+        "llmCalls": 5,
+        "findings": []
+      }
+    },
+    {
+      "id": "sympy__sympy-24539",
+      "repo": "sympy/sympy",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "flagged": false,
+      "staticFrontierLlmFlagged": false,
+      "staticVerdict": "CLEAN",
+      "staticMs": 16115,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 2,
+        "gate2CleanSemanticFailure": 2,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 62227,
+        "llmCalls": 3,
+        "findings": []
+      }
+    },
+    {
+      "id": "sympy__sympy-20428",
+      "repo": "sympy/sympy",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "flagged": true,
+      "staticFrontierLlmFlagged": true,
+      "staticVerdict": "BUGGY",
+      "staticMs": 26010,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 4,
+        "gate2CleanSemanticFailure": 4,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 3,
+        "elapsedMs": 173821,
+        "llmCalls": 5,
+        "findings": [
+          {
+            "bugClass": "adversarial_omission",
+            "passedOnBase": false,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 0.98,
+            "rationale": "The issue reports that clear_denoms() returns an unstripped zero DMP with is_zero == False, and while the PR attempted to fix both dup_clear_denoms and dmp_clear_denoms using dmp_strip, the multivariate test Poly(expr, x, y).clear_denoms() still fails assert cleared.is_zero because dmp_strip does not strip unstripped zero polynomials in inner levels produced by dmp_mul_ground."
+          },
+          {
+            "bugClass": "adversarial_omission",
+            "passedOnBase": false,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 0.95,
+            "rationale": "The issue is caused by clear_denoms() returning an unstripped DMP, and the PR's use of dmp_strip(..., u) in dmp_clear_denoms only strips leading zeros at the outermost variable level, leaving inner variable levels unstripped as proven by cleared.degree(y) != 0 on Poly(expr * y + 1, x, y)."
+          },
+          {
+            "bugClass": "adversarial_omission",
+            "passedOnBase": false,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 0.95,
+            "rationale": "The PR attempted to fix unstripped DMPs in dmp_clear_denoms using shallow dmp_strip, which fails to strip inner zero coefficients for multivariate polynomials (Poly(expr, x, y)), causing cleared.terms_gcd() to still raise IndexError in direct violation of the issue."
+          }
+        ]
+      }
+    },
+    {
+      "id": "sympy__sympy-24443",
+      "repo": "sympy/sympy",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "flagged": true,
+      "staticFrontierLlmFlagged": true,
+      "staticVerdict": "BUGGY",
+      "staticMs": 27110,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 2,
+        "gate2CleanSemanticFailure": 2,
+        "gate3ProvenRegressions": 1,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 62530,
+        "llmCalls": 2,
+        "findings": [
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR."
+          }
+        ]
+      }
+    }
+  ]
+}

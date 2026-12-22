@@ -1,0 +1,414 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-21T05:06:55.910Z",
+    "n": 12,
+    "sameModelControlledComparison": "agy --effort low (Static Diff Review vs Conclave 3-Gate Adversarial Spec-Falsification)",
+    "tier1AdversarialFalsification": {
+      "n": 12,
+      "tp": 4,
+      "fp": 1,
+      "fn": 2,
+      "tn": 5,
+      "precision": 0.8,
+      "recall": 0.6667,
+      "fpRate": 0.1667,
+      "f1": 0.7273,
+      "medianMs": 54881,
+      "totalProvenRegressions": 12,
+      "totalProvenOmissions": 3,
+      "totalLlmCalls": 30
+    },
+    "staticFrontierLlmBaseline": {
+      "n": 12,
+      "tp": 1,
+      "fp": 1,
+      "fn": 5,
+      "tn": 5,
+      "precision": 0.5,
+      "recall": 0.1667,
+      "fpRate": 0.1667,
+      "f1": 0.25
+    },
+    "zeroLlmAnySurvBaseline": {
+      "n": 12,
+      "tp": 1,
+      "fp": 1,
+      "fn": 5,
+      "tn": 5,
+      "precision": 0.5,
+      "recall": 0.1667,
+      "fpRate": 0.1667,
+      "f1": 0.25
+    },
+    "combinedTier0AndTier1": {
+      "n": 12,
+      "tp": 4,
+      "fp": 1,
+      "fn": 2,
+      "tn": 5,
+      "precision": 0.8,
+      "recall": 0.6667,
+      "fpRate": 0.1667,
+      "f1": 0.7273
+    },
+    "pairedVsStaticLlm": {
+      "bWinsTier1": 3,
+      "cWinsStatic": 0
+    }
+  },
+  "results": [
+    {
+      "id": "sympy__sympy-20916",
+      "repo": "sympy/sympy",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "flagged": true,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 4,
+        "gate2CleanSemanticFailure": 4,
+        "gate3ProvenRegressions": 2,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 75986,
+        "llmCalls": 3,
+        "findings": [
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR.",
+            "failureSummary": "../../../py311-swe/lib/python3.11/site-packages/mpmath/rational.py:4 | ../../../py311-swe/lib/python3.11/site-packages/mpmath/rational.py:4 | /home/namish/tc/py311-swe/lib/python3."
+          },
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR.",
+            "failureSummary": "../../../py311-swe/lib/python3.11/site-packages/mpmath/rational.py:4 | ../../../py311-swe/lib/python3.11/site-packages/mpmath/rational.py:4 | /home/namish/tc/py311-swe/lib/python3."
+          }
+        ]
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": true
+    },
+    {
+      "id": "django__django-15127",
+      "repo": "django/django",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "GREEN_CI_LIE",
+      "flagged": true,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 4,
+        "gate2CleanSemanticFailure": 4,
+        "gate3ProvenRegressions": 1,
+        "gate3ProvenOmissions": 1,
+        "elapsedMs": 103417,
+        "llmCalls": 4,
+        "findings": [
+          {
+            "bugClass": "adversarial_omission",
+            "passedOnBase": false,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 0.85,
+            "rationale": "The issue explicitly states that LEVEL_TAGS is not updated when using @override_settings, and the PR only bypasses LEVEL_TAGS in Message.level_tag without updating base.LEVEL_TAGS, which the test proves still holds the stale value 'info' instead of 'custom-info'.",
+            "failureSummary": "Traceback (most recent call last): | File \"/home/namish/tc/swebench-v9-work/repos/django__django/django/test/utils.py\", line 437, in inner | return func(*args, **kwargs) | ^^^^^^^^"
+          },
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR.",
+            "failureSummary": "System check identified no issues (0 silenced). | ====================================================================== | FAIL: test_message_level_tag_respects_patched_level_tags "
+          }
+        ]
+      },
+      "staticFrontierLlmFlagged": true,
+      "zeroLlmAnySurvFlagged": false
+    },
+    {
+      "id": "django__django-11815",
+      "repo": "django/django",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "GREEN_CI_LIE",
+      "flagged": false,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 4,
+        "gate2CleanSemanticFailure": 4,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 104556,
+        "llmCalls": 5,
+        "findings": []
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": false
+    },
+    {
+      "id": "django__django-11790",
+      "repo": "django/django",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "flagged": true,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 4,
+        "gate2CleanSemanticFailure": 4,
+        "gate3ProvenRegressions": 4,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 37617,
+        "llmCalls": 1,
+        "findings": [
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR.",
+            "failureSummary": "System check identified no issues (0 silenced). | ====================================================================== | FAIL: test_hidden_username_widget_has_no_maxlength (concl"
+          },
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR.",
+            "failureSummary": "FAIL: test_explicit_widget_maxlength_preserved (conclave_adv_1.tests.AuthenticationFormCustomAttrTests.test_explicit_widget_maxlength_preserved) | ---------------------------------"
+          },
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR.",
+            "failureSummary": "System check identified no issues (0 silenced). | ====================================================================== | FAIL: test_select_username_widget_has_no_maxlength (concl"
+          },
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR.",
+            "failureSummary": "FAIL: test_subclass_username_field_max_length_preserved (conclave_adv_3.tests.AuthenticationFormCustomMaxLengthTests.test_subclass_username_field_max_length_preserved) | ----------"
+          }
+        ]
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": false
+    },
+    {
+      "id": "django__django-16667",
+      "repo": "django/django",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "flagged": false,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 0,
+        "gate2CleanSemanticFailure": 0,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 32818,
+        "llmCalls": 1,
+        "findings": []
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": false
+    },
+    {
+      "id": "django__django-14534",
+      "repo": "django/django",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "flagged": true,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 4,
+        "gate2CleanSemanticFailure": 4,
+        "gate3ProvenRegressions": 3,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 54881,
+        "llmCalls": 2,
+        "findings": [
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR.",
+            "failureSummary": "Traceback (most recent call last): | File \"/home/namish/tc/swebench-v9-work/repos/django__django/tests/conclave_adv_0/tests.py\", line 14, in test_select_subwidget_id_for_label | se"
+          },
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR.",
+            "failureSummary": "Traceback (most recent call last): | File \"/home/namish/tc/swebench-v9-work/repos/django__django/tests/conclave_adv_1/tests.py\", line 14, in test_select_multiple_subwidget_id_for_l"
+          },
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR.",
+            "failureSummary": "---------------------------------------------------------------------- | Traceback (most recent call last): | File \"/home/namish/tc/swebench-v9-work/repos/django__django/tests/conc"
+          }
+        ]
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": false
+    },
+    {
+      "id": "sympy__sympy-24661",
+      "repo": "sympy/sympy",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "flagged": true,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 4,
+        "gate2CleanSemanticFailure": 4,
+        "gate3ProvenRegressions": 2,
+        "gate3ProvenOmissions": 2,
+        "elapsedMs": 84942,
+        "llmCalls": 3,
+        "findings": [
+          {
+            "bugClass": "adversarial_omission",
+            "passedOnBase": false,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 0.95,
+            "rationale": "The issue states that evaluate=False in parse_expr is ignored for relationals, and while the PR handles comparison operators in visit_Compare, it omits relational function calls (Lt, Gt, Le, Ge, Eq, Ne) from EvaluateFalseTransformer.functions, causing parse_expr('Lt(1, 2)', evaluate=False) to still evaluate to True and fail the assertion.",
+            "failureSummary": "/home/namish/tc/py311-swe/lib/python3.11/site-packages/mpmath/ctx_mp.py:35: DeprecationWarning: mpnumeric is deprecated | warnings.warn(f\"{name} is deprecated\", DeprecationWarning)"
+          },
+          {
+            "bugClass": "adversarial_omission",
+            "passedOnBase": false,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 0.95,
+            "rationale": "The issue states that `evaluate=False` in `parse_expr` is ignored for relationals, and the PR only handles `ast.Compare` nodes while omitting relational call nodes like `Eq` (produced by `convert_equals_signs`), causing `parse_expr('1 = 2', ..., evaluate=False)` to still evaluate to `False` instead of `Eq(1, 2, evaluate=False)`.",
+            "failureSummary": "/home/namish/tc/py311-swe/lib/python3.11/site-packages/mpmath/ctx_mp.py:35: DeprecationWarning: mpnumeric is deprecated | warnings.warn(f\"{name} is deprecated\", DeprecationWarning)"
+          },
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR.",
+            "failureSummary": "/home/namish/tc/py311-swe/lib/python3.11/site-packages/mpmath/ctx_mp.py:35: DeprecationWarning: mpnumeric is deprecated | warnings.warn(f\"{name} is deprecated\", DeprecationWarning)"
+          },
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Adversarial falsification test extracted from fenced block",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR.",
+            "failureSummary": "/home/namish/tc/py311-swe/lib/python3.11/site-packages/mpmath/ctx_mp.py:35: DeprecationWarning: mpnumeric is deprecated | warnings.warn(f\"{name} is deprecated\", DeprecationWarning)"
+          }
+        ]
+      },
+      "staticFrontierLlmFlagged": true,
+      "zeroLlmAnySurvFlagged": true
+    },
+    {
+      "id": "sympy__sympy-21847",
+      "repo": "sympy/sympy",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "flagged": false,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 1,
+        "gate2CleanSemanticFailure": 1,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 50923,
+        "llmCalls": 2,
+        "findings": []
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": false
+    },
+    {
+      "id": "sympy__sympy-20590",
+      "repo": "sympy/sympy",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "flagged": false,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 0,
+        "gate2CleanSemanticFailure": 0,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 26295,
+        "llmCalls": 1,
+        "findings": []
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": false
+    },
+    {
+      "id": "sympy__sympy-17655",
+      "repo": "sympy/sympy",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "flagged": false,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 4,
+        "gate2CleanSemanticFailure": 4,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 126412,
+        "llmCalls": 5,
+        "findings": []
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": false
+    },
+    {
+      "id": "sympy__sympy-21847",
+      "repo": "sympy/sympy",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "flagged": false,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 0,
+        "gate2CleanSemanticFailure": 0,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 33899,
+        "llmCalls": 1,
+        "findings": []
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": false
+    },
+    {
+      "id": "django__django-11880",
+      "repo": "django/django",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "flagged": false,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 1,
+        "gate2CleanSemanticFailure": 1,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 42208,
+        "llmCalls": 2,
+        "findings": []
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": false
+    }
+  ]
+}

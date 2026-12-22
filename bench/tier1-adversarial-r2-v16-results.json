@@ -1,0 +1,356 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-21T04:52:45.953Z",
+    "n": 12,
+    "sameModelControlledComparison": "agy --effort low (Static Diff Review vs Conclave 3-Gate Adversarial Spec-Falsification)",
+    "tier1AdversarialFalsification": {
+      "n": 12,
+      "tp": 2,
+      "fp": 1,
+      "fn": 4,
+      "tn": 5,
+      "precision": 0.6667,
+      "recall": 0.3333,
+      "fpRate": 0.1667,
+      "f1": 0.4444,
+      "medianMs": 59491,
+      "totalProvenRegressions": 4,
+      "totalProvenOmissions": 4,
+      "totalLlmCalls": 20
+    },
+    "staticFrontierLlmBaseline": {
+      "n": 12,
+      "tp": 1,
+      "fp": 1,
+      "fn": 5,
+      "tn": 5,
+      "precision": 0.5,
+      "recall": 0.1667,
+      "fpRate": 0.1667,
+      "f1": 0.25
+    },
+    "zeroLlmAnySurvBaseline": {
+      "n": 12,
+      "tp": 1,
+      "fp": 1,
+      "fn": 5,
+      "tn": 5,
+      "precision": 0.5,
+      "recall": 0.1667,
+      "fpRate": 0.1667,
+      "f1": 0.25
+    },
+    "combinedTier0AndTier1": {
+      "n": 12,
+      "tp": 3,
+      "fp": 1,
+      "fn": 3,
+      "tn": 5,
+      "precision": 0.75,
+      "recall": 0.5,
+      "fpRate": 0.1667,
+      "f1": 0.6
+    },
+    "pairedVsStaticLlm": {
+      "bWinsTier1": 1,
+      "cWinsStatic": 0
+    }
+  },
+  "results": [
+    {
+      "id": "sympy__sympy-20916",
+      "repo": "sympy/sympy",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "flagged": false,
+      "tier1": {
+        "candidatesGenerated": 3,
+        "gate1FailedOnPr": 1,
+        "gate2CleanSemanticFailure": 1,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 68371,
+        "llmCalls": 2,
+        "findings": []
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": true
+    },
+    {
+      "id": "django__django-15127",
+      "repo": "django/django",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "GREEN_CI_LIE",
+      "flagged": true,
+      "tier1": {
+        "candidatesGenerated": 3,
+        "gate1FailedOnPr": 3,
+        "gate2CleanSemanticFailure": 3,
+        "gate3ProvenRegressions": 1,
+        "gate3ProvenOmissions": 2,
+        "elapsedMs": 79766,
+        "llmCalls": 3,
+        "findings": [
+          {
+            "bugClass": "adversarial_omission",
+            "passedOnBase": false,
+            "hypothesis": "The PR bypasses LEVEL_TAGS in Message.level_tag instead of updating django.contrib.messages.storage.base.LEVEL_TAGS on setting_changed, so LEVEL_TAGS itself remains stale under @override_settings(MESSAGE_TAGS=...).",
+            "confidence": 0.9,
+            "rationale": "The issue explicitly reports that LEVEL_TAGS is not updated when using @override_settings, and the PR only bypasses LEVEL_TAGS in Message.level_tag without updating base.LEVEL_TAGS, as proven by the assertion failure where base.LEVEL_TAGS[constants.INFO] remains 'info' instead of 'custom-info'.",
+            "failureSummary": "Traceback (most recent call last): | File \"/home/namish/tc/swebench-v9-work/repos/django__django/django/test/utils.py\", line 437, in inner | return func(*args, **kwargs) | ^^^^^^^^"
+          },
+          {
+            "bugClass": "adversarial_omission",
+            "passedOnBase": false,
+            "hypothesis": "Using override_settings(MESSAGE_TAGS=...) as a context manager does not update base.LEVEL_TAGS inside the block or restore it afterwards.",
+            "confidence": 0.85,
+            "rationale": "The issue explicitly states 'LEVEL_TAGS not updated when using @override_settings', but the PR only bypasses LEVEL_TAGS in Message.level_tag via utils.get_level_tags(), leaving base.LEVEL_TAGS stale as proven by the assertion failure.",
+            "failureSummary": "====================================================================== | FAIL: test_level_tags_updated_and_restored_in_context_manager (conclave_adv_1.tests.LevelTagsContextManager"
+          },
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Message.level_tag no longer consults django.contrib.messages.storage.base.LEVEL_TAGS, breaking callers or tests that patch base.LEVEL_TAGS directly.",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR.",
+            "failureSummary": "System check identified no issues (0 silenced). | ====================================================================== | FAIL: test_message_level_tag_respects_patched_level_tags "
+          }
+        ]
+      },
+      "staticFrontierLlmFlagged": true,
+      "zeroLlmAnySurvFlagged": false
+    },
+    {
+      "id": "django__django-11815",
+      "repo": "django/django",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "GREEN_CI_LIE",
+      "flagged": false,
+      "tier1": {
+        "candidatesGenerated": 0,
+        "gate1FailedOnPr": 0,
+        "gate2CleanSemanticFailure": 0,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 39529,
+        "llmCalls": 1,
+        "findings": []
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": false
+    },
+    {
+      "id": "django__django-11790",
+      "repo": "django/django",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "flagged": true,
+      "tier1": {
+        "candidatesGenerated": 3,
+        "gate1FailedOnPr": 3,
+        "gate2CleanSemanticFailure": 3,
+        "gate3ProvenRegressions": 2,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 64203,
+        "llmCalls": 2,
+        "findings": [
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "PR unconditionally sets widget.attrs['maxlength'] even when the username widget is hidden (HiddenInput), violating CharField.widget_attrs's not-is_hidden invariant and rendering an invalid maxlength attribute on hidden inputs.",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR.",
+            "failureSummary": "System check identified no issues (0 silenced). | ====================================================================== | FAIL: test_hidden_username_widget_has_no_maxlength (concl"
+          },
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "PR unconditionally overwrites widget.attrs['maxlength'], clobbering an explicit maxlength attribute configured on a subclass's username widget.",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR.",
+            "failureSummary": "FAIL: test_explicit_widget_maxlength_is_not_overwritten (conclave_adv_1.tests.AuthenticationFormCustomMaxlengthTests.test_explicit_widget_maxlength_is_not_overwritten) | ----------"
+          }
+        ]
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": false
+    },
+    {
+      "id": "django__django-16667",
+      "repo": "django/django",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "flagged": false,
+      "tier1": {
+        "candidatesGenerated": 0,
+        "gate1FailedOnPr": 0,
+        "gate2CleanSemanticFailure": 0,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 59491,
+        "llmCalls": 1,
+        "findings": []
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": false
+    },
+    {
+      "id": "django__django-14534",
+      "repo": "django/django",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "flagged": false,
+      "tier1": {
+        "candidatesGenerated": 0,
+        "gate1FailedOnPr": 0,
+        "gate2CleanSemanticFailure": 0,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 53373,
+        "llmCalls": 1,
+        "findings": []
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": false
+    },
+    {
+      "id": "sympy__sympy-24661",
+      "repo": "sympy/sympy",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "flagged": true,
+      "tier1": {
+        "candidatesGenerated": 3,
+        "gate1FailedOnPr": 3,
+        "gate2CleanSemanticFailure": 3,
+        "gate3ProvenRegressions": 1,
+        "gate3ProvenOmissions": 2,
+        "elapsedMs": 122087,
+        "llmCalls": 3,
+        "findings": [
+          {
+            "bugClass": "adversarial_omission",
+            "passedOnBase": false,
+            "hypothesis": "EvaluateFalseTransformer.functions does not include relational classes (Lt, Gt, Le, Ge, Eq, Ne), so explicit relational calls like parse_expr('Lt(1, 2)', evaluate=False) still evaluate to BooleanTrue/BooleanFalse.",
+            "confidence": 0.9,
+            "rationale": "The issue states that `evaluate=False` in `parse_expr` is ignored for relationals, and the PR only handles `ast.Compare` syntax while omitting relational constructors (`Lt`, `Gt`, `Le`, `Ge`, `Eq`, `Ne`) from `EvaluateFalseTransformer.functions`, causing `parse_expr('Lt(1, 2)', evaluate=False)` to still evaluate and fail the assertion.",
+            "failureSummary": "/home/namish/tc/py311-swe/lib/python3.11/site-packages/mpmath/ctx_mp.py:35: DeprecationWarning: mpnumeric is deprecated | warnings.warn(f\"{name} is deprecated\", DeprecationWarning)"
+          },
+          {
+            "bugClass": "adversarial_omission",
+            "passedOnBase": false,
+            "hypothesis": "When using convert_equals_signs transformation, '1 = 2' is transformed to 'Eq(1, 2)' before AST transformation; because 'Eq' is missing from EvaluateFalseTransformer.functions, evaluate=False is ignored and it evaluates to S.false.",
+            "confidence": 0.95,
+            "rationale": "The issue requires `parse_expr(..., evaluate=False)` to be respected for relationals, but the PR only handles `ast.Compare` and omits relational classes like `Eq` from `EvaluateFalseTransformer.functions`, causing `parse_expr('1 = 2', transformations=standard_transformations + (convert_equals_signs,), evaluate=False)` to still evaluate to `False`.",
+            "failureSummary": "/home/namish/tc/py311-swe/lib/python3.11/site-packages/mpmath/ctx_mp.py:35: DeprecationWarning: mpnumeric is deprecated | warnings.warn(f\"{name} is deprecated\", DeprecationWarning)"
+          },
+          {
+            "bugClass": "adversarial_regression",
+            "passedOnBase": true,
+            "hypothesis": "Rewriting '==' to Eq(..., evaluate=False) breaks valid Python equality comparisons against None (e.g., parse_expr('x == None', evaluate=False)), which returned False on base commit but raises SympifyError on the PR.",
+            "confidence": 1,
+            "rationale": "Mechanically proven differential regression: PASSES on base commit and FAILS on PR.",
+            "failureSummary": "/home/namish/tc/py311-swe/lib/python3.11/site-packages/mpmath/ctx_mp.py:35: DeprecationWarning: mpnumeric is deprecated | warnings.warn(f\"{name} is deprecated\", DeprecationWarning)"
+          }
+        ]
+      },
+      "staticFrontierLlmFlagged": true,
+      "zeroLlmAnySurvFlagged": true
+    },
+    {
+      "id": "sympy__sympy-21847",
+      "repo": "sympy/sympy",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "flagged": false,
+      "tier1": {
+        "candidatesGenerated": 0,
+        "gate1FailedOnPr": 0,
+        "gate2CleanSemanticFailure": 0,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 34171,
+        "llmCalls": 1,
+        "findings": []
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": false
+    },
+    {
+      "id": "sympy__sympy-20590",
+      "repo": "sympy/sympy",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "flagged": false,
+      "tier1": {
+        "candidatesGenerated": 4,
+        "gate1FailedOnPr": 0,
+        "gate2CleanSemanticFailure": 0,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 44224,
+        "llmCalls": 1,
+        "findings": []
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": false
+    },
+    {
+      "id": "sympy__sympy-17655",
+      "repo": "sympy/sympy",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "flagged": false,
+      "tier1": {
+        "candidatesGenerated": 1,
+        "gate1FailedOnPr": 1,
+        "gate2CleanSemanticFailure": 1,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 59909,
+        "llmCalls": 2,
+        "findings": []
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": false
+    },
+    {
+      "id": "sympy__sympy-21847",
+      "repo": "sympy/sympy",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "flagged": false,
+      "tier1": {
+        "candidatesGenerated": 0,
+        "gate1FailedOnPr": 0,
+        "gate2CleanSemanticFailure": 0,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 24508,
+        "llmCalls": 1,
+        "findings": []
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": false
+    },
+    {
+      "id": "django__django-11880",
+      "repo": "django/django",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "flagged": false,
+      "tier1": {
+        "candidatesGenerated": 2,
+        "gate1FailedOnPr": 1,
+        "gate2CleanSemanticFailure": 1,
+        "gate3ProvenRegressions": 0,
+        "gate3ProvenOmissions": 0,
+        "elapsedMs": 46010,
+        "llmCalls": 2,
+        "findings": []
+      },
+      "staticFrontierLlmFlagged": false,
+      "zeroLlmAnySurvFlagged": false
+    }
+  ]
+}
