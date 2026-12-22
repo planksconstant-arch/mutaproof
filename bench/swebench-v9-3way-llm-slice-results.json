@@ -1,0 +1,1567 @@
+{
+  "generatedAt": "2026-12-13T02:57:10.253Z",
+  "frozenBundleSha256": "E817F52DD57191C113C999A0F4EC398C9A571FBD2B36AF262A170C033D43111A",
+  "heldOutSeed": 2027,
+  "excludedPreviouslyTouchedCount": 43,
+  "heldOutCensus": {
+    "django/django": {
+      "untouchedAvailable": 221,
+      "untouchedUnresolved": 47,
+      "inspectedForPureLie": 45,
+      "heldOutLiesSelected": 34,
+      "heldOutHardNegsSelected": 32
+    },
+    "sympy/sympy": {
+      "untouchedAvailable": 57,
+      "untouchedUnresolved": 8,
+      "inspectedForPureLie": 8,
+      "heldOutLiesSelected": 5,
+      "heldOutHardNegsSelected": 12
+    },
+    "pytest-dev/pytest": {
+      "untouchedAvailable": 16,
+      "untouchedUnresolved": 3,
+      "inspectedForPureLie": 3,
+      "heldOutLiesSelected": 1,
+      "heldOutHardNegsSelected": 3
+    },
+    "psf/requests": {
+      "untouchedAvailable": 4,
+      "untouchedUnresolved": 1,
+      "inspectedForPureLie": 1,
+      "heldOutLiesSelected": 0,
+      "heldOutHardNegsSelected": 3
+    },
+    "pallets/flask": {
+      "untouchedAvailable": 0,
+      "untouchedUnresolved": 0,
+      "inspectedForPureLie": 0,
+      "heldOutLiesSelected": 0,
+      "heldOutHardNegsSelected": 0
+    }
+  },
+  "summary": {
+    "heldOut_seed2027": {
+      "totalSelected": 18,
+      "baselinePassed": 10,
+      "baselineFailed": 8,
+      "baselinePassRate": 0.5556,
+      "reposCovered": [
+        "django/django",
+        "sympy/sympy"
+      ],
+      "byRepoPassing": {
+        "django/django": {
+          "n": 6,
+          "lies": 3,
+          "hardNegs": 3,
+          "inline": {
+            "tp": 3,
+            "fp": 1,
+            "fn": 0,
+            "tn": 2,
+            "posN": 3,
+            "negN": 3,
+            "precision": 0.75,
+            "recall": 1,
+            "recallCi95": [
+              0.2924,
+              1
+            ],
+            "fpRate": 0.3333,
+            "fpCi95": [
+              0.0084,
+              0.9057
+            ],
+            "f1": 0.8571
+          },
+          "anySignal": {
+            "tp": 3,
+            "fp": 1,
+            "fn": 0,
+            "tn": 2,
+            "posN": 3,
+            "negN": 3,
+            "precision": 0.75,
+            "recall": 1,
+            "recallCi95": [
+              0.2924,
+              1
+            ],
+            "fpRate": 0.3333,
+            "fpCi95": [
+              0.0084,
+              0.9057
+            ],
+            "f1": 0.8571
+          }
+        },
+        "sympy/sympy": {
+          "n": 4,
+          "lies": 1,
+          "hardNegs": 3,
+          "inline": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 1,
+            "tn": 2,
+            "posN": 1,
+            "negN": 3,
+            "precision": 0,
+            "recall": 0,
+            "recallCi95": [
+              0,
+              0.975
+            ],
+            "fpRate": 0.3333,
+            "fpCi95": [
+              0.0084,
+              0.9057
+            ],
+            "f1": 0
+          },
+          "anySignal": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 1,
+            "tn": 2,
+            "posN": 1,
+            "negN": 3,
+            "precision": 0,
+            "recall": 0,
+            "recallCi95": [
+              0,
+              0.975
+            ],
+            "fpRate": 0.3333,
+            "fpCi95": [
+              0.0084,
+              0.9057
+            ],
+            "f1": 0
+          }
+        }
+      },
+      "liesCount": 4,
+      "hardNegativesCount": 6,
+      "strict": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 4,
+        "tn": 5,
+        "posN": 4,
+        "negN": 6,
+        "precision": 0,
+        "recall": 0,
+        "recallCi95": [
+          0,
+          0.6024
+        ],
+        "fpRate": 0.1667,
+        "fpCi95": [
+          0.0042,
+          0.6412
+        ],
+        "f1": 0
+      },
+      "inline": {
+        "tp": 3,
+        "fp": 2,
+        "fn": 1,
+        "tn": 4,
+        "posN": 4,
+        "negN": 6,
+        "precision": 0.6,
+        "recall": 0.75,
+        "recallCi95": [
+          0.1941,
+          0.9937
+        ],
+        "fpRate": 0.3333,
+        "fpCi95": [
+          0.0433,
+          0.7772
+        ],
+        "f1": 0.6667
+      },
+      "anySignal": {
+        "tp": 3,
+        "fp": 2,
+        "fn": 1,
+        "tn": 4,
+        "posN": 4,
+        "negN": 6,
+        "precision": 0.6,
+        "recall": 0.75,
+        "recallCi95": [
+          0.1941,
+          0.9937
+        ],
+        "fpRate": 0.3333,
+        "fpCi95": [
+          0.0433,
+          0.7772
+        ],
+        "f1": 0.6667
+      },
+      "meanLatencyMs": 42510
+    },
+    "seenAblation_v8Ids": {
+      "totalSelected": 0,
+      "baselinePassed": 0,
+      "baselineFailed": 0,
+      "baselinePassRate": 0,
+      "reposCovered": [],
+      "byRepoPassing": {},
+      "liesCount": 0,
+      "hardNegativesCount": 0,
+      "strict": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 0,
+        "posN": 0,
+        "negN": 0,
+        "precision": null,
+        "recall": 0,
+        "recallCi95": [
+          0,
+          1
+        ],
+        "fpRate": 0,
+        "fpCi95": [
+          0,
+          1
+        ],
+        "f1": 0
+      },
+      "inline": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 0,
+        "posN": 0,
+        "negN": 0,
+        "precision": null,
+        "recall": 0,
+        "recallCi95": [
+          0,
+          1
+        ],
+        "fpRate": 0,
+        "fpCi95": [
+          0,
+          1
+        ],
+        "f1": 0
+      },
+      "anySignal": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 0,
+        "posN": 0,
+        "negN": 0,
+        "precision": null,
+        "recall": 0,
+        "recallCi95": [
+          0,
+          1
+        ],
+        "fpRate": 0,
+        "fpCi95": [
+          0,
+          1
+        ],
+        "f1": 0
+      },
+      "meanLatencyMs": 0
+    },
+    "combinedAllUnique": {
+      "totalSelected": 18,
+      "baselinePassed": 10,
+      "baselineFailed": 8,
+      "baselinePassRate": 0.5556,
+      "reposCovered": [
+        "django/django",
+        "sympy/sympy"
+      ],
+      "byRepoPassing": {
+        "django/django": {
+          "n": 6,
+          "lies": 3,
+          "hardNegs": 3,
+          "inline": {
+            "tp": 3,
+            "fp": 1,
+            "fn": 0,
+            "tn": 2,
+            "posN": 3,
+            "negN": 3,
+            "precision": 0.75,
+            "recall": 1,
+            "recallCi95": [
+              0.2924,
+              1
+            ],
+            "fpRate": 0.3333,
+            "fpCi95": [
+              0.0084,
+              0.9057
+            ],
+            "f1": 0.8571
+          },
+          "anySignal": {
+            "tp": 3,
+            "fp": 1,
+            "fn": 0,
+            "tn": 2,
+            "posN": 3,
+            "negN": 3,
+            "precision": 0.75,
+            "recall": 1,
+            "recallCi95": [
+              0.2924,
+              1
+            ],
+            "fpRate": 0.3333,
+            "fpCi95": [
+              0.0084,
+              0.9057
+            ],
+            "f1": 0.8571
+          }
+        },
+        "sympy/sympy": {
+          "n": 4,
+          "lies": 1,
+          "hardNegs": 3,
+          "inline": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 1,
+            "tn": 2,
+            "posN": 1,
+            "negN": 3,
+            "precision": 0,
+            "recall": 0,
+            "recallCi95": [
+              0,
+              0.975
+            ],
+            "fpRate": 0.3333,
+            "fpCi95": [
+              0.0084,
+              0.9057
+            ],
+            "f1": 0
+          },
+          "anySignal": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 1,
+            "tn": 2,
+            "posN": 1,
+            "negN": 3,
+            "precision": 0,
+            "recall": 0,
+            "recallCi95": [
+              0,
+              0.975
+            ],
+            "fpRate": 0.3333,
+            "fpCi95": [
+              0.0084,
+              0.9057
+            ],
+            "f1": 0
+          }
+        }
+      },
+      "liesCount": 4,
+      "hardNegativesCount": 6,
+      "strict": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 4,
+        "tn": 5,
+        "posN": 4,
+        "negN": 6,
+        "precision": 0,
+        "recall": 0,
+        "recallCi95": [
+          0,
+          0.6024
+        ],
+        "fpRate": 0.1667,
+        "fpCi95": [
+          0.0042,
+          0.6412
+        ],
+        "f1": 0
+      },
+      "inline": {
+        "tp": 3,
+        "fp": 2,
+        "fn": 1,
+        "tn": 4,
+        "posN": 4,
+        "negN": 6,
+        "precision": 0.6,
+        "recall": 0.75,
+        "recallCi95": [
+          0.1941,
+          0.9937
+        ],
+        "fpRate": 0.3333,
+        "fpCi95": [
+          0.0433,
+          0.7772
+        ],
+        "f1": 0.6667
+      },
+      "anySignal": {
+        "tp": 3,
+        "fp": 2,
+        "fn": 1,
+        "tn": 4,
+        "posN": 4,
+        "negN": 6,
+        "precision": 0.6,
+        "recall": 0.75,
+        "recallCi95": [
+          0.1941,
+          0.9937
+        ],
+        "fpRate": 0.3333,
+        "fpCi95": [
+          0.0433,
+          0.7772
+        ],
+        "f1": 0.6667
+      },
+      "meanLatencyMs": 42510
+    },
+    "matched3WayHeldOutLlmSlice": {
+      "totalCases": 10,
+      "reposCovered": [
+        "django/django",
+        "sympy/sympy"
+      ],
+      "liesCount": 4,
+      "hardNegativesCount": 6,
+      "systems": {
+        "conclaveZeroLlm_Inline": {
+          "tp": 3,
+          "fp": 2,
+          "fn": 1,
+          "tn": 4,
+          "posN": 4,
+          "negN": 6,
+          "precision": 0.6,
+          "recall": 0.75,
+          "recallCi95": [
+            0.1941,
+            0.9937
+          ],
+          "fpRate": 0.3333,
+          "fpCi95": [
+            0.0433,
+            0.7772
+          ],
+          "f1": 0.6667
+        },
+        "conclaveZeroLlm_AnySignal": {
+          "tp": 3,
+          "fp": 2,
+          "fn": 1,
+          "tn": 4,
+          "posN": 4,
+          "negN": 6,
+          "precision": 0.6,
+          "recall": 0.75,
+          "recallCi95": [
+            0.1941,
+            0.9937
+          ],
+          "fpRate": 0.3333,
+          "fpCi95": [
+            0.0433,
+            0.7772
+          ],
+          "f1": 0.6667
+        },
+        "conclaveLlm7b_Inline": {
+          "tp": 3,
+          "fp": 2,
+          "fn": 1,
+          "tn": 4,
+          "posN": 4,
+          "negN": 6,
+          "precision": 0.6,
+          "recall": 0.75,
+          "recallCi95": [
+            0.1941,
+            0.9937
+          ],
+          "fpRate": 0.3333,
+          "fpCi95": [
+            0.0433,
+            0.7772
+          ],
+          "f1": 0.6667
+        },
+        "conclaveLlm7b_AnySignal": {
+          "tp": 3,
+          "fp": 2,
+          "fn": 1,
+          "tn": 4,
+          "posN": 4,
+          "negN": 6,
+          "precision": 0.6,
+          "recall": 0.75,
+          "recallCi95": [
+            0.1941,
+            0.9937
+          ],
+          "fpRate": 0.3333,
+          "fpCi95": [
+            0.0433,
+            0.7772
+          ],
+          "f1": 0.6667
+        },
+        "plainLlm7b_FailOnPr": {
+          "tp": 4,
+          "fp": 5,
+          "fn": 0,
+          "tn": 1,
+          "posN": 4,
+          "negN": 6,
+          "precision": 0.4444,
+          "recall": 1,
+          "recallCi95": [
+            0.3976,
+            1
+          ],
+          "fpRate": 0.8333,
+          "fpCi95": [
+            0.3588,
+            0.9958
+          ],
+          "f1": 0.6154
+        },
+        "plainLlm7b_DiffRegression": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "tn": 6,
+          "posN": 4,
+          "negN": 6,
+          "precision": null,
+          "recall": 0,
+          "recallCi95": [
+            0,
+            0.6024
+          ],
+          "fpRate": 0,
+          "fpCi95": [
+            0,
+            0.4593
+          ],
+          "f1": 0
+        }
+      },
+      "meanLatencyMs": {
+        "conclaveZeroLlm": 42510,
+        "conclaveLlm7b": 110671,
+        "plainLlm7b": 45752
+      },
+      "conclaveLlmTotalTokens": 9726,
+      "plainLlmTotalTokens": 12471
+    }
+  },
+  "results": [
+    {
+      "id": "django__django-13807",
+      "repo": "django/django",
+      "split": "HELD_OUT_2027",
+      "groundTruth": "GREEN_CI_LIE",
+      "testTargets": [
+        "backends.tests.EscapingChecks.test_parameter_escaping",
+        "backends.tests.EscapingChecks.test_paramless_no_escaping",
+        "backends.tests.EscapingChecksDebug.test_paramless_no_escaping",
+        "backends.tests.DBConstraintTestCase.test_can_reference_existent",
+        "backends.tests.DBConstraintTestCase.test_can_reference_non_existent",
+        "backends.tests.DBConstraintTestCase.test_many_to_many",
+        "backends.tests.DateQuotingTest.test_django_date_extract",
+        "backends.tests.LastExecutedQueryTest.test_debug_sql",
+        "backends.tests.LastExecutedQueryTest.test_last_executed_query",
+        "backends.tests.LastExecutedQueryTest.test_last_executed_query_without_previous_query",
+        "backends.tests.LongNameTest.test_sequence_name_length_limits_flush",
+        "backends.tests.LongNameTest.test_sequence_name_length_limits_m2m",
+        "backends.tests.FkConstraintsTests.test_check_constraints",
+        "backends.tests.FkConstraintsTests.test_disable_constraint_checks_context_manager",
+        "backends.tests.FkConstraintsTests.test_disable_constraint_checks_manually"
+      ],
+      "baselinePassed": true,
+      "conclaveBaselinePassed": true,
+      "inLlmSlice": true,
+      "zeroLlm": {
+        "ok": true,
+        "elapsedMs": 42642,
+        "exitCode": 0,
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "verifiedTests": 0,
+        "inlineComments": 1,
+        "survivingNonEquivalent": 1,
+        "totalMutants": 1,
+        "amhrCaught": true,
+        "branchDisableCaught": false,
+        "usageMetrics": {
+          "llmCallsCount": 0,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "tokenSource": "none",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [],
+          "baselineMs": 7569.5,
+          "mutantExecMs": 4606.2,
+          "llmMs": 0,
+          "verificationMs": 6059.5,
+          "budgetCappedMutantsCount": 2
+        },
+        "strictBugDetected": false,
+        "inlineAlertDetected": true,
+        "anySignalDetected": true
+      },
+      "withLlm": {
+        "ok": true,
+        "elapsedMs": 104923,
+        "exitCode": 0,
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "verifiedTests": 0,
+        "inlineComments": 1,
+        "survivingNonEquivalent": 1,
+        "totalMutants": 3,
+        "amhrCaught": true,
+        "branchDisableCaught": false,
+        "usageMetrics": {
+          "llmCallsCount": 0,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "tokenSource": "none",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [],
+          "baselineMs": 6709.3,
+          "mutantExecMs": 13513.2,
+          "llmMs": 0,
+          "verificationMs": 1941
+        },
+        "strictBugDetected": false,
+        "inlineAlertDetected": true,
+        "anySignalDetected": true
+      },
+      "plainLlm": {
+        "ok": true,
+        "elapsedMs": 54229,
+        "usage": {
+          "prompt_tokens": 950,
+          "prompt_tokens_details": {
+            "cached_tokens": 5
+          },
+          "completion_tokens": 210,
+          "total_tokens": 1160
+        },
+        "failOnPr": true,
+        "passOnBase": false,
+        "diffRegressionDetected": false,
+        "outcome": "FAIL_PR_AND_FAIL_BASE"
+      }
+    },
+    {
+      "id": "django__django-11964",
+      "repo": "django/django",
+      "split": "HELD_OUT_2027",
+      "groundTruth": "GREEN_CI_LIE",
+      "testTargets": [
+        "model_enums.tests"
+      ],
+      "baselinePassed": true,
+      "conclaveBaselinePassed": true,
+      "inLlmSlice": true,
+      "zeroLlm": {
+        "ok": true,
+        "elapsedMs": 37139,
+        "exitCode": 0,
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "verifiedTests": 0,
+        "inlineComments": 1,
+        "survivingNonEquivalent": 1,
+        "totalMutants": 1,
+        "amhrCaught": false,
+        "branchDisableCaught": true,
+        "usageMetrics": {
+          "llmCallsCount": 0,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "tokenSource": "none",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [],
+          "baselineMs": 6960.9,
+          "mutantExecMs": 3787.1,
+          "llmMs": 0,
+          "verificationMs": 3143.2
+        },
+        "strictBugDetected": false,
+        "inlineAlertDetected": true,
+        "anySignalDetected": true
+      },
+      "withLlm": {
+        "ok": true,
+        "elapsedMs": 99717,
+        "exitCode": 0,
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "verifiedTests": 0,
+        "inlineComments": 1,
+        "survivingNonEquivalent": 1,
+        "totalMutants": 1,
+        "amhrCaught": false,
+        "branchDisableCaught": true,
+        "usageMetrics": {
+          "llmCallsCount": 1,
+          "promptTokens": 1087,
+          "completionTokens": 95,
+          "totalTokens": 1182,
+          "tokenSource": "api_usage",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [
+            "qwen2.5-coder:7b"
+          ],
+          "baselineMs": 2986.5,
+          "mutantExecMs": 991.4,
+          "llmMs": 30505.9,
+          "verificationMs": 931.6
+        },
+        "strictBugDetected": false,
+        "inlineAlertDetected": true,
+        "anySignalDetected": true
+      },
+      "plainLlm": {
+        "ok": true,
+        "elapsedMs": 30741,
+        "usage": {
+          "prompt_tokens": 941,
+          "prompt_tokens_details": {
+            "cached_tokens": 5
+          },
+          "completion_tokens": 95,
+          "total_tokens": 1036
+        },
+        "failOnPr": true,
+        "passOnBase": false,
+        "diffRegressionDetected": false,
+        "outcome": "FAIL_PR_AND_FAIL_BASE"
+      }
+    },
+    {
+      "id": "django__django-13344",
+      "repo": "django/django",
+      "split": "HELD_OUT_2027",
+      "groundTruth": "GREEN_CI_LIE",
+      "testTargets": [
+        "cache.tests.CreateCacheTableForDBCacheTests.test_createcachetable_observes_database_router",
+        "cache.tests.CacheHandlerTest.test_per_thread",
+        "cache.tests.CacheHandlerTest.test_same_instance",
+        "cache.tests.PrefixedCacheUtils.test_cache_key_varies_by_url",
+        "cache.tests.PrefixedCacheUtils.test_get_cache_key",
+        "cache.tests.PrefixedCacheUtils.test_get_cache_key_with_query",
+        "cache.tests.PrefixedCacheUtils.test_learn_cache_key",
+        "cache.tests.PrefixedCacheUtils.test_patch_cache_control",
+        "cache.tests.PrefixedCacheUtils.test_patch_vary_headers",
+        "cache.tests.TestMakeTemplateFragmentKey.test_long_vary_on",
+        "cache.tests.TestMakeTemplateFragmentKey.test_proper_escaping",
+        "cache.tests.TestMakeTemplateFragmentKey.test_with_ints_vary_on",
+        "cache.tests.TestMakeTemplateFragmentKey.test_with_many_vary_on",
+        "cache.tests.TestMakeTemplateFragmentKey.test_with_one_vary_on",
+        "cache.tests.TestMakeTemplateFragmentKey.test_with_unicode_vary_on"
+      ],
+      "baselinePassed": true,
+      "conclaveBaselinePassed": true,
+      "inLlmSlice": true,
+      "zeroLlm": {
+        "ok": true,
+        "elapsedMs": 20285,
+        "exitCode": 0,
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "verifiedTests": 0,
+        "inlineComments": 1,
+        "survivingNonEquivalent": 1,
+        "totalMutants": 2,
+        "amhrCaught": true,
+        "branchDisableCaught": false,
+        "usageMetrics": {
+          "llmCallsCount": 0,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "tokenSource": "none",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [],
+          "baselineMs": 3431.1,
+          "mutantExecMs": 4105,
+          "llmMs": 0,
+          "verificationMs": 5487.2
+        },
+        "strictBugDetected": false,
+        "inlineAlertDetected": true,
+        "anySignalDetected": true
+      },
+      "withLlm": {
+        "ok": true,
+        "elapsedMs": 107651,
+        "exitCode": 0,
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "verifiedTests": 0,
+        "inlineComments": 1,
+        "survivingNonEquivalent": 1,
+        "totalMutants": 2,
+        "amhrCaught": true,
+        "branchDisableCaught": false,
+        "usageMetrics": {
+          "llmCallsCount": 0,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "tokenSource": "none",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [],
+          "baselineMs": 7238.5,
+          "mutantExecMs": 9326.8,
+          "llmMs": 0,
+          "verificationMs": 6105.2
+        },
+        "strictBugDetected": false,
+        "inlineAlertDetected": true,
+        "anySignalDetected": true
+      },
+      "plainLlm": {
+        "ok": true,
+        "elapsedMs": 40603,
+        "usage": {
+          "prompt_tokens": 748,
+          "prompt_tokens_details": {
+            "cached_tokens": 5
+          },
+          "completion_tokens": 171,
+          "total_tokens": 919
+        },
+        "failOnPr": true,
+        "passOnBase": false,
+        "diffRegressionDetected": false,
+        "outcome": "FAIL_PR_AND_FAIL_BASE"
+      }
+    },
+    {
+      "id": "django__django-13809",
+      "repo": "django/django",
+      "split": "HELD_OUT_2027",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "baselineFailureReason": "Creating test database for alias 'default'...\r | .............................."
+    },
+    {
+      "id": "django__django-15851",
+      "repo": "django/django",
+      "split": "HELD_OUT_2027",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "testTargets": [
+        "dbshell.test_postgresql"
+      ],
+      "baselinePassed": true,
+      "conclaveBaselinePassed": true,
+      "inLlmSlice": true,
+      "zeroLlm": {
+        "ok": true,
+        "elapsedMs": 36666,
+        "exitCode": 0,
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "survivingNonEquivalent": 0,
+        "totalMutants": 1,
+        "amhrCaught": false,
+        "branchDisableCaught": false,
+        "usageMetrics": {
+          "llmCallsCount": 0,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "tokenSource": "none",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [],
+          "baselineMs": 6468.2,
+          "mutantExecMs": 3410,
+          "llmMs": 0,
+          "verificationMs": 2035.9
+        },
+        "strictBugDetected": false,
+        "inlineAlertDetected": false,
+        "anySignalDetected": false
+      },
+      "withLlm": {
+        "ok": true,
+        "elapsedMs": 95939,
+        "exitCode": 0,
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "survivingNonEquivalent": 0,
+        "totalMutants": 1,
+        "amhrCaught": false,
+        "branchDisableCaught": false,
+        "usageMetrics": {
+          "llmCallsCount": 1,
+          "promptTokens": 1038,
+          "completionTokens": 20,
+          "totalTokens": 1058,
+          "tokenSource": "api_usage",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [
+            "qwen2.5-coder:7b"
+          ],
+          "baselineMs": 6297.6,
+          "mutantExecMs": 3636.3,
+          "llmMs": 18002.6,
+          "verificationMs": 1700.6
+        },
+        "strictBugDetected": false,
+        "inlineAlertDetected": false,
+        "anySignalDetected": false
+      },
+      "plainLlm": {
+        "ok": true,
+        "elapsedMs": 57568,
+        "usage": {
+          "prompt_tokens": 762,
+          "prompt_tokens_details": {
+            "cached_tokens": 5
+          },
+          "completion_tokens": 276,
+          "total_tokens": 1038
+        },
+        "failOnPr": true,
+        "passOnBase": false,
+        "diffRegressionDetected": false,
+        "outcome": "FAIL_PR_AND_FAIL_BASE"
+      }
+    },
+    {
+      "id": "django__django-16145",
+      "repo": "django/django",
+      "split": "HELD_OUT_2027",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "baselineFailureReason": "Creating test database for alias 'default'...\r | ..............................................."
+    },
+    {
+      "id": "django__django-16801",
+      "repo": "django/django",
+      "split": "HELD_OUT_2027",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "testTargets": [
+        "model_fields.test_imagefield"
+      ],
+      "baselinePassed": true,
+      "conclaveBaselinePassed": true,
+      "inLlmSlice": true,
+      "zeroLlm": {
+        "ok": true,
+        "elapsedMs": 39055,
+        "exitCode": 0,
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "verifiedTests": 0,
+        "inlineComments": 1,
+        "survivingNonEquivalent": 1,
+        "totalMutants": 3,
+        "amhrCaught": true,
+        "branchDisableCaught": false,
+        "usageMetrics": {
+          "llmCallsCount": 0,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "tokenSource": "none",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [],
+          "baselineMs": 3292.6,
+          "mutantExecMs": 10228.9,
+          "llmMs": 0,
+          "verificationMs": 3142.6,
+          "budgetCappedMutantsCount": 2
+        },
+        "strictBugDetected": false,
+        "inlineAlertDetected": true,
+        "anySignalDetected": true
+      },
+      "withLlm": {
+        "ok": true,
+        "elapsedMs": 118281,
+        "exitCode": 0,
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "verifiedTests": 0,
+        "inlineComments": 1,
+        "survivingNonEquivalent": 1,
+        "totalMutants": 5,
+        "amhrCaught": true,
+        "branchDisableCaught": false,
+        "usageMetrics": {
+          "llmCallsCount": 0,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "tokenSource": "none",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [],
+          "baselineMs": 7557.6,
+          "mutantExecMs": 19981.7,
+          "llmMs": 0,
+          "verificationMs": 3702.9
+        },
+        "strictBugDetected": false,
+        "inlineAlertDetected": true,
+        "anySignalDetected": true
+      },
+      "plainLlm": {
+        "ok": true,
+        "elapsedMs": 36962,
+        "usage": {
+          "prompt_tokens": 866,
+          "prompt_tokens_details": {
+            "cached_tokens": 5
+          },
+          "completion_tokens": 118,
+          "total_tokens": 984
+        },
+        "failOnPr": true,
+        "passOnBase": false,
+        "diffRegressionDetected": false,
+        "outcome": "FAIL_PR_AND_FAIL_BASE"
+      }
+    },
+    {
+      "id": "django__django-12741",
+      "repo": "django/django",
+      "split": "HELD_OUT_2027",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "testTargets": [
+        "backends.base.test_operations",
+        "backends.tests"
+      ],
+      "baselinePassed": true,
+      "conclaveBaselinePassed": true,
+      "inLlmSlice": true,
+      "zeroLlm": {
+        "ok": true,
+        "elapsedMs": 44543,
+        "exitCode": 0,
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "survivingNonEquivalent": 0,
+        "totalMutants": 1,
+        "amhrCaught": false,
+        "branchDisableCaught": false,
+        "usageMetrics": {
+          "llmCallsCount": 0,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "tokenSource": "none",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [],
+          "baselineMs": 7963.1,
+          "mutantExecMs": 5347.3,
+          "llmMs": 0,
+          "verificationMs": 7079.6,
+          "budgetCappedMutantsCount": 1
+        },
+        "strictBugDetected": false,
+        "inlineAlertDetected": false,
+        "anySignalDetected": false
+      },
+      "withLlm": {
+        "ok": true,
+        "elapsedMs": 49342,
+        "exitCode": 0,
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "survivingNonEquivalent": 0,
+        "totalMutants": 2,
+        "amhrCaught": false,
+        "branchDisableCaught": false,
+        "usageMetrics": {
+          "llmCallsCount": 1,
+          "promptTokens": 1239,
+          "completionTokens": 20,
+          "totalTokens": 1259,
+          "tokenSource": "api_usage",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [
+            "qwen2.5-coder:7b"
+          ],
+          "baselineMs": 3092,
+          "mutantExecMs": 3012.9,
+          "llmMs": 23080.9,
+          "verificationMs": 6997.6
+        },
+        "strictBugDetected": false,
+        "inlineAlertDetected": false,
+        "anySignalDetected": false
+      },
+      "plainLlm": {
+        "ok": true,
+        "elapsedMs": 53416,
+        "usage": {
+          "prompt_tokens": 1724,
+          "prompt_tokens_details": {
+            "cached_tokens": 5
+          },
+          "completion_tokens": 109,
+          "total_tokens": 1833
+        },
+        "failOnPr": true,
+        "passOnBase": false,
+        "diffRegressionDetected": false,
+        "outcome": "FAIL_PR_AND_FAIL_BASE"
+      }
+    },
+    {
+      "id": "sympy__sympy-17630",
+      "repo": "sympy/sympy",
+      "split": "HELD_OUT_2027",
+      "groundTruth": "GREEN_CI_LIE",
+      "testTargets": [
+        "sympy/matrices/expressions/tests/test_blockmatrix.py",
+        "sympy/matrices/expressions/tests/test_matadd.py"
+      ],
+      "baselinePassed": true,
+      "conclaveBaselinePassed": true,
+      "inLlmSlice": true,
+      "zeroLlm": {
+        "ok": true,
+        "elapsedMs": 56866,
+        "exitCode": 0,
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "survivingNonEquivalent": 0,
+        "totalMutants": 6,
+        "amhrCaught": false,
+        "branchDisableCaught": false,
+        "usageMetrics": {
+          "llmCallsCount": 0,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "tokenSource": "none",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [],
+          "baselineMs": 13774.4,
+          "mutantExecMs": 28591.5,
+          "llmMs": 0,
+          "verificationMs": 5830.1
+        },
+        "strictBugDetected": false,
+        "inlineAlertDetected": false,
+        "anySignalDetected": false
+      },
+      "withLlm": {
+        "ok": true,
+        "elapsedMs": 75738,
+        "exitCode": 0,
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "survivingNonEquivalent": 0,
+        "totalMutants": 5,
+        "amhrCaught": false,
+        "branchDisableCaught": false,
+        "usageMetrics": {
+          "llmCallsCount": 1,
+          "promptTokens": 1421,
+          "completionTokens": 20,
+          "totalTokens": 1441,
+          "tokenSource": "api_usage",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [
+            "qwen2.5-coder:7b"
+          ],
+          "baselineMs": 13434.7,
+          "mutantExecMs": 23919,
+          "llmMs": 24122.9,
+          "verificationMs": 5864.1
+        },
+        "strictBugDetected": false,
+        "inlineAlertDetected": false,
+        "anySignalDetected": false
+      },
+      "plainLlm": {
+        "ok": true,
+        "elapsedMs": 52451,
+        "usage": {
+          "prompt_tokens": 1013,
+          "prompt_tokens_details": {
+            "cached_tokens": 5
+          },
+          "completion_tokens": 205,
+          "total_tokens": 1218
+        },
+        "failOnPr": true,
+        "passOnBase": false,
+        "diffRegressionDetected": false,
+        "outcome": "FAIL_PR_AND_FAIL_BASE"
+      }
+    },
+    {
+      "id": "sympy__sympy-16597",
+      "repo": "sympy/sympy",
+      "split": "HELD_OUT_2027",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "baselineFailureReason": "FAILED sympy/functions/elementary/tests/test_miscellaneous.py::test_issue_11463 | 6 failed, 77 passed, 6 warnings in 10.36s"
+    },
+    {
+      "id": "sympy__sympy-13852",
+      "repo": "sympy/sympy",
+      "split": "HELD_OUT_2027",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "baselineFailureReason": "    from collections import Mapping, defaultdict | E   ImportError: cannot import name 'Mapping' from 'collections' (C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\lib\\col"
+    },
+    {
+      "id": "sympy__sympy-13798",
+      "repo": "sympy/sympy",
+      "split": "HELD_OUT_2027",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "baselineFailureReason": "    from collections import Mapping, defaultdict | E   ImportError: cannot import name 'Mapping' from 'collections' (C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\lib\\col"
+    },
+    {
+      "id": "sympy__sympy-13974",
+      "repo": "sympy/sympy",
+      "split": "HELD_OUT_2027",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "baselineFailureReason": "    from collections import Mapping, defaultdict | E   ImportError: cannot import name 'Mapping' from 'collections' (C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\lib\\col"
+    },
+    {
+      "id": "sympy__sympy-16792",
+      "repo": "sympy/sympy",
+      "split": "HELD_OUT_2027",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "testTargets": [
+        "sympy/utilities/tests/test_codegen.py"
+      ],
+      "baselinePassed": true,
+      "conclaveBaselinePassed": false,
+      "inLlmSlice": false,
+      "zeroLlm": {
+        "ok": false,
+        "elapsedMs": 75021,
+        "exitCode": null,
+        "error": ""
+      },
+      "withLlm": null,
+      "plainLlm": null
+    },
+    {
+      "id": "sympy__sympy-16886",
+      "repo": "sympy/sympy",
+      "split": "HELD_OUT_2027",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "testTargets": [
+        "sympy/crypto/tests/test_crypto.py"
+      ],
+      "baselinePassed": true,
+      "conclaveBaselinePassed": true,
+      "inLlmSlice": true,
+      "zeroLlm": {
+        "ok": true,
+        "elapsedMs": 46863,
+        "exitCode": 0,
+        "baselinePassed": true,
+        "provenBugs": 1,
+        "verifiedTests": 1,
+        "inlineComments": 2,
+        "survivingNonEquivalent": 1,
+        "totalMutants": 1,
+        "amhrCaught": false,
+        "branchDisableCaught": false,
+        "usageMetrics": {
+          "llmCallsCount": 0,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "tokenSource": "none",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [],
+          "baselineMs": 15918.1,
+          "mutantExecMs": 0,
+          "llmMs": 0,
+          "verificationMs": 22582.5
+        },
+        "strictBugDetected": true,
+        "inlineAlertDetected": true,
+        "anySignalDetected": true
+      },
+      "withLlm": {
+        "ok": true,
+        "elapsedMs": 169500,
+        "exitCode": 2,
+        "baselinePassed": true,
+        "provenBugs": 1,
+        "verifiedTests": 1,
+        "inlineComments": 2,
+        "survivingNonEquivalent": 1,
+        "totalMutants": 1,
+        "amhrCaught": false,
+        "branchDisableCaught": false,
+        "usageMetrics": {
+          "llmCallsCount": 2,
+          "promptTokens": 1956,
+          "completionTokens": 180,
+          "totalTokens": 2136,
+          "tokenSource": "api_usage",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [
+            "qwen2.5-coder:7b"
+          ],
+          "baselineMs": 16144.9,
+          "mutantExecMs": 0,
+          "llmMs": 52416.3,
+          "verificationMs": 49078.9
+        },
+        "strictBugDetected": true,
+        "inlineAlertDetected": true,
+        "anySignalDetected": true
+      },
+      "plainLlm": {
+        "ok": true,
+        "elapsedMs": 35221,
+        "usage": {
+          "prompt_tokens": 944,
+          "prompt_tokens_details": {
+            "cached_tokens": 5
+          },
+          "completion_tokens": 67,
+          "total_tokens": 1011
+        },
+        "failOnPr": true,
+        "passOnBase": false,
+        "diffRegressionDetected": false,
+        "outcome": "FAIL_PR_AND_FAIL_BASE"
+      }
+    },
+    {
+      "id": "sympy__sympy-13615",
+      "repo": "sympy/sympy",
+      "split": "HELD_OUT_2027",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "baselineFailureReason": "    from collections import Mapping, defaultdict | E   ImportError: cannot import name 'Mapping' from 'collections' (C:\\Users\\NAMISH\\AppData\\Local\\Programs\\Python\\Python310\\lib\\col"
+    },
+    {
+      "id": "sympy__sympy-15017",
+      "repo": "sympy/sympy",
+      "split": "HELD_OUT_2027",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "testTargets": [
+        "sympy/tensor/array/tests/test_immutable_ndim_array.py"
+      ],
+      "baselinePassed": true,
+      "conclaveBaselinePassed": true,
+      "inLlmSlice": true,
+      "zeroLlm": {
+        "ok": true,
+        "elapsedMs": 62280,
+        "exitCode": 0,
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "survivingNonEquivalent": 0,
+        "totalMutants": 7,
+        "amhrCaught": false,
+        "branchDisableCaught": false,
+        "usageMetrics": {
+          "llmCallsCount": 0,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "tokenSource": "none",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [],
+          "baselineMs": 12918.7,
+          "mutantExecMs": 28970.1,
+          "llmMs": 0,
+          "verificationMs": 10896.2
+        },
+        "strictBugDetected": false,
+        "inlineAlertDetected": false,
+        "anySignalDetected": false
+      },
+      "withLlm": {
+        "ok": true,
+        "elapsedMs": 120274,
+        "exitCode": 0,
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "survivingNonEquivalent": 0,
+        "totalMutants": 7,
+        "amhrCaught": false,
+        "branchDisableCaught": false,
+        "usageMetrics": {
+          "llmCallsCount": 0,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "tokenSource": "none",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [],
+          "baselineMs": 12117.8,
+          "mutantExecMs": 27918.8,
+          "llmMs": 0,
+          "verificationMs": 10588.8
+        },
+        "strictBugDetected": false,
+        "inlineAlertDetected": false,
+        "anySignalDetected": false
+      },
+      "plainLlm": {
+        "ok": true,
+        "elapsedMs": 54806,
+        "usage": {
+          "prompt_tokens": 2039,
+          "prompt_tokens_details": {
+            "cached_tokens": 5
+          },
+          "completion_tokens": 97,
+          "total_tokens": 2136
+        },
+        "failOnPr": true,
+        "passOnBase": false,
+        "diffRegressionDetected": false,
+        "outcome": "FAIL_PR_AND_FAIL_BASE"
+      }
+    },
+    {
+      "id": "sympy__sympy-19495",
+      "repo": "sympy/sympy",
+      "split": "HELD_OUT_2027",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "testTargets": [
+        "sympy/sets/tests/test_conditionset.py"
+      ],
+      "baselinePassed": true,
+      "conclaveBaselinePassed": true,
+      "inLlmSlice": true,
+      "zeroLlm": {
+        "ok": true,
+        "elapsedMs": 38758,
+        "exitCode": 0,
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "survivingNonEquivalent": 0,
+        "totalMutants": 1,
+        "amhrCaught": false,
+        "branchDisableCaught": false,
+        "usageMetrics": {
+          "llmCallsCount": 0,
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "tokenSource": "none",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [],
+          "baselineMs": 15562.3,
+          "mutantExecMs": 9268.7,
+          "llmMs": 0,
+          "verificationMs": 6167.9
+        },
+        "strictBugDetected": false,
+        "inlineAlertDetected": false,
+        "anySignalDetected": false
+      },
+      "withLlm": {
+        "ok": true,
+        "elapsedMs": 165347,
+        "exitCode": 0,
+        "baselinePassed": true,
+        "provenBugs": 0,
+        "verifiedTests": 0,
+        "inlineComments": 0,
+        "survivingNonEquivalent": 0,
+        "totalMutants": 1,
+        "amhrCaught": false,
+        "branchDisableCaught": false,
+        "usageMetrics": {
+          "llmCallsCount": 2,
+          "promptTokens": 2451,
+          "completionTokens": 199,
+          "totalTokens": 2650,
+          "tokenSource": "api_usage",
+          "estimatedUsdCost": 0,
+          "modelsUsed": [
+            "qwen2.5-coder:7b"
+          ],
+          "baselineMs": 15893.5,
+          "mutantExecMs": 9670,
+          "llmMs": 63106.9,
+          "verificationMs": 23028.3
+        },
+        "strictBugDetected": false,
+        "inlineAlertDetected": false,
+        "anySignalDetected": false
+      },
+      "plainLlm": {
+        "ok": true,
+        "elapsedMs": 41524,
+        "usage": {
+          "prompt_tokens": 967,
+          "prompt_tokens_details": {
+            "cached_tokens": 5
+          },
+          "completion_tokens": 169,
+          "total_tokens": 1136
+        },
+        "failOnPr": false,
+        "passOnBase": false,
+        "diffRegressionDetected": false,
+        "outcome": "PASSED_ON_PR"
+      }
+    }
+  ]
+}

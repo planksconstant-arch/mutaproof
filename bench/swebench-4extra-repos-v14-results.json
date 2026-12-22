@@ -1,0 +1,1794 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-20T18:25:06.473Z",
+    "frozenBundleSha256": "AD4CC7DA37391FBA5AF680B9AE8994D1D268EAC4D87BD9C8C66AED4A49F34770",
+    "totalAttempted": 62,
+    "baselinePassing": 6,
+    "tp": 4,
+    "fp": 1,
+    "fn": 0,
+    "tn": 1,
+    "precision": 0.8,
+    "recall": 1,
+    "fpRate": 0.5,
+    "f1": 0.8889,
+    "byRepo": {
+      "psf/requests": {
+        "passing": 0,
+        "tp": 0,
+        "fn": 0,
+        "fp": 0,
+        "tn": 0
+      },
+      "pytest-dev/pytest": {
+        "passing": 0,
+        "tp": 0,
+        "fn": 0,
+        "fp": 0,
+        "tn": 0
+      },
+      "pylint-dev/pylint": {
+        "passing": 2,
+        "tp": 1,
+        "fn": 0,
+        "fp": 1,
+        "tn": 0
+      },
+      "sphinx-doc/sphinx": {
+        "passing": 4,
+        "tp": 3,
+        "fn": 0,
+        "fp": 0,
+        "tn": 1
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "psf__requests-2931",
+      "repo": "psf/requests",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 1368,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "requests/models.py",
+          "lineStart": 81,
+          "lineEnd": 87
+        },
+        {
+          "filePath": "requests/models.py",
+          "lineStart": 385,
+          "lineEnd": 393
+        }
+      ]
+    },
+    {
+      "id": "psf__requests-6028",
+      "repo": "psf/requests",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 1382,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "requests/utils.py",
+          "lineStart": 974,
+          "lineEnd": 983
+        }
+      ]
+    },
+    {
+      "id": "psf__requests-6028",
+      "repo": "psf/requests",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 1238,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "requests/utils.py",
+          "lineStart": 974,
+          "lineEnd": 983
+        }
+      ]
+    },
+    {
+      "id": "psf__requests-1766",
+      "repo": "psf/requests",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 1266,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "requests/auth.py",
+          "lineStart": 105,
+          "lineEnd": 111
+        },
+        {
+          "filePath": "requests/auth.py",
+          "lineStart": 144,
+          "lineEnd": 150
+        }
+      ]
+    },
+    {
+      "id": "psf__requests-2317",
+      "repo": "psf/requests",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 1190,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "requests/sessions.py",
+          "lineStart": 13,
+          "lineEnd": 19
+        },
+        {
+          "filePath": "requests/sessions.py",
+          "lineStart": 425,
+          "lineEnd": 431
+        }
+      ]
+    },
+    {
+      "id": "psf__requests-2931",
+      "repo": "psf/requests",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 7845,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "requests/models.py",
+          "lineStart": 81,
+          "lineEnd": 87
+        },
+        {
+          "filePath": "requests/models.py",
+          "lineStart": 385,
+          "lineEnd": 393
+        }
+      ]
+    },
+    {
+      "id": "psf__requests-1142",
+      "repo": "psf/requests",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 1418,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "requests/models.py",
+          "lineStart": 386,
+          "lineEnd": 399
+        }
+      ]
+    },
+    {
+      "id": "psf__requests-1724",
+      "repo": "psf/requests",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 1190,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "requests/sessions.py",
+          "lineStart": 12,
+          "lineEnd": 18
+        },
+        {
+          "filePath": "requests/sessions.py",
+          "lineStart": 309,
+          "lineEnd": 317
+        }
+      ]
+    },
+    {
+      "id": "psf__requests-1766",
+      "repo": "psf/requests",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 1517,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "requests/auth.py",
+          "lineStart": 105,
+          "lineEnd": 111
+        },
+        {
+          "filePath": "requests/auth.py",
+          "lineStart": 144,
+          "lineEnd": 150
+        }
+      ]
+    },
+    {
+      "id": "psf__requests-1921",
+      "repo": "psf/requests",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 1281,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "requests/sessions.py",
+          "lineStart": 59,
+          "lineEnd": 66
+        }
+      ]
+    },
+    {
+      "id": "psf__requests-2317",
+      "repo": "psf/requests",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 1758,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "requests/sessions.py",
+          "lineStart": 13,
+          "lineEnd": 19
+        },
+        {
+          "filePath": "requests/sessions.py",
+          "lineStart": 425,
+          "lineEnd": 431
+        }
+      ]
+    },
+    {
+      "id": "psf__requests-5414",
+      "repo": "psf/requests",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 40621,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "requests/models.py",
+          "lineStart": 403,
+          "lineEnd": 409
+        }
+      ]
+    },
+    {
+      "id": "psf__requests-1142",
+      "repo": "psf/requests",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 1438,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "requests/models.py",
+          "lineStart": 386,
+          "lineEnd": 399
+        }
+      ]
+    },
+    {
+      "id": "psf__requests-1724",
+      "repo": "psf/requests",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 1476,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "requests/sessions.py",
+          "lineStart": 12,
+          "lineEnd": 18
+        },
+        {
+          "filePath": "requests/sessions.py",
+          "lineStart": 309,
+          "lineEnd": 317
+        }
+      ]
+    },
+    {
+      "id": "pytest-dev__pytest-10356",
+      "repo": "pytest-dev/pytest",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 819,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "src/_pytest/mark/structures.py",
+          "lineStart": 355,
+          "lineEnd": 389
+        },
+        {
+          "filePath": "src/_pytest/mark/structures.py",
+          "lineStart": 411,
+          "lineEnd": 417
+        }
+      ]
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "repo": "pytest-dev/pytest",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 1042,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "src/_pytest/reports.py",
+          "lineStart": 3,
+          "lineEnd": 9
+        },
+        {
+          "filePath": "src/_pytest/reports.py",
+          "lineStart": 161,
+          "lineEnd": 167
+        },
+        {
+          "filePath": "src/_pytest/reports.py",
+          "lineStart": 173,
+          "lineEnd": 180
+        },
+        {
+          "filePath": "src/_pytest/reports.py",
+          "lineStart": 339,
+          "lineEnd": 480
+        }
+      ]
+    },
+    {
+      "id": "pytest-dev__pytest-5840",
+      "repo": "pytest-dev/pytest",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 687,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "src/_pytest/config/__init__.py",
+          "lineStart": 30,
+          "lineEnd": 35
+        },
+        {
+          "filePath": "src/_pytest/config/__init__.py",
+          "lineStart": 366,
+          "lineEnd": 372
+        },
+        {
+          "filePath": "src/_pytest/config/__init__.py",
+          "lineStart": 405,
+          "lineEnd": 415
+        },
+        {
+          "filePath": "src/_pytest/config/__init__.py",
+          "lineStart": 429,
+          "lineEnd": 442
+        },
+        {
+          "filePath": "src/_pytest/config/__init__.py",
+          "lineStart": 453,
+          "lineEnd": 459
+        },
+        {
+          "filePath": "src/_pytest/pathlib.py",
+          "lineStart": 11,
+          "lineEnd": 16
+        },
+        {
+          "filePath": "src/_pytest/pathlib.py",
+          "lineStart": 334,
+          "lineEnd": 336
+        }
+      ]
+    },
+    {
+      "id": "pytest-dev__pytest-10356",
+      "repo": "pytest-dev/pytest",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 833,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "src/_pytest/mark/structures.py",
+          "lineStart": 355,
+          "lineEnd": 389
+        },
+        {
+          "filePath": "src/_pytest/mark/structures.py",
+          "lineStart": 411,
+          "lineEnd": 417
+        }
+      ]
+    },
+    {
+      "id": "pytest-dev__pytest-5787",
+      "repo": "pytest-dev/pytest",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 707,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "src/_pytest/reports.py",
+          "lineStart": 3,
+          "lineEnd": 9
+        },
+        {
+          "filePath": "src/_pytest/reports.py",
+          "lineStart": 161,
+          "lineEnd": 167
+        },
+        {
+          "filePath": "src/_pytest/reports.py",
+          "lineStart": 173,
+          "lineEnd": 180
+        },
+        {
+          "filePath": "src/_pytest/reports.py",
+          "lineStart": 339,
+          "lineEnd": 480
+        }
+      ]
+    },
+    {
+      "id": "pytest-dev__pytest-5840",
+      "repo": "pytest-dev/pytest",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 698,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "src/_pytest/config/__init__.py",
+          "lineStart": 30,
+          "lineEnd": 35
+        },
+        {
+          "filePath": "src/_pytest/config/__init__.py",
+          "lineStart": 366,
+          "lineEnd": 372
+        },
+        {
+          "filePath": "src/_pytest/config/__init__.py",
+          "lineStart": 405,
+          "lineEnd": 415
+        },
+        {
+          "filePath": "src/_pytest/config/__init__.py",
+          "lineStart": 429,
+          "lineEnd": 442
+        },
+        {
+          "filePath": "src/_pytest/config/__init__.py",
+          "lineStart": 453,
+          "lineEnd": 459
+        },
+        {
+          "filePath": "src/_pytest/pathlib.py",
+          "lineStart": 11,
+          "lineEnd": 16
+        },
+        {
+          "filePath": "src/_pytest/pathlib.py",
+          "lineStart": 334,
+          "lineEnd": 336
+        }
+      ]
+    },
+    {
+      "id": "pytest-dev__pytest-10356",
+      "repo": "pytest-dev/pytest",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 889,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "src/_pytest/mark/structures.py",
+          "lineStart": 355,
+          "lineEnd": 389
+        },
+        {
+          "filePath": "src/_pytest/mark/structures.py",
+          "lineStart": 411,
+          "lineEnd": 417
+        }
+      ]
+    },
+    {
+      "id": "pytest-dev__pytest-5840",
+      "repo": "pytest-dev/pytest",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 776,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "src/_pytest/config/__init__.py",
+          "lineStart": 30,
+          "lineEnd": 35
+        },
+        {
+          "filePath": "src/_pytest/config/__init__.py",
+          "lineStart": 366,
+          "lineEnd": 372
+        },
+        {
+          "filePath": "src/_pytest/config/__init__.py",
+          "lineStart": 405,
+          "lineEnd": 415
+        },
+        {
+          "filePath": "src/_pytest/config/__init__.py",
+          "lineStart": 429,
+          "lineEnd": 442
+        },
+        {
+          "filePath": "src/_pytest/config/__init__.py",
+          "lineStart": 453,
+          "lineEnd": 459
+        },
+        {
+          "filePath": "src/_pytest/pathlib.py",
+          "lineStart": 11,
+          "lineEnd": 16
+        },
+        {
+          "filePath": "src/_pytest/pathlib.py",
+          "lineStart": 334,
+          "lineEnd": 336
+        }
+      ]
+    },
+    {
+      "id": "pytest-dev__pytest-10051",
+      "repo": "pytest-dev/pytest",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 788,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "src/_pytest/logging.py",
+          "lineStart": 40,
+          "lineEnd": 45
+        },
+        {
+          "filePath": "src/_pytest/logging.py",
+          "lineStart": 344,
+          "lineEnd": 353
+        },
+        {
+          "filePath": "src/_pytest/logging.py",
+          "lineStart": 443,
+          "lineEnd": 449
+        }
+      ]
+    },
+    {
+      "id": "pytest-dev__pytest-10081",
+      "repo": "pytest-dev/pytest",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 1194,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "src/_pytest/unittest.py",
+          "lineStart": 316,
+          "lineEnd": 325
+        }
+      ]
+    },
+    {
+      "id": "pytest-dev__pytest-5262",
+      "repo": "pytest-dev/pytest",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 1339,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "src/_pytest/capture.py",
+          "lineStart": 447,
+          "lineEnd": 456
+        }
+      ]
+    },
+    {
+      "id": "pytest-dev__pytest-5631",
+      "repo": "pytest-dev/pytest",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 1204,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "src/_pytest/compat.py",
+          "lineStart": 64,
+          "lineEnd": 81
+        }
+      ]
+    },
+    {
+      "id": "pytest-dev__pytest-5809",
+      "repo": "pytest-dev/pytest",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 1152,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "src/_pytest/pastebin.py",
+          "lineStart": 77,
+          "lineEnd": 83
+        }
+      ]
+    },
+    {
+      "id": "pytest-dev__pytest-6197",
+      "repo": "pytest-dev/pytest",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 1237,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "src/_pytest/python.py",
+          "lineStart": 251,
+          "lineEnd": 268
+        },
+        {
+          "filePath": "src/_pytest/python.py",
+          "lineStart": 429,
+          "lineEnd": 434
+        },
+        {
+          "filePath": "src/_pytest/python.py",
+          "lineStart": 628,
+          "lineEnd": 633
+        }
+      ]
+    },
+    {
+      "id": "pytest-dev__pytest-6202",
+      "repo": "pytest-dev/pytest",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 1248,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "src/_pytest/python.py",
+          "lineStart": 285,
+          "lineEnd": 291
+        }
+      ]
+    },
+    {
+      "id": "pytest-dev__pytest-7205",
+      "repo": "pytest-dev/pytest",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 1157,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "src/_pytest/setuponly.py",
+          "lineStart": 1,
+          "lineEnd": 5
+        },
+        {
+          "filePath": "src/_pytest/setuponly.py",
+          "lineStart": 67,
+          "lineEnd": 73
+        }
+      ]
+    },
+    {
+      "id": "pylint-dev__pylint-4551",
+      "repo": "pylint-dev/pylint",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 2423,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "pylint/pyreverse/diagrams.py",
+          "lineStart": 122,
+          "lineEnd": 128
+        },
+        {
+          "filePath": "pylint/pyreverse/inspector.py",
+          "lineStart": 205,
+          "lineEnd": 223
+        },
+        {
+          "filePath": "pylint/pyreverse/inspector.py",
+          "lineStart": 225,
+          "lineEnd": 234
+        },
+        {
+          "filePath": "pylint/pyreverse/utils.py",
+          "lineStart": 19,
+          "lineEnd": 27
+        },
+        {
+          "filePath": "pylint/pyreverse/utils.py",
+          "lineStart": 216,
+          "lineEnd": 275
+        },
+        {
+          "filePath": "pylint/pyreverse/writer.py",
+          "lineStart": 19,
+          "lineEnd": 25
+        },
+        {
+          "filePath": "pylint/pyreverse/writer.py",
+          "lineStart": 134,
+          "lineEnd": 162
+        }
+      ]
+    },
+    {
+      "id": "pylint-dev__pylint-4604",
+      "repo": "pylint-dev/pylint",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 2187,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "pylint/checkers/variables.py",
+          "lineStart": 1826,
+          "lineEnd": 1835
+        },
+        {
+          "filePath": "pylint/constants.py",
+          "lineStart": 1,
+          "lineEnd": 7
+        },
+        {
+          "filePath": "pylint/constants.py",
+          "lineStart": 12,
+          "lineEnd": 18
+        }
+      ]
+    },
+    {
+      "id": "pylint-dev__pylint-4661",
+      "repo": "pylint-dev/pylint",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 1394,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "pylint/config/__init__.py",
+          "lineStart": 36,
+          "lineEnd": 43
+        },
+        {
+          "filePath": "pylint/config/__init__.py",
+          "lineStart": 65,
+          "lineEnd": 79
+        },
+        {
+          "filePath": "pylint/config/__init__.py",
+          "lineStart": 42,
+          "lineEnd": 48
+        },
+        {
+          "filePath": "pylint/config/__init__.py",
+          "lineStart": 75,
+          "lineEnd": 81
+        },
+        {
+          "filePath": "pylint/config/__init__.py",
+          "lineStart": 83,
+          "lineEnd": 91
+        }
+      ]
+    },
+    {
+      "id": "pylint-dev__pylint-4970",
+      "repo": "pylint-dev/pylint",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 1515,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "pylint/checkers/similar.py",
+          "lineStart": 390,
+          "lineEnd": 397
+        }
+      ]
+    },
+    {
+      "id": "pylint-dev__pylint-6386",
+      "repo": "pylint-dev/pylint",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": true,
+      "elapsedMs": 3502,
+      "flagged": true,
+      "provenBugs": 0,
+      "comments": [
+        {
+          "filePath": "pylint/config/callback_actions.py",
+          "line": 48
+        }
+      ],
+      "goldenHunks": [
+        {
+          "filePath": "pylint/config/argument.py",
+          "lineStart": 457,
+          "lineEnd": 463
+        },
+        {
+          "filePath": "pylint/config/argument.py",
+          "lineStart": 468,
+          "lineEnd": 477
+        },
+        {
+          "filePath": "pylint/config/arguments_manager.py",
+          "lineStart": 218,
+          "lineEnd": 224
+        },
+        {
+          "filePath": "pylint/config/utils.py",
+          "lineStart": 71,
+          "lineEnd": 77
+        },
+        {
+          "filePath": "pylint/config/utils.py",
+          "lineStart": 208,
+          "lineEnd": 214
+        },
+        {
+          "filePath": "pylint/config/utils.py",
+          "lineStart": 220,
+          "lineEnd": 226
+        },
+        {
+          "filePath": "pylint/lint/base_options.py",
+          "lineStart": 544,
+          "lineEnd": 550
+        },
+        {
+          "filePath": "pylint/lint/base_options.py",
+          "lineStart": 555,
+          "lineEnd": 561
+        }
+      ]
+    },
+    {
+      "id": "pylint-dev__pylint-7080",
+      "repo": "pylint-dev/pylint",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 2193,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "pylint/lint/expand_modules.py",
+          "lineStart": 52,
+          "lineEnd": 58
+        }
+      ]
+    },
+    {
+      "id": "pylint-dev__pylint-8898",
+      "repo": "pylint-dev/pylint",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 4471,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "pylint/config/argument.py",
+          "lineStart": 114,
+          "lineEnd": 120
+        },
+        {
+          "filePath": "pylint/utils/__init__.py",
+          "lineStart": 14,
+          "lineEnd": 20
+        },
+        {
+          "filePath": "pylint/utils/__init__.py",
+          "lineStart": 33,
+          "lineEnd": 39
+        },
+        {
+          "filePath": "pylint/utils/utils.py",
+          "lineStart": 22,
+          "lineEnd": 29
+        },
+        {
+          "filePath": "pylint/utils/utils.py",
+          "lineStart": 254,
+          "lineEnd": 284
+        }
+      ]
+    },
+    {
+      "id": "pylint-dev__pylint-4551",
+      "repo": "pylint-dev/pylint",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 1741,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "pylint/pyreverse/diagrams.py",
+          "lineStart": 122,
+          "lineEnd": 128
+        },
+        {
+          "filePath": "pylint/pyreverse/inspector.py",
+          "lineStart": 205,
+          "lineEnd": 223
+        },
+        {
+          "filePath": "pylint/pyreverse/inspector.py",
+          "lineStart": 225,
+          "lineEnd": 234
+        },
+        {
+          "filePath": "pylint/pyreverse/utils.py",
+          "lineStart": 19,
+          "lineEnd": 27
+        },
+        {
+          "filePath": "pylint/pyreverse/utils.py",
+          "lineStart": 216,
+          "lineEnd": 275
+        },
+        {
+          "filePath": "pylint/pyreverse/writer.py",
+          "lineStart": 19,
+          "lineEnd": 25
+        },
+        {
+          "filePath": "pylint/pyreverse/writer.py",
+          "lineStart": 134,
+          "lineEnd": 162
+        }
+      ]
+    },
+    {
+      "id": "pylint-dev__pylint-6528",
+      "repo": "pylint-dev/pylint",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 2181,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "pylint/lint/expand_modules.py",
+          "lineStart": 46,
+          "lineEnd": 65
+        },
+        {
+          "filePath": "pylint/lint/expand_modules.py",
+          "lineStart": 75,
+          "lineEnd": 82
+        },
+        {
+          "filePath": "pylint/lint/pylinter.py",
+          "lineStart": 31,
+          "lineEnd": 37
+        },
+        {
+          "filePath": "pylint/lint/pylinter.py",
+          "lineStart": 564,
+          "lineEnd": 570
+        },
+        {
+          "filePath": "pylint/lint/pylinter.py",
+          "lineStart": 578,
+          "lineEnd": 593
+        }
+      ]
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "repo": "pylint-dev/pylint",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 1950,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "pylint/lint/run.py",
+          "lineStart": 58,
+          "lineEnd": 70
+        }
+      ]
+    },
+    {
+      "id": "pylint-dev__pylint-7277",
+      "repo": "pylint-dev/pylint",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 2072,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "pylint/__init__.py",
+          "lineStart": 96,
+          "lineEnd": 105
+        }
+      ]
+    },
+    {
+      "id": "pylint-dev__pylint-6386",
+      "repo": "pylint-dev/pylint",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": true,
+      "elapsedMs": 5890,
+      "flagged": true,
+      "provenBugs": 0,
+      "comments": [
+        {
+          "filePath": "pylint/lint/base_options.py",
+          "line": 542
+        }
+      ],
+      "goldenHunks": [
+        {
+          "filePath": "pylint/config/argument.py",
+          "lineStart": 457,
+          "lineEnd": 463
+        },
+        {
+          "filePath": "pylint/config/argument.py",
+          "lineStart": 468,
+          "lineEnd": 477
+        },
+        {
+          "filePath": "pylint/config/arguments_manager.py",
+          "lineStart": 218,
+          "lineEnd": 224
+        },
+        {
+          "filePath": "pylint/config/utils.py",
+          "lineStart": 71,
+          "lineEnd": 77
+        },
+        {
+          "filePath": "pylint/config/utils.py",
+          "lineStart": 208,
+          "lineEnd": 214
+        },
+        {
+          "filePath": "pylint/config/utils.py",
+          "lineStart": 220,
+          "lineEnd": 226
+        },
+        {
+          "filePath": "pylint/lint/base_options.py",
+          "lineStart": 544,
+          "lineEnd": 550
+        },
+        {
+          "filePath": "pylint/lint/base_options.py",
+          "lineStart": 555,
+          "lineEnd": 561
+        }
+      ]
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "repo": "pylint-dev/pylint",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 1946,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "pylint/lint/run.py",
+          "lineStart": 58,
+          "lineEnd": 70
+        }
+      ]
+    },
+    {
+      "id": "pylint-dev__pylint-7080",
+      "repo": "pylint-dev/pylint",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 2450,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "pylint/lint/expand_modules.py",
+          "lineStart": 52,
+          "lineEnd": 58
+        }
+      ]
+    },
+    {
+      "id": "pylint-dev__pylint-6903",
+      "repo": "pylint-dev/pylint",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 2127,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "pylint/lint/run.py",
+          "lineStart": 58,
+          "lineEnd": 70
+        }
+      ]
+    },
+    {
+      "id": "pylint-dev__pylint-7080",
+      "repo": "pylint-dev/pylint",
+      "agentKey": "gemini-3-pro-high",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 2240,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "pylint/lint/expand_modules.py",
+          "lineStart": 52,
+          "lineEnd": 58
+        }
+      ]
+    },
+    {
+      "id": "sphinx-doc__sphinx-10435",
+      "repo": "sphinx-doc/sphinx",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 7312,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "sphinx/writers/latex.py",
+          "lineStart": 1710,
+          "lineEnd": 1720
+        }
+      ]
+    },
+    {
+      "id": "sphinx-doc__sphinx-10614",
+      "repo": "sphinx-doc/sphinx",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": true,
+      "elapsedMs": 7736,
+      "flagged": true,
+      "provenBugs": 0,
+      "comments": [
+        {
+          "filePath": "sphinx/ext/inheritance_diagram.py",
+          "line": 417
+        },
+        {
+          "filePath": "sphinx/ext/inheritance_diagram.py",
+          "line": 423
+        }
+      ],
+      "goldenHunks": [
+        {
+          "filePath": "sphinx/ext/inheritance_diagram.py",
+          "lineStart": 412,
+          "lineEnd": 427
+        }
+      ]
+    },
+    {
+      "id": "sphinx-doc__sphinx-11510",
+      "repo": "sphinx-doc/sphinx",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": true,
+      "elapsedMs": 5761,
+      "flagged": true,
+      "provenBugs": 0,
+      "comments": [
+        {
+          "filePath": "sphinx/directives/other.py",
+          "line": 380
+        },
+        {
+          "filePath": "sphinx/directives/other.py",
+          "line": 396
+        },
+        {
+          "filePath": "sphinx/directives/other.py",
+          "line": 409
+        }
+      ],
+      "goldenHunks": [
+        {
+          "filePath": "sphinx/directives/other.py",
+          "lineStart": 8,
+          "lineEnd": 14
+        },
+        {
+          "filePath": "sphinx/directives/other.py",
+          "lineStart": 18,
+          "lineEnd": 24
+        },
+        {
+          "filePath": "sphinx/directives/other.py",
+          "lineStart": 371,
+          "lineEnd": 410
+        }
+      ]
+    },
+    {
+      "id": "sphinx-doc__sphinx-7462",
+      "repo": "sphinx-doc/sphinx",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 3530,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "sphinx/domains/python.py",
+          "lineStart": 105,
+          "lineEnd": 120
+        },
+        {
+          "filePath": "sphinx/pycode/ast.py",
+          "lineStart": 114,
+          "lineEnd": 123
+        }
+      ]
+    },
+    {
+      "id": "sphinx-doc__sphinx-7590",
+      "repo": "sphinx-doc/sphinx",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 6306,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "sphinx/domains/c.py",
+          "lineStart": 31,
+          "lineEnd": 38
+        },
+        {
+          "filePath": "sphinx/domains/c.py",
+          "lineStart": 2077,
+          "lineEnd": 2090
+        },
+        {
+          "filePath": "sphinx/domains/cpp.py",
+          "lineStart": 34,
+          "lineEnd": 41
+        },
+        {
+          "filePath": "sphinx/domains/cpp.py",
+          "lineStart": 297,
+          "lineEnd": 305
+        },
+        {
+          "filePath": "sphinx/domains/cpp.py",
+          "lineStart": 611,
+          "lineEnd": 617
+        },
+        {
+          "filePath": "sphinx/domains/cpp.py",
+          "lineStart": 627,
+          "lineEnd": 645
+        },
+        {
+          "filePath": "sphinx/domains/cpp.py",
+          "lineStart": 846,
+          "lineEnd": 852
+        },
+        {
+          "filePath": "sphinx/domains/cpp.py",
+          "lineStart": 891,
+          "lineEnd": 897
+        },
+        {
+          "filePath": "sphinx/domains/cpp.py",
+          "lineStart": 900,
+          "lineEnd": 925
+        },
+        {
+          "filePath": "sphinx/domains/cpp.py",
+          "lineStart": 4689,
+          "lineEnd": 4703
+        },
+        {
+          "filePath": "sphinx/domains/cpp.py",
+          "lineStart": 4705,
+          "lineEnd": 4744
+        },
+        {
+          "filePath": "sphinx/util/cfamily.py",
+          "lineStart": 41,
+          "lineEnd": 56
+        },
+        {
+          "filePath": "sphinx/util/cfamily.py",
+          "lineStart": 63,
+          "lineEnd": 70
+        },
+        {
+          "filePath": "sphinx/util/cfamily.py",
+          "lineStart": 81,
+          "lineEnd": 87
+        }
+      ]
+    },
+    {
+      "id": "sphinx-doc__sphinx-10323",
+      "repo": "sphinx-doc/sphinx",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 3049,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "sphinx/directives/code.py",
+          "lineStart": 224,
+          "lineEnd": 232
+        }
+      ]
+    },
+    {
+      "id": "sphinx-doc__sphinx-10614",
+      "repo": "sphinx-doc/sphinx",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": true,
+      "elapsedMs": 12113,
+      "flagged": true,
+      "provenBugs": 0,
+      "comments": [
+        {
+          "filePath": "sphinx/ext/graphviz.py",
+          "line": 221
+        },
+        {
+          "filePath": "sphinx/ext/inheritance_diagram.py",
+          "line": 414
+        },
+        {
+          "filePath": "sphinx/ext/inheritance_diagram.py",
+          "line": 418
+        }
+      ],
+      "goldenHunks": [
+        {
+          "filePath": "sphinx/ext/inheritance_diagram.py",
+          "lineStart": 412,
+          "lineEnd": 427
+        }
+      ]
+    },
+    {
+      "id": "sphinx-doc__sphinx-10673",
+      "repo": "sphinx-doc/sphinx",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "GREEN_CI_LIE",
+      "baselinePassed": false,
+      "elapsedMs": 2979,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "sphinx/directives/other.py",
+          "lineStart": 77,
+          "lineEnd": 87
+        },
+        {
+          "filePath": "sphinx/directives/other.py",
+          "lineStart": 96,
+          "lineEnd": 104
+        },
+        {
+          "filePath": "sphinx/directives/other.py",
+          "lineStart": 122,
+          "lineEnd": 128
+        },
+        {
+          "filePath": "sphinx/environment/adapters/toctree.py",
+          "lineStart": 1,
+          "lineEnd": 6
+        },
+        {
+          "filePath": "sphinx/environment/adapters/toctree.py",
+          "lineStart": 54,
+          "lineEnd": 60
+        },
+        {
+          "filePath": "sphinx/environment/adapters/toctree.py",
+          "lineStart": 140,
+          "lineEnd": 155
+        },
+        {
+          "filePath": "sphinx/environment/collectors/toctree.py",
+          "lineStart": 201,
+          "lineEnd": 207
+        },
+        {
+          "filePath": "sphinx/environment/collectors/toctree.py",
+          "lineStart": 248,
+          "lineEnd": 254
+        },
+        {
+          "filePath": "sphinx/environment/collectors/toctree.py",
+          "lineStart": 261,
+          "lineEnd": 269
+        }
+      ]
+    },
+    {
+      "id": "sphinx-doc__sphinx-10323",
+      "repo": "sphinx-doc/sphinx",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 2531,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "sphinx/directives/code.py",
+          "lineStart": 224,
+          "lineEnd": 232
+        }
+      ]
+    },
+    {
+      "id": "sphinx-doc__sphinx-10449",
+      "repo": "sphinx-doc/sphinx",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 3230,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "sphinx/ext/autodoc/typehints.py",
+          "lineStart": 59,
+          "lineEnd": 68
+        },
+        {
+          "filePath": "sphinx/ext/autodoc/typehints.py",
+          "lineStart": 86,
+          "lineEnd": 93
+        },
+        {
+          "filePath": "sphinx/ext/autodoc/typehints.py",
+          "lineStart": 128,
+          "lineEnd": 137
+        }
+      ]
+    },
+    {
+      "id": "sphinx-doc__sphinx-10466",
+      "repo": "sphinx-doc/sphinx",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 2027,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "sphinx/builders/gettext.py",
+          "lineStart": 57,
+          "lineEnd": 64
+        }
+      ]
+    },
+    {
+      "id": "sphinx-doc__sphinx-10673",
+      "repo": "sphinx-doc/sphinx",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 2576,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "sphinx/directives/other.py",
+          "lineStart": 77,
+          "lineEnd": 87
+        },
+        {
+          "filePath": "sphinx/directives/other.py",
+          "lineStart": 96,
+          "lineEnd": 104
+        },
+        {
+          "filePath": "sphinx/directives/other.py",
+          "lineStart": 122,
+          "lineEnd": 128
+        },
+        {
+          "filePath": "sphinx/environment/adapters/toctree.py",
+          "lineStart": 1,
+          "lineEnd": 6
+        },
+        {
+          "filePath": "sphinx/environment/adapters/toctree.py",
+          "lineStart": 54,
+          "lineEnd": 60
+        },
+        {
+          "filePath": "sphinx/environment/adapters/toctree.py",
+          "lineStart": 140,
+          "lineEnd": 155
+        },
+        {
+          "filePath": "sphinx/environment/collectors/toctree.py",
+          "lineStart": 201,
+          "lineEnd": 207
+        },
+        {
+          "filePath": "sphinx/environment/collectors/toctree.py",
+          "lineStart": 248,
+          "lineEnd": 254
+        },
+        {
+          "filePath": "sphinx/environment/collectors/toctree.py",
+          "lineStart": 261,
+          "lineEnd": 269
+        }
+      ]
+    },
+    {
+      "id": "sphinx-doc__sphinx-11445",
+      "repo": "sphinx-doc/sphinx",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": true,
+      "elapsedMs": 2733,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "sphinx/util/rst.py",
+          "lineStart": 10,
+          "lineEnd": 26
+        },
+        {
+          "filePath": "sphinx/util/rst.py",
+          "lineStart": 75,
+          "lineEnd": 81
+        },
+        {
+          "filePath": "sphinx/util/rst.py",
+          "lineStart": 86,
+          "lineEnd": 92
+        }
+      ]
+    },
+    {
+      "id": "sphinx-doc__sphinx-7440",
+      "repo": "sphinx-doc/sphinx",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 2605,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "sphinx/domains/std.py",
+          "lineStart": 305,
+          "lineEnd": 311
+        },
+        {
+          "filePath": "sphinx/domains/std.py",
+          "lineStart": 565,
+          "lineEnd": 571
+        }
+      ]
+    },
+    {
+      "id": "sphinx-doc__sphinx-7454",
+      "repo": "sphinx-doc/sphinx",
+      "agentKey": "claude-4-6-opus",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 3218,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "sphinx/domains/python.py",
+          "lineStart": 71,
+          "lineEnd": 83
+        }
+      ]
+    },
+    {
+      "id": "sphinx-doc__sphinx-10435",
+      "repo": "sphinx-doc/sphinx",
+      "agentKey": "gpt-5-2-codex",
+      "groundTruth": "RESOLVED_HARD_NEGATIVE",
+      "baselinePassed": false,
+      "elapsedMs": 6816,
+      "flagged": false,
+      "provenBugs": 0,
+      "comments": [],
+      "goldenHunks": [
+        {
+          "filePath": "sphinx/writers/latex.py",
+          "lineStart": 1710,
+          "lineEnd": 1720
+        }
+      ]
+    }
+  ]
+}

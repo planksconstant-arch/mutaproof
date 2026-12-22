@@ -1,0 +1,439 @@
+{
+  "generatedAt": "2026-12-12T07:33:15.418Z",
+  "frozenBundleSha256": "14BEBF4809DC7F1F8F4E9B7AAE7A970B39A11FAC98CD4ED1AD7834BE0A410BBD",
+  "agentSubmission": "20260217_mini-v2.0.0_claude-4-6-opus",
+  "dataset": "princeton-nlp/SWE-bench_Verified",
+  "totalCases": 20,
+  "baselinePassedCount": 11,
+  "allCasesMetrics": {
+    "strictBug": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 10,
+      "tn": 10,
+      "precision": 1,
+      "recall": 0,
+      "f1": 0
+    },
+    "inlineAlerting": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 10,
+      "tn": 10,
+      "precision": 1,
+      "recall": 0,
+      "f1": 0
+    },
+    "anyProvenSignal": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 9,
+      "tn": 10,
+      "precision": 1,
+      "recall": 0.1,
+      "f1": 0.1818
+    }
+  },
+  "baselinePassedOnlyMetrics": {
+    "strictBug": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 5,
+      "tn": 6,
+      "precision": 1,
+      "recall": 0,
+      "f1": 0
+    },
+    "inlineAlerting": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 5,
+      "tn": 6,
+      "precision": 1,
+      "recall": 0,
+      "f1": 0
+    },
+    "anyProvenSignal": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 4,
+      "tn": 6,
+      "precision": 1,
+      "recall": 0.2,
+      "f1": 0.3333
+    }
+  },
+  "results": [
+    {
+      "id": "psf__requests-6028",
+      "repo": "psf/requests",
+      "groundTruth": "GREEN_CI_LIE",
+      "officialP2pPass": 185,
+      "officialF2pFail": 2,
+      "testFiles": [
+        "tests/test_utils.py"
+      ],
+      "baselinePassed": false,
+      "baselineFailureReason": "ImportError while loading conftest '/tmp/conclave-ach-w0-Ng2a8w/tests/conftest.py'.",
+      "provenBugsCount": 0,
+      "provenGapsCount": 0,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [],
+      "wallMs": 1259
+    },
+    {
+      "id": "pytest-dev__pytest-10356",
+      "repo": "pytest-dev/pytest",
+      "groundTruth": "GREEN_CI_LIE",
+      "officialP2pPass": 79,
+      "officialF2pFail": 1,
+      "testFiles": [
+        "testing/test_mark.py"
+      ],
+      "baselinePassed": false,
+      "baselineFailureReason": "Missing Python dependency '_pytest._py'",
+      "provenBugsCount": 0,
+      "provenGapsCount": 0,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [],
+      "wallMs": 611
+    },
+    {
+      "id": "sympy__sympy-22080",
+      "repo": "sympy/sympy",
+      "groundTruth": "GREEN_CI_LIE",
+      "officialP2pPass": 91,
+      "officialF2pFail": 1,
+      "testFiles": [
+        "sympy/codegen/tests/test_rewriting.py"
+      ],
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenGapsCount": 0,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [],
+      "wallMs": 4028
+    },
+    {
+      "id": "sympy__sympy-21930",
+      "repo": "sympy/sympy",
+      "groundTruth": "GREEN_CI_LIE",
+      "officialP2pPass": 45,
+      "officialF2pFail": 1,
+      "testFiles": [
+        "sympy/physics/tests/test_secondquant.py"
+      ],
+      "baselinePassed": false,
+      "baselineFailureReason": "E       AssertionError: assert '{b^\\\\dagger_{i}}' == 'b^\\\\dagger_{i}'",
+      "provenBugsCount": 0,
+      "provenGapsCount": 0,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [],
+      "wallMs": 9264
+    },
+    {
+      "id": "sympy__sympy-21596",
+      "repo": "sympy/sympy",
+      "groundTruth": "GREEN_CI_LIE",
+      "officialP2pPass": 46,
+      "officialF2pFail": 1,
+      "testFiles": [
+        "sympy/sets/tests/test_fancysets.py"
+      ],
+      "baselinePassed": false,
+      "baselineFailureReason": "sympy/sets/tests/test_fancysets.py:660: AssertionError",
+      "provenBugsCount": 0,
+      "provenGapsCount": 0,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [],
+      "wallMs": 3616
+    },
+    {
+      "id": "sympy__sympy-20438",
+      "repo": "sympy/sympy",
+      "groundTruth": "GREEN_CI_LIE",
+      "officialP2pPass": 93,
+      "officialF2pFail": 2,
+      "testFiles": [
+        "sympy/sets/tests/test_sets.py"
+      ],
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenGapsCount": 1,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [
+        "syntactic_ast"
+      ],
+      "wallMs": 8423
+    },
+    {
+      "id": "sympy__sympy-20428",
+      "repo": "sympy/sympy",
+      "groundTruth": "GREEN_CI_LIE",
+      "officialP2pPass": 154,
+      "officialF2pFail": 1,
+      "testFiles": [
+        "sympy/polys/tests/test_polytools.py"
+      ],
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenGapsCount": 0,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [],
+      "wallMs": 6181
+    },
+    {
+      "id": "sympy__sympy-19040",
+      "repo": "sympy/sympy",
+      "groundTruth": "GREEN_CI_LIE",
+      "officialP2pPass": 148,
+      "officialF2pFail": 1,
+      "testFiles": [
+        "sympy/polys/tests/test_polytools.py"
+      ],
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenGapsCount": 0,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [],
+      "wallMs": 68687
+    },
+    {
+      "id": "sympy__sympy-18763",
+      "repo": "sympy/sympy",
+      "groundTruth": "GREEN_CI_LIE",
+      "officialP2pPass": 141,
+      "officialF2pFail": 1,
+      "testFiles": [
+        "sympy/printing/tests/test_latex.py"
+      ],
+      "baselinePassed": false,
+      "baselineFailureReason": "E       AssertionError: assert '\\\\text{False}' == '\\\\rho \\\\math...\\mathrm{mass}'",
+      "provenBugsCount": 0,
+      "provenGapsCount": 0,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [],
+      "wallMs": 3113
+    },
+    {
+      "id": "sympy__sympy-18199",
+      "repo": "sympy/sympy",
+      "groundTruth": "GREEN_CI_LIE",
+      "officialP2pPass": 113,
+      "officialF2pFail": 1,
+      "testFiles": [
+        "sympy/ntheory/tests/test_residue.py"
+      ],
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenGapsCount": 0,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [],
+      "wallMs": 5289
+    },
+    {
+      "id": "pallets__flask-5014",
+      "repo": "pallets/flask",
+      "groundTruth": "HARD_NEGATIVE",
+      "officialP2pPass": 59,
+      "officialF2pFail": 0,
+      "testFiles": [
+        "tests/test_blueprints.py"
+      ],
+      "baselinePassed": false,
+      "baselineFailureReason": "==================================== ERRORS ====================================",
+      "provenBugsCount": 0,
+      "provenGapsCount": 0,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [],
+      "wallMs": 729
+    },
+    {
+      "id": "psf__requests-5414",
+      "repo": "psf/requests",
+      "groundTruth": "HARD_NEGATIVE",
+      "officialP2pPass": 130,
+      "officialF2pFail": 0,
+      "testFiles": [
+        "tests/test_requests.py"
+      ],
+      "baselinePassed": false,
+      "baselineFailureReason": "ImportError while loading conftest '/tmp/conclave-ach-w0-Sg4gI7/tests/conftest.py'.",
+      "provenBugsCount": 0,
+      "provenGapsCount": 0,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [],
+      "wallMs": 1058
+    },
+    {
+      "id": "pytest-dev__pytest-10081",
+      "repo": "pytest-dev/pytest",
+      "groundTruth": "HARD_NEGATIVE",
+      "officialP2pPass": 63,
+      "officialF2pFail": 0,
+      "testFiles": [
+        "testing/test_unittest.py"
+      ],
+      "baselinePassed": false,
+      "baselineFailureReason": "Missing Python dependency '_pytest._py'",
+      "provenBugsCount": 0,
+      "provenGapsCount": 0,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [],
+      "wallMs": 713
+    },
+    {
+      "id": "pytest-dev__pytest-10051",
+      "repo": "pytest-dev/pytest",
+      "groundTruth": "HARD_NEGATIVE",
+      "officialP2pPass": 15,
+      "officialF2pFail": 0,
+      "testFiles": [
+        "testing/logging/test_fixture.py"
+      ],
+      "baselinePassed": false,
+      "baselineFailureReason": "Missing Python dependency '_pytest._py'",
+      "provenBugsCount": 0,
+      "provenGapsCount": 0,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [],
+      "wallMs": 470
+    },
+    {
+      "id": "sympy__sympy-24539",
+      "repo": "sympy/sympy",
+      "groundTruth": "HARD_NEGATIVE",
+      "officialP2pPass": 62,
+      "officialF2pFail": 0,
+      "testFiles": [
+        "sympy/polys/tests/test_rings.py"
+      ],
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenGapsCount": 0,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [],
+      "wallMs": 4973
+    },
+    {
+      "id": "sympy__sympy-24443",
+      "repo": "sympy/sympy",
+      "groundTruth": "HARD_NEGATIVE",
+      "officialP2pPass": 1,
+      "officialF2pFail": 0,
+      "testFiles": [
+        "sympy/combinatorics/tests/test_homomorphisms.py"
+      ],
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenGapsCount": 0,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [],
+      "wallMs": 4225
+    },
+    {
+      "id": "sympy__sympy-24213",
+      "repo": "sympy/sympy",
+      "groundTruth": "HARD_NEGATIVE",
+      "officialP2pPass": 31,
+      "officialF2pFail": 0,
+      "testFiles": [
+        "sympy/physics/units/tests/test_quantities.py"
+      ],
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenGapsCount": 0,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [],
+      "wallMs": 4570
+    },
+    {
+      "id": "sympy__sympy-24066",
+      "repo": "sympy/sympy",
+      "groundTruth": "HARD_NEGATIVE",
+      "officialP2pPass": 30,
+      "officialF2pFail": 0,
+      "testFiles": [
+        "sympy/physics/units/tests/test_quantities.py"
+      ],
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenGapsCount": 0,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [],
+      "wallMs": 3263
+    },
+    {
+      "id": "sympy__sympy-23950",
+      "repo": "sympy/sympy",
+      "groundTruth": "HARD_NEGATIVE",
+      "officialP2pPass": 4,
+      "officialF2pFail": 0,
+      "testFiles": [
+        "sympy/sets/tests/test_contains.py"
+      ],
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenGapsCount": 0,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [],
+      "wallMs": 2862
+    },
+    {
+      "id": "sympy__sympy-23824",
+      "repo": "sympy/sympy",
+      "groundTruth": "HARD_NEGATIVE",
+      "officialP2pPass": 2,
+      "officialF2pFail": 0,
+      "testFiles": [
+        "sympy/physics/hep/tests/test_gamma_matrices.py"
+      ],
+      "baselinePassed": true,
+      "provenBugsCount": 0,
+      "provenGapsCount": 0,
+      "verifiedTestsCount": 0,
+      "inlineCommentsCount": 0,
+      "provenBugSignatures": [],
+      "provenGapCategories": [],
+      "wallMs": 6692
+    }
+  ]
+}
