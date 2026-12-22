@@ -1,146 +1,234 @@
-# Conclave
+<div align="center">
 
-**Your AI agent's tests are green — prove they actually kill bugs.**
-
-Open-source (`Apache-2.0`), zero-dependency **In-CI Execution-Verified PR Hardening, Differential Catching & Full-Stack E2E Sandbox** CLI (`@conclave/check-diff`): warm diff-scoped behavioral + AST mutation testing (`pytest`, `Vitest vmThreads`, `Jest`), polyglot Go/Rust/Python/TS/JS differential fuzzing (`PASS` on `git base`, `CRASH` on PR), zero-dep **Headless Chrome/Edge CDP** browser E2E & live **`node:sqlite`** migration differential sandboxes (`--app-cmd`, `--app-routes`), auto-verified 1-click regression tests, and 3-phase mechanically verified 1-click fixes — running **inside your existing CI runner** with zero hosted sandbox lock-in.
-
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-emerald.svg)](./LICENSE)
-
----
-
-## Where Conclave Fits (Honest Competitive Positioning)
-
-AI coding agents (Claude Code, Cursor, Codex, Devin) ship more PRs with shallow green tests. Commercial AI review has already moved beyond static diff reading — **Greptile TREX** (GA Oct 2026) and **CodeRabbit Verify** (public beta) spin up your full app in a hosted sandbox and run LLM-driven end-to-end flows. Conclave is **not** a hosted E2E app sandbox; it solves the complementary **deterministic unit-level verification** layer inside your own CI:
-
-| Tool Category | How It Works | Strengths & Gaps | Conclave's Complementary Niche |
-| :--- | :--- | :--- | :--- |
-| **Static Text AI Reviewers** (`Cursor Bugbot`, `GitHub Copilot Review`) | Reads text diffs with an LLM and posts review comments | Fast setup, broad style/logic feedback — does not execute code or prove findings | **Strict Zero-Unverified Inline Policy:** Every inline bug comment requires an executable failing stack trace on unmodified PR code, and every inline 1-click test/fix must pass mechanical verification (unverified suggestions are suppressed). |
-| **Hosted E2E Runtime Reviewers** (`Greptile TREX`, `CodeRabbit Verify`) | Boots the full application in a hosted vendor sandbox and runs LLM-driven E2E flows | Great for full-stack UI/API integration flows — requires hosted vendor execution, app boot config, and credit pricing | **Deterministic Unit-Level In-CI Verification (`0` runtime deps):** Runs inside your own GitHub Actions runner in seconds using your existing unit test suite (`pytest`, `Vitest`, `Jest`, `node --test`) — catches silent unit-level edge-case gaps, differential regressions, and missing assertions without booting a full app or uploading code to a hosted sandbox. |
-| **Full-Repo Syntactic Mutators** (`StrykerJS`, `mutmut`, `cargo-mutants`) | Full-suite syntactic operator mutations across a language ecosystem | Battle-tested language mutators — typically full-repo, slower cold starts, and leave writing missing tests as homework | **Diff-Scoped Behavioral + AST + Zero-Homework Auto-Verified Tests:** Scoped strictly to PR diff lines, warm single-process `pytest`/`Vitest`/`Jest`, 1-turn self-repairing verified test synthesis (`--apply-tests` with rollback), and an always-on `$GITHUB_STEP_SUMMARY` ROI & COGS ledger while keeping clean PR threads silent. |
-
----
-
-## Core Package (`@conclave/check-diff`)
-
-**[`@conclave/check-diff`](./packages/check-diff/README.md)** (`packages/check-diff/dist/conclave-diff.cjs`, **`0` runtime npm deps**, `~1.1 MB` tarball):
-
-- **Pillar 1 — Harden (Warm Diff-Scoped Mutation + Zero-Homework Verified Tests):** 10 offline behavioral fault classes + diff-scoped AST + optional single-shot batched `survivorTriageProposer`, accelerated by warm single-process **Python `pytest`**, **TypeScript `Vitest` `vmThreads`**, and **in-process `Jest` `runCLI`** runners + import-graph unit-test slicing (skips slow `e2e`/`integration` suites) + bounded **1-turn test self-repair** + mechanical verification (`PASS` on PR, `FAIL` on injected bug) and `--apply-tests` with automatic rollback.
-- **Pillar 2 — Catch (`PROVEN_PRODUCTION_BUG` & Differential "Dodgy Diff" JiTTests):** Zero-LLM type-aware edge-case unit fuzzer (sync & `async` functions, DI class methods with auto-stubbed constructors, strict type-contract discipline) + Meta-style **Differential "Dodgy Diff" JiTTests** (`PASS` on `git base`, `CRASH` on PR) + deterministic invariant probes + bounded 2-turn self-repairing LLM bug-hunter.
-- **Pillar 3 — Verified 1-Click Fixes (`VERIFIED_FIX`) & Cross-File Context:** Zero-dep cross-file call-graph & imported-type slicer (`repo-context.ts`) feeding bug-hunting, hardening, and patch synthesis. Every proposed fix is mechanically proved across 3 phases in an isolated mirror: *(a) repro FAILS on PR → (b) repro PASSES after fix → (c) full repo test suite PASSES 100%*.
-- **Pillar 4 — Strict Zero-Unverified Inline Policy + Always-On CI ROI & COGS Ledger:** Caps inline PR review comments at `--max-comments 3`, **suppresses** any test suggestion that failed verification (`DID_NOT_KILL_MUTANT` / `FAILED_ON_ORIGINAL`), stays completely silent in PR threads on clean PRs, and writes a permanent ROI + real token/USD COGS + wall-time breakdown (`checkRunSummary`) to `$GITHUB_STEP_SUMMARY` on every run. Also exposes a focused 1-tool MCP server (`--mcp` → `conclave_check_diff`).
-
-### Optional Companion Utilities
-- **CI-Only `in-toto` Statement v1 Attestations (`--attest`):** Optional Ed25519 signing strictly inside isolated CI runners (`CONCLAVE_AUTHORITY_PRIVATE_KEY_PEM`); refuses same-host local signing.
-- **[`@conclave/mcp-pin`](./packages/mcp-pin/README.md)** (`packages/mcp-pin/bin/mcp-pin.mjs`, ~270 lines, `0` runtime deps): Optional standalone MCP tool-schema SHA-256 TOFU pinning proxy (`stdio` + HTTP/SSE) kept in-repo as a separate utility.
-
----
-
-## Quick Start
-
-```bash
-# Build TypeScript & self-contained zero-dependency bundle
-pnpm install
-pnpm run build
-pnpm run bundle:standalone
-
-# 1. Zero-config PR check (Differential JiTTests + Active Fuzzer + Warm ACH + GitHub inline review JSON)
-node packages/check-diff/dist/conclave-diff.cjs --diff HEAD --max-comments 3 --github-review-json
-
-# 2. Live LLM Catching + Verified 1-Click Fixes + Auto-Verified Regression Tests (Ollama / OpenRouter / OpenAI / --local-agy)
-CONCLAVE_ACH_LLM_URL=http://127.0.0.1:11434/v1 CONCLAVE_ACH_LLM_MODEL=qwen2.5-coder:7b \
-  node packages/check-diff/dist/conclave-diff.cjs --diff origin/main --markdown --apply-tests
-
-# 3. Focused 1-tool MCP server (`conclave_check_diff`) for Claude Code / Cursor / Antigravity
-node packages/check-diff/dist/conclave-diff.cjs --mcp
-
-# 4. Tiny zero-dep MCP tool-schema SHA-256 pinning proxy
-node packages/mcp-pin/bin/mcp-pin.mjs --server github -- npx -y @modelcontextprotocol/server-github
+```text
+  ███╗   ███╗██╗   ██╗████████╗ █████╗ ██████╗ ██████╗  ██████╗  ██████╗ ███████╗
+  ████╗ ████║██║   ██║╚══██╔══╝██╔══██╗██╔══██╗██╔══██╗██╔═══██╗██╔═══██╗██╔════╝
+  ██╔████╔██║██║   ██║   ██║   ███████║██████╔╝██████╔╝██║   ██║██║   ██║█████╗
+  ██║╚██╔╝██║██║   ██║   ██║   ██╔══██║██╔═══╝ ██╔══██╗██║   ██║██║   ██║██╔══╝
+  ██║ ╚═╝ ██║╚██████╔╝   ██║   ██║  ██║██║     ██║  ██║╚██████╔╝╚██████╔╝██║
+  ╚═╝     ╚═╝ ╚═════╝    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚═╝  ╚═╝ ╚═════╝  ╚═════╝ ╚═╝
 ```
 
-Drop-in GitHub Actions inline PR review workflow (stays silent on clean PRs; posts max 3 proven inline comments with 1-click ```` ```suggestion ```` buttons): [.github/workflows/conclave-diff.yml](./.github/workflows/conclave-diff.yml).
+<h3>The PR verifier that <em>proves</em> bugs instead of guessing.<br/>Zero LLM cost. Zero runtime dependencies. Any repo. Any CI.</h3>
+
+<p>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-10B981.svg" alt="License: Apache-2.0" /></a>
+  <img src="https://img.shields.io/badge/Runtime%20Deps-0-38BDF8.svg" alt="Zero Runtime Dependencies" />
+  <img src="https://img.shields.io/badge/Tier--0%20API%20Cost-%240.0000-A78BFA.svg" alt="Zero LLM Cost" />
+  <img src="https://img.shields.io/badge/SWE--bench%203--Lab%20F1-0.909%20(Django%200.931)-10B981.svg" alt="SWE-bench F1" />
+  <img src="https://img.shields.io/badge/Red--Team%20Sandbox-6%2F6%20Blocked-EF4444.svg" alt="Red-Team 6/6 Blocked" />
+  <img src="https://img.shields.io/badge/Node-%3E%3D22.14-38BDF8.svg" alt="Node >= 22.14" />
+</p>
+
+<p>
+  <a href="#what-mutaproof-actually-catches-in-real-life"><strong>Real-Life Catches</strong></a> ·
+  <a href="#quick-start-30-seconds"><strong>Quick Start</strong></a> ·
+  <a href="#how-it-works"><strong>How It Works</strong></a> ·
+  <a href="#benchmarks-401-prs-across-20-frozen-suites"><strong>Benchmarks</strong></a> ·
+  <a href="#security--privacy"><strong>Security & Privacy</strong></a> ·
+  <a href="./docs/paper/main.tex"><strong>ACM Paper (LaTeX)</strong></a> ·
+  <a href="./docs/RESEARCH_PAPER.md"><strong>Full Report</strong></a>
+</p>
+
+</div>
 
 ---
 
-## Real-World Proof & Empirical Benchmarks
+AI coding agents (`Claude Code`, `Codex`, `Cursor`, `Gemini CLI`) routinely open pull requests where **every CI check turns green** while shipping broken logic: untested branches, tautological happy-path tests, wrong formulas backed by matching wrong tests, or subtle regressions in sibling code paths.
 
-Every result below is backed by committed scripts and raw JSON in `bench/` and `contrib/`.
+Static AI code reviewers read diffs as text and post unverified opinions for recurring per-seat / per-PR fees. Classical mutation testers (`mutmut`, `StrykerJS`) flood clean PRs with false positives.
 
-### 0. Strictly Frozen v8.0 Enterprise Scale, Monorepo, Mined Real-PR & `mutmut` H2H + v7.0 Polyglot/Full-Stack Benchmarks
-
-Full v8.0 Enterprise Report: [bench/V8_ENTERPRISE_SCALE_REPORT.md](./bench/V8_ENTERPRISE_SCALE_REPORT.md) · v7.0 Report: [bench/V7_FULLSTACK_AND_POLYGLOT_REPORT.md](./bench/V7_FULLSTACK_AND_POLYGLOT_REPORT.md) · v6.0 Report: [bench/V6_FULLSTACK_DIRECT_HTTP_REPORT.md](./bench/V6_FULLSTACK_DIRECT_HTTP_REPORT.md) · StrykerJS H2H: [bench/V4_BENCHMARK_AND_STRYKER_H2H_REPORT.md](./bench/V4_BENCHMARK_AND_STRYKER_H2H_REPORT.md)
-
-- **Strictly Frozen v8.0 Enterprise & Large-Scale Suite (`SHA-256: 14BEBF48...`, `0` runtime deps, ZERO post-hoc tuning):**
-  - **Enterprise Authenticated SPA + PostgreSQL DDL + Air-Gap Policy + OASIS SARIF 2.1.0 (`N = 10`):** **`10/10` (`F1 = 1.000`, `0/5` FP)** — Auth SPA CDP (`--app-auth-header`, Next.js `#__next_error__`, `console.error` hydration, button-click `500`: **`3/3` TP, `0/2` FP, `9.7–10.2s`**); Postgres DDL (`CREATE EXTENSION`, `ENUM`, `BIGSERIAL`, `UUID`, `JSONB`, `TIMESTAMPTZ DEFAULT NOW()`, `CREATE INDEX CONCURRENTLY`, `::jsonb`: **`2/2` TP, `0/3` FP, `1.0–2.1s`**); valid **SARIF 2.1.0**; `--air-gapped` blocked external LLM egress (`exit 2`); hardened non-root container runner at [docker/Dockerfile.conclave-ci](./docker/Dockerfile.conclave-ci) & [.github/workflows/conclave-enterprise-gate.yml](./.github/workflows/conclave-enterprise-gate.yml).
-  - **10,003-File / 100-Package Enterprise Monorepo (`Multi-Depth Sparse Overlay Mirror`):** End-to-end PR check in **`4.69s–5.99s`** (vs. `4.14s` for a single naive 10k-file copy alone), catching `TypeError` bug on `pkg-042` (`1/1`) with `0/1` FP on `pkg-077`.
-  - **Mined Real Historical OSS Commits (`N = 47`, ZERO synthetic mutations — `uuid`, `go-version`, `click`, `itsdangerous`):** **`p50 = 1.04s`, `p95 = 6.26s`, `mean = 3.05s`**, **`0/34` (`0.0%`) false-positive crash bugs**, **`76.5%` (`26/34`) silent** on clean commits, `34/47` (`72.3%`) cold baseline pass rate (`100%` Go, `93.3%` `click`, `0/12` `itsdangerous` due to uninstalled `freezegun`).
-  - **Real Python Competitor H2H vs. `mutmut 3.10.0` (`pallets/itsdangerous`, `N = 6`):** Conclave v8.0 (zero-LLM) achieved **`0/2` (`0.0%`) FP, `100%` precision, `1.24×` faster (`6.2s` vs `7.7s`), proved live `IndexError` crash** (honestly reporting `1/4` recall on 3 single-line silent `if`s), while `mutmut 3.10.0` hit **`2/2` (`100%`) FP** (`19` noisy whole-file survivors on every clean refactor; `130` raw survivors across 6 PRs, `0` runtime crashes).
-- **Strictly Frozen v7.0 (`SHA-256: 3259B718...`, `0` runtime deps, ZERO post-hoc tuning, `N = 40` new cold cases):**
-  - **Live Linux Go & Rust Real Upstream OSS (`N = 16`, 4 real upstream repos, ZERO synthetic helpers — `hashicorp/go-version::NewSemver`, `google/uuid::Parse`, `#![no_std]` `dtolnay/semver::Version::parse`, `tailhook/humantime::parse_duration`):** On all `15/15` green-CI PRs, **Inline Alerting `7/7` (`100%`) recall, `0/8` (`0.0%`) FP (`F1 = 1.000`)** in `3.3s–9.5s` (`7/8` TP, `0/8` FP, `F1 = 0.9333` raw incl. 1 upstream-caught `base=FAIL`) — catching 3 native Go/Rust panics + 4 zero-LLM verified 1-click Go/Rust regression tests.
-  - **Brand-New Untouched Untyped JS Cold Eval (`N = 12` — `npm/node-semver` + `expressjs/cors`):** **`12/12` baselines PASS**, **`0/6` (`0.0%`) FP cold** across all 4 multi-hop cross-file `throw new TypeError(...)` gauntlets in `node-semver` (`gt.js`, `major.js`, `cmp.js`, `outside.js`) and `cors` (`3/6` zero-LLM recall, `100%` precision, `F1 = 0.6667`).
-  - **Live Headless Chrome CDP + Ephemeral `node:sqlite` Full-Stack E2E (`N = 12`, zero npm deps):** **Overall Strict Bug `5/6` TP (`83.3%`), `0/6` FP (`100%` precision, `F1 = 0.9091`)** — Live `node:sqlite` migrations **`3/3` TP, `0/3` FP (`F1 = 1.000`, `1.9–2.1s`)**; Headless Chrome CDP **`2/3` TP, `0/3` bug FP (`F1 = 0.800`, `9.3–14.6s`)** catching browser JS crashes and button-click `500` API regressions.
-- **Strictly Frozen v6.0 Held-Out v4 (`N = 16`, ZERO post-hoc tuning) + v6.2 `assertString` Ablation:**
-  - **Stateful HTTP / Fetch API Routes (`N = 6`):** **`3/3` (`100%`) bugs caught** (`401->200` auth bypass, malformed-JSON 5xx, missing-header 5xx in `1.2–4.4s`), **`0/3` bug FPs**.
-  - **SQL / GitHub Actions / Terraform / K8s Infra (`N = 6`):** **`3/3` (`100%`) bugs caught, `0/3` FPs (`F1 = 1.000`, `0.8–2.6s`)** (unbounded `UPDATE` without `WHERE`, `pull_request_target` head-checkout RCE, `0.0.0.0/0` PostgreSQL port 5432).
-  - **Babel-ESM `.js` (`validatorjs/validator.js`):** Fixed Held-Out v3's sole miss (`val-bug-1` caught + verified 1-click test); v6.2 transpiled-stack-line `isExplicitThrowOrigin` eliminated both imported-`assertString.js` FPs (`Strict Bug Detection` ablation on v4: **`7/8` TP, `0/8` FP = `100%` precision, `F1 = 0.9333`**).
-  - **Live Direct HTTP Ollama (`qwen2.5-coder:7b`, `$0.00`) & Antigravity Claude Sonnet/Opus Benchmarks:** Direct HTTP ran **`2.02×` faster** than `--local-agy` (`68.1s` mean, `16–19s` LLM, exact `api_usage` tokens, verified 1-click fix on `pathe-bug-1` & test on `val-bug-1`); Antigravity `claude-sonnet-5-5-low` proved `sv-bug-1` + verified 1-click fix & pytest test (`$0.0151`) while strictly suppressing unverified suggestions on `pathe-bug-2`.
-- **Strictly Frozen v5.0 Held-Out v3 (`N = 24` across 4 brand-new untouched repos: `python-semver`, `voluptuous`, `unjs/pathe`, `validatorjs/validator.js`; frozen `SHA-256: 4FA823E4...`, ZERO post-hoc tuning):**
-  - **`24/24` (`100%`) baselines PASS** (including **`6/6` live `--noconftest` baseline auto-recoveries** on `python-semver`), **`0/12` (`0.0%`) False Positives** across all clean refactors AND all well-tested features across all metrics, **`91.7%` (`11/12`) zero-LLM Any Proven Signal recall (`100%` precision, `F1 = 0.9565`)**, **`50.0%` (`6/12`) zero-LLM Inline Alerting recall (`100%` precision, `F1 = 0.6667`)**, and **`3/3` mixed-PR files caught** (with the new Function-Scoped Base-Revert Oracle isolating `reverseResolveAlias()` inside `pathe/src/utils.ts` and emitting a zero-LLM verified 1-click test while keeping the sibling tested `filename()` feature intact). Honest miss: `val-bug-1` (Babel-ESM `.js` without `"type": "module"`).
-  - Live-LLM subset (`--local-agy`, `N = 4`): proved `sv-bug-1` (`IndexError` + verified 1-click fix + verified `pytest` test, `$0.0007`), generated **`3/3` verified `pytest` tests** on `vol-bug-2` (`$0.0016`), proved `pathe-bug-2` (`driveLetter < "z"` off-by-one + verified 1-click fix, suppressing `2` unverified tests with `0` inline leakage, `$0.0020`), **`$0.0011/PR` mean COGS**.
-- **v4.0 → v5.0 Ablation on Held-Out v2 (`N = 24`, explicitly labeled seen-in-v2 ablation):** Eliminated `dateutil/easter.py` `%` fuzzer FPs (`2/12 → 0/12`, `100%` Strict Bug precision), unlocked `unjs/ufo` extensionless TS + non-`type` imports (`0/3 → 2/3` caught, `0/3` FP), lifting zero-LLM Inline Alerting `F1 0.444 → 0.632` and Any Proven Signal `F1 0.609 → 0.783`.
-- **Real Head-to-Head vs. `StrykerJS 10.1.1` (`vercel/ms`, Jest 30, `N = 4`):** Frozen Conclave v4.0 (zero-LLM) achieved **`3/3` recall, `0/1` FP (`F1 = 1.000`, `130.4s` total)** vs. `StrykerJS 10.1.1` at **`2/3` recall, `1/1` FP (`F1 = 0.667`, `720.3s` total)** — Conclave caught the `ms-bug-1` `TypeError` crash Stryker missed, stayed silent on `ms-clean-1` where Stryker false-positived, and ran `5.5×` faster.
-
-### 1. Live End-to-End Proof on Unmodified Famous OSS `HEAD` (Automated Bug Discovery + Verified 1-Click Fixes)
-
-Script: [bench/run-jittest-live-proof.ts](./bench/run-jittest-live-proof.ts) · Report: [bench/JITTEST_LIVE_PROOF_REPORT.md](./bench/JITTEST_LIVE_PROOF_REPORT.md) · Raw JSON: [bench/jittest-live-proof-results.json](./bench/jittest-live-proof-results.json)
-
-Running Conclave v3 live (`agy:gemini-4-hydrogen-low` for fix synthesis, zero human hints) on **unmodified upstream `HEAD`**:
-- **`psf/requests` (`HEAD 3c7baaa`, ~400M+/mo downloads) — `src/requests/utils.py` (`guess_filename`):** Automatically reproduced `AssertionError: str returned None but bytes returned b'<stdin>'` AND mechanically verified a **1-line 1-click GitHub suggestion fix** (`name[:1] not in ("<", b"<") and name[-1:] not in (">", b">")`) passing both the repro and upstream `pytest` (`40.3s`, `1` inline comment).
-- **`jmespath/jmespath.py` (`HEAD 2812594`, ~180M+/mo downloads; AWS CLI / `boto3`) — `jmespath/functions.py` (`_func_contains`):** Automatically reproduced `TypeError: 'in <string>' requires string as left operand` via both deterministic probe and **zero-LLM active edge-case fuzzer**, AND mechanically verified a **1-click GitHub suggestion fix** passing both the repro and upstream `pytest`.
-
-### 2. Wild 5-Repo Standalone Bundle Torture Suite (Zero-LLM, 0 False-Positive Bugs)
-
-Script: [bench/run-wild-torture-suite.ts](./bench/run-wild-torture-suite.ts) · Report: [bench/WILD_TORTURE_SUITE_REPORT.md](./bench/WILD_TORTURE_SUITE_REPORT.md) · `pnpm run bench:wild-torture`
-
-Executed using the **actual bundled zero-dependency executable** (`packages/check-diff/dist/conclave-diff.cjs`) across 5 diverse repos:
-- **`psf/requests` (`HEAD 3c7baaa`):** `warm-pytest`, `8` cross-file symbols resolved → **`1` proven bug (`0` false positives)** (`bytes[0] != "<"`).
-- **`jmespath/jmespath.py` (`HEAD 2812594`):** `warm-pytest`, `8` cross-file symbols resolved → **`1` proven bug (`0` false positives)** (`_func_contains` `TypeError`).
-- **`pallets/itsdangerous` (`HEAD 672971d`):** `5` cross-file symbols resolved → **`0` false-positive bugs** (caught `1` real untested `raise BadData` path).
-- **Async DI TS Middleware (`+ E2E decoy`):** Import-graph unit-test slicer skipped the E2E decoy, auto-stubbed the DI constructor, and caught the async `TypeError` crash (`4.32s`).
-- **Git PR Differential Regression (`toSlug`):** Zero-config `--diff HEAD` caught the Dodgy-Diff regression (`base=OK → PR=CRASH`, `4.95s`).
-
-### 3. Three Verified, Currently Unfixed Production Bugs & Ready-to-File Upstream Patches
-
-Reports, patches, 1-command `gh issue create` guide & verifier: [contrib/real-world-bugs/README.md](./contrib/real-world-bugs/README.md) · [FILE_UPSTREAM_ISSUES.md](./contrib/real-world-bugs/FILE_UPSTREAM_ISSUES.md) · `pnpm run verify:real-bugs`
-
-| # | Famous Repo (`HEAD`) | Location | Unfixed Bug Reproduced on `HEAD` | Verified Fix + Full Upstream `pytest` |
-| :---: | :--- | :--- | :--- | :--- |
-| 1 | **`psf/requests`** (`3c7baaa`, 2026-10-26) | `src/requests/utils.py:286` (`guess_filename`) | Python 3 `b"<stdin>"[0]` is `int` `60` (`60 != "<"` always `True`), returning `b"<stdin>"` instead of `None`. | **Confirmed externally on `2.34.2`!** [`psf/requests#7662`](https://github.com/psf/requests/issues/7662) (*"Confirmed on 2.34.2 -- I hit the same thing... I'll put up a patch."*) · `tests/test_utils.py`: **`230 passed, 1 skipped`** ([report](./contrib/real-world-bugs/01-psf-requests-guess-filename-bytes-bug.md) / [patch](./contrib/real-world-bugs/01-psf-requests-guess-filename-bytes-bug.patch)) |
-| 2 | **`jmespath/jmespath.py`** (`2812594`, 2026-01-22) | `jmespath/functions.py:215` (`_func_contains`) | `contains(a, \`123\`)` on a string crashes with unhandled `TypeError`; `contains(\`[true]\`, \`1\`)` returns `True` despite JMESPath `1 == true -> False`. | **Filed live:** [`jmespath/jmespath.py#406`](https://github.com/jmespath/jmespath.py/issues/406) · Full upstream `pytest tests`: **`993 passed, 1 skipped`** ([report](./contrib/real-world-bugs/02-jmespath-contains-crash-and-bool-confusion.md) / [patch](./contrib/real-world-bugs/02-jmespath-contains-crash-and-bool-confusion.patch)) |
-| 3 | **`jmespath/jmespath.py`** (`2812594`, 2026-01-22) | `jmespath/visitor.py:155` (`visit_comparator`) | `jmespath.search('a < b', {'a': 1, 'b': '2'})` crashes with unhandled `TypeError` instead of returning `None`. | **Filed live:** [`jmespath/jmespath.py#169` comment](https://github.com/jmespath/jmespath.py/issues/169#issuecomment-7569527373) · Full upstream `pytest tests`: **`992 passed, 1 skipped`** ([report](./contrib/real-world-bugs/03-jmespath-mixed-order-comparison-crash.md) / [patch](./contrib/real-world-bugs/03-jmespath-mixed-order-comparison-crash.patch)) |
-
-- *Honest prior-art note:* Auditing `psf/requests` `HEAD 3c7baaa` also independently surfaced `src/requests/utils.py:133` (`proxy_bypass_registry` unanchored `re.match`), which matches open upstream issue `psf/requests#7629` and is not counted above. Separately staged test-gap PRs for `pallets/itsdangerous` and `pallets/markupsafe` live in [contrib/upstream-prs/README.md](./contrib/upstream-prs/README.md).
-
-### 4. Warm Single-Process Runners (Python `pytest` + TypeScript `Vitest` `vmThreads` + Jest `runCLI`)
-
-Script: [bench/run-warm-runner-benchmark.ts](./bench/run-warm-runner-benchmark.ts) · Report: [bench/WARM_RUNNER_BENCHMARK_REPORT.md](./bench/WARM_RUNNER_BENCHMARK_REPORT.md)
-
-| Benchmark Case | Ecosystem | Faults | Cold Subprocess | **Warm In-Memory** | **End-to-End Speedup** | Exact Kill Parity |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`pallets/itsdangerous`** (`signer.py`) | `python-pytest` | 20 | `26.66s` | **`14.33s`** | **`1.86×`** *(up to `2.81×` across runs)* | **100% MATCH** (`0.85 = 0.85`) |
-| **TypeScript Vitest** (`pricing.ts`) | `typescript-vitest` | 10 | `38.94s` | **`13.50s`** | **`2.88×`** *(up to `5.24×` across runs; ~`300ms`/mutant marginal)* | **100% MATCH** (`0.20 = 0.20`) |
-
-### 5. Head-to-Head vs. Pure Syntactic AST & Live Auto-Verified Tests
-
-- **Head-to-Head vs. Own Pure-AST Baseline** ([bench/ACH_VS_SYNTACTIC_REPORT.md](./bench/ACH_VS_SYNTACTIC_REPORT.md)): On 3 real 2026 `pallets/click` commits, our own pure syntactic AST baseline went blind (`0/0`) on 2 of 3 operator-free diffs while hybrid behavioral+LLM ACH caught `16` vs `7` proven gaps *(internal ablation vs. our own AST mutator, not a full benchmark against StrykerJS/mutmut)*.
-- **Live LLM Auto-Verified 1-Click Tests** ([bench/ACH_LIVE_LLM_PROOF_REPORT.md](./bench/ACH_LIVE_LLM_PROOF_REPORT.md)): Across 3 real OSS repos, Conclave evaluated `10` live LLM semantic faults, proved `11` uncaught faults, and mechanically auto-verified **`6` runnable 1-click `pytest` tests** (`PASS` on PR, `FAIL` on injected bug).
-- **Honest Negative Finding (Why We Dropped Autonomous Multi-Agent Repair)** ([bench/PUBLIC_OSS_BUGBENCH_REPORT.md](./bench/PUBLIC_OSS_BUGBENCH_REPORT.md)): On `N = 15` mined OSS commits, diff-mutation flagged `4/6` (`66.7%`) of silent AI-patch bugs, while blind multi-model cascade tied Best-of-2 (`p = 1.0`) at `+21.3%` token cost. We therefore discarded blind multi-agent cascade and focused 100% on **mechanically verified catching, verified 1-click fixes, and verified hardening**.
+**MutaProof** runs directly on your machine or inside your own CI (`$0.0000` API cost in Tier-0), executes your real test suite against structural hunk reverts, diff-scoped mutations, differential crash fuzzing, and literal spec contracts — and **only alerts when it has mechanical proof** (an executed surviving fault, a reproduced crash, or a failing counterexample test).
 
 ---
 
-## Security & Threat Boundaries
+## What MutaProof Actually Catches in Real Life
 
-See [docs/THREAT_MODEL.md](./docs/THREAT_MODEL.md) for explicit trust boundaries (strict CI-only attestation signing, credential-scrubbed mirror execution, and MCP-only scope of `@conclave/mcp-pin`).
+Every example below is a **real, unedited, reproducible execution result** from frozen benchmark artifacts or live public GitHub PRs (zero fabricated demos):
 
-## License
+### 1. Blindly Rediscovered a Real Django 3.0.3 Production Bug Inside an Official SWE-bench Gold Patch
+While auditing `N = 30` official `SWE-bench Verified` `"RESOLVED"` patches (`10` each from `Claude 4.6 Opus`, `GPT-5.2 Codex`, and `Gemini 3 Pro High`) completely blind to `P_gold` and hidden tests ([artifact](./bench/swebench-resolved-triple-oracle-audit-v17-results.json)):
+- On **`django__django-11999`** (`Gemini 3 Pro High` and official Django gold commit `2d38eb0ab9`), MutaProof synthesized **4 executable failing tests** proving the patch broke overridden `get_FOO_display()` methods.
+- That exact defect was later filed in real life as **Django Production Regression Ticket `#31124`** and fixed by Django Fellow Carlton Gibson in commit `29c126bb34`.
+- MutaProof's Tier-2 self-healer repaired it in **1 blind attempt** while passing `100%` of official `SWE-bench` tests.
 
-Apache-2.0 — see [LICENSE](./LICENSE).
+### 2. Caught a Hidden `Claude 4.6 Opus` Regression Inside an Official `"RESOLVED"` Patch (`sympy-15017`)
+In the same `N = 30` audit (where `24/30` stayed completely silent, including `10/10` on `GPT-5.2 Codex`):
+- On **`sympy__sympy-15017`**, `Claude 4.6 Opus` unconditionally set `_loop_size = 1` across all 4 `NDimArray` classes, passing every official `SWE-bench` test (`"RESOLVED"`).
+- MutaProof blindly generated **3 Triple-Oracle counterexamples** (`ImmutableSparseNDimArray()`, `MutableSparseNDimArray()`, `MutableDenseNDimArray([], ())`) that **PASS on `P_base`**, **PASS on `P_gold`**, and **FAIL on Opus** (`len(a) == 1` even though `list(a) == []`).
+
+### 3. Blindly Rescued an Official `UNRESOLVED` `Gemini 3 Pro High` Patch to `RESOLVED` (`django-15127`)
+Across 3 independent blind runs (`v17` Single → `v18` Joint → `v19` 2-Round CEGIS, never seeing `P_gold` or hidden tests; [v19 artifact](./bench/tier2-cegis-frontier-rescue-v19-results.json)):
+- `Gemini 3 Pro High`'s patch on **`django__django-15127`** failed official `SWE-bench` evaluation (`UNRESOLVED`).
+- MutaProof blindly falsified it with 2 failing counterexamples, synthesized a surgical fix connecting Django's `setting_changed` signal to refresh `LEVEL_TAGS` in-place, verified 2-round CEGIS fixed-point convergence, and **flipped the patch from `UNRESOLVED` → `100% PASS` on hidden official `SWE-bench Verified` tests**:
+
+```diff
+--- a/django/contrib/messages/storage/base.py
++++ b/django/contrib/messages/storage/base.py
++from django.core.signals import setting_changed
++from django.dispatch import receiver
+
+ LEVEL_TAGS = utils.get_level_tags()
+
++@receiver(setting_changed)
++def _update_level_tags(setting, **kwargs):
++    if setting == 'MESSAGE_TAGS':
++        LEVEL_TAGS.clear()
++        LEVEL_TAGS.update(utils.get_level_tags())
+```
+
+### 4. Caught a Missing Test Before Opening a Real CNCF Security PR (Plus 3 Merged Upstream PRs)
+MutaProof isn't benchmark-only — we run it on our own real open-source contributions before opening PRs:
+- **`secure-systems-lab/securesystemslib#1266`** *(Open & LGTM'd by Google OSS Security maintainer `jku`)*: MutaProof ran in `11.8s` before submission and caught a missing `get_hash_algorithm("sha224")` regression test.
+- **`secure-systems-lab/securesystemslib#1265`** *(MERGED)*: Refactored parameterized test loops to `subTest()`.
+- **`in-toto/in-toto-rs#127` & `#128`** *(MERGED)*: Supply-chain verification fixes in Rust `in-toto`.
+- **`theupdateframework/tuf-on-ci#915`** *(Open)*: Delegated keyid verification verified at `100%` (`6/6`) mutant kill.
+- **`psf/requests#7662`** *(Externally confirmed)*: Real `bytes` `guess_filename` bug found on unmodified `HEAD`.
+
+### 5. Stops the "Wrong Formula + Passing Wrong Test" Green-CI Lie at `$0.0000`
+Suppose an AI agent implements `return amount * 2` instead of `amount * 3` **and** writes `assert computeFee(5) == 10` (100% coverage, 100% syntactic mutant kill, green CI). MutaProof's prompt-injection-safe **Zero-LLM Spec-Contract Oracle** compiles literal assertions from the PR description, Python doctests, or JSDoc `@example` (`computeFee(5) === 15`) and catches it deterministically in ~1 second:
+
+```text
+  ◈ MUTAPROOF v19.0 · Verify, Don't Opine · Tier-0 ($0) -> Tier-1 Falsifier -> Tier-2 CEGIS
+  ╭────────────────────────────────────────────────────────────────────╮
+  │  Verdict: BLOCKED   Kill Score: 100.0%   Proven Bugs: 1   Self-Healed: 0
+  │  Cost: $0.0000   Elapsed: 1.4s
+  │  Active Modules: CG-AMHR, ActiveFuzzer, SpecContract, Tier-1, Tier-2 CEGIS
+  ╰────────────────────────────────────────────────────────────────────╯
+```
+
+---
+
+## Quick Start (30 Seconds)
+
+Requires **Node.js `>= 22.14`**, `git`, and your repository's existing test runner (`pytest`, `vitest`, `jest`, `node --test`, `go test`, or `cargo test`). **Zero runtime npm dependencies.**
+
+### Option A — Run Directly From Source (Works Today)
+```bash
+git clone https://github.com/planksconstant-arch/mutaproof.git
+cd mutaproof
+
+# 1. Preview the live CLI animation, telemetry HUD & verdict card
+node packages/check-diff/dist/conclave-diff.cjs demo
+
+# 2. Interactive arrow-key feature-toggle wizard in your target repo
+#    (12 safe features ON by default; generates .mutaproof.json, CI workflow, .mcp.json, AGENTS.md, pre-push hook)
+cd /path/to/your-repo
+node /path/to/mutaproof/packages/check-diff/dist/conclave-diff.cjs init
+
+# 3. Run Zero-LLM ($0.0000) verification on your current diff
+node /path/to/mutaproof/packages/check-diff/dist/conclave-diff.cjs --diff origin/main --markdown
+```
+
+*(Once published to npm as `mutaproof`, all commands shorten to `npx mutaproof init`, `npx mutaproof demo`, and `npx mutaproof --diff origin/main --markdown`.)*
+
+### Option B — 1-Line GitHub Action ([`action.yml`](./action.yml))
+Zero `npm install` needed — executes the bundled zero-dependency binary directly in your runner and posts a collapsible summary to `$GITHUB_STEP_SUMMARY`:
+
+```yaml
+name: MutaProof PR Gate
+on: [pull_request]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: planksconstant-arch/mutaproof@v1
+        with:
+          coverage-mode: auto
+          sarif: mutaproof.sarif
+```
+
+### Option C — Coding-Agent MCP Server (Claude Code, Cursor, Antigravity)
+Running `init` automatically writes `.mcp.json` (1 focused tool: `conclave_check_diff`) plus pre-commit/PR agent rules in `AGENTS.md` and `.cursor/rules/mutaproof-pre-pr.mdc` so your coding agent asks to verify diffs before committing:
+
+```json
+{
+  "mcpServers": {
+    "mutaproof": {
+      "command": "node",
+      "args": ["/path/to/mutaproof/packages/check-diff/dist/conclave-diff.cjs", "--mcp", "--workspace", "."]
+    }
+  }
+}
+```
+
+### Option D — Hardened Sandbox & Opt-In Tier-1 / Tier-2 CEGIS
+```bash
+# Hardened zero-Docker sandbox for untrusted JS/TS PRs (Node 24 --permission + air-gap network guard)
+node packages/check-diff/dist/conclave-diff.cjs --diff origin/main --air-gapped --sandbox-node-perm
+
+# Kernel-level Docker container isolation for ANY language (--network=none --read-only --cap-drop=ALL)
+node packages/check-diff/dist/conclave-diff.cjs --diff origin/main --sandbox-docker node:22-bookworm-slim
+
+# Opt-in Tier-1 Adversarial Spec-Falsification + 2-Round Iterative CEGIS Self-Healer
+node packages/check-diff/dist/conclave-diff.cjs --diff origin/main \
+  --intent "Refresh LEVEL_TAGS when MESSAGE_TAGS setting changes" \
+  --llm-url http://127.0.0.1:11434/v1 --llm-model qwen2.5-coder:32b \
+  --adversarial-falsify --cegis-rounds 2
+```
+
+---
+
+## How It Works
+
+```mermaid
+flowchart LR
+    Diff["Git PR Diff"] --> T0["Tier-0 ($0.0000 · Zero-LLM)<br/>CG-AMHR Hunk Revert + 6-Lang AST<br/>Source-Mapped Coverage + Spec-Contract<br/>Rule-C Differential Crash Fuzzer"]
+    T0 -->|"Proven Gap / Crash / Spec Mismatch"| Out["Verified Report<br/>Markdown · SARIF 2.1.0<br/>Ed25519 in-toto v1"]
+    T0 -->|"Silent PR + Opt-In LLM"| T1["Tier-1 3-Gate Falsifier<br/>Gate 1: Fails on PR<br/>Gate 2: Clean Semantic Failure<br/>Gate 3: Base-vs-PR + Gate-3C Filter"]
+    T1 -->|"Executable Failing Tests T_adv"| T2["Tier-2 Iterative CEGIS Self-Healer<br/>Diff-Hunk Windows + Sibling Tests<br/>Joint k/k Pass + 100% Suite Pass<br/>Atomic Rollback on Any Failure"]
+    T2 -->|"Round 2 Re-Falsify"| T1
+    T2 -->|"Converged Verified Patch"| Out
+```
+
+| Layer | Cost | What It Does | Languages / Targets |
+| :--- | :---: | :--- | :--- |
+| **Tier-0 Core (`CG-AMHR`)** | **`$0.0000`** | Structural AST-modulo-refactoring hunk revert (0% clean-refactor noise), source-mapped Jest/V8 & syscall-free `blockbuster`-safe Python diff coverage, algebraic fixed-point probes (`* 2 <-> ** 2`), POSIX `os.fork()` CoW warm isolation, differential crash fuzzer | Python, TS/JS, Go, Rust, Ruby, Java |
+| **Tier-0 Spec-Contract Oracle** | **`$0.0000`** | Prompt-injection-safe literal assertion compiler from `--intent`, Python doctests & JSDoc `@example` | Python, TS/JS |
+| **Tier-1 Adversarial Falsifier** | Opt-in LLM | Inverts an LLM from diff commenter into a 3-gate executable counterexample generator grounded in base sibling tests | Python, TS/JS |
+| **Tier-2 Iterative CEGIS Healer** | Opt-in LLM | Multi-round Falsify ↔ Joint Heal with diff-hunk file windows; requires `k/k` counterexamples + `100%` existing tests to pass or rolls back atomically | Python, TS/JS |
+| **Stage-1 OS Sandbox & Supply Chain** | **`$0.0000`** | `--sandbox-node-perm`, `--sandbox-docker`, `--air-gapped`, `--policy`, OASIS SARIF 2.1.0, CI-only Ed25519 `in-toto` Statement v1, optional PostgreSQL 18 (`--pg-url`) & Chrome CDP (`--service-cmd` / `--app-cmd`) | Local CLI, GitHub Actions, Multi-Tenant SaaS (`packages/saas-server`) |
+
+---
+
+## Benchmarks (401 PRs Across 20 Frozen Suites)
+
+All Tier-0 suites ran against strictly SHA-256-frozen binaries with **zero competitor harness caveats** (raw JSON artifacts live in [`bench/`](./bench/); full Clopper-Pearson 95% CIs, exact McNemar & Wilcoxon tests live in [docs/paper/main.tex](./docs/paper/main.tex) and [docs/RESEARCH_PAPER.md](./docs/RESEARCH_PAPER.md)):
+
+| Evaluation Suite | Scope | MutaProof Result | Live Baseline / Reference |
+| :--- | :--- | :---: | :--- |
+| **Fair Diff-Scoped H2Hs (Pooled `N = 50`)** ([stats](./bench/academic-stats-v14-summary.json)) | 4 live suites vs. `mutmut 3.10.0` & `StrykerJS 10.1.1` | **`90.0%` (`45/50`) Accuracy**<br>Martian-Py: **`1.000` PR / `0.800` Cmt (`0` FP)**<br>Martian-TS: **`0.889` (`0` FP)** | Baselines: **`64.0%` (`32/50`)** (**exact McNemar `p = 0.000977`**)<br>`1.96×` faster than `mutmut` (**Wilcoxon `p = 0.0049`**)<br>`0` vs `11` (`mutmut`) & `5` (`StrykerJS`) comment FPs |
+| **3-Lab `SWE-bench Verified` (`$0.0000`)** ([v14](./bench/swebench-v14-martian-results.json) · [4-repo](./bench/swebench-4extra-repos-v14-results.json)) | `N = 172` real `Opus`+`Codex`+`Gemini` PRs + `sphinx`/`pylint` (`N = 178`, 4 repos) | **PR `F1 = 0.9091`** (`0.9211` comp., **`0/100` crash FP**, `5.47s` med)<br>**Django `F1 = 0.9313`** · **Unseen `seed=20271`: `0.8889` (`4.5%` FP)** | `sphinx` `1.000`, `sphinx+pylint` `0.889`<br>`--coverage-mode strict` = `0.940` (`7.0%` FP) |
+| **Wild 2026 `Co-Authored-By: Claude` PRs** ([json](./bench/wild-2026-claude-prs-v15-results.json)) | `N = 23` real merged PRs (`honojs/hono` + `mcp-python-sdk`) | **`95.7%` (`22/23`) baseline pass**, **`0/7` Hono FP**, **`0/22` crash FP**, **`9.1%` wild FP** | `$0.0000` LLM cost (syscall-free `anyio`/`blockbuster`-safe hook) |
+| **External Real-World $\mathcal{R}_2$-Omission** ([dev](./bench/tier1-adversarial-r2-v16-delimited-results.json) · [unseen](./bench/tier1-unseen-r2-v16-results.json)) | `N = 22` real `SWE-bench` PRs w/ agent tests killing `AMHR` (`12` dev + `10` unseen) | **Tier-1 Same-Model `F1 = 0.7273`** (`4×` recall on dev, **`28` exec tests**)<br>**Live Open PRs (`N = 8`): `0/8` (`0%`) FP** | Exact Same-Model Static LLM: Dev `0.2500`, Pooled `0.6000` (`0` exec tests) |
+| **3-Lab `SWE-bench` `"RESOLVED"` Audit** ([json](./bench/swebench-resolved-triple-oracle-audit-v17-results.json)) | `N = 30` official `"RESOLVED"` patches (`0` setup fails) | **`24/30` silent** (`10/10` Codex) · **`1/30` Opus-only regression** (`sympy-15017`) · **`5/30` shared in `P_gold`** incl. **Django `#31124`** | **`4/6` flagged patches (`8/8` findings) blindly healed in 1 attempt & passed `100%` official tests** |
+| **3-Way Closed-Loop Rescue Ablation** ([v17](./bench/tier2-frontier-rescue-v17-results.json) · [v18](./bench/tier2-joint-frontier-rescue-v18-results.json) · [v19](./bench/tier2-cegis-frontier-rescue-v19-results.json)) | `N = 8` official `UNRESOLVED` PRs (blind to `P_gold` & hidden tests) | **v19 2-Round CEGIS:** `3/3` fixed-point converged; `2/5` safely rolled back; **`1/8` (`django-15127`) rescued 3/3 runs** | Rescue precision given blind heal: **`14.3%` (v17) → `20.0%` (v18) → `33.3%` (v19, `2.3×`)** |
+| **Spec-Contract, Weak-Test & Multi-Service** | `N = 36` (`12` Wrong-Spec, `12` Weak-Test, `12` Live PG 18.6 + Chrome CDP) | **`F1 = 1.0000`** across all 3 suites (`6/6` TP, **`0/6` FP** each, `$0.0000`) | Real PostgreSQL 18.6 (`--pg-url`) + 2-process Auth/Gateway RBAC CDP |
+| **Hardened Red-Team PR Corpus** ([v19](./bench/red-team-sandbox-v19-results.json)) | `N = 6` malicious PR attacks (env exfil, forgery, air-gap, prompt injection, FS escape, socket) | **`6/6 (100%)` BLOCKED** under `--sandbox-node-perm` | Closes both bare-host OS escapes (`rt-5`, `rt-6`); `--sandbox-docker` covers all languages |
+| **Multi-Tenant A-to-Z SaaS Control Plane** ([json](./bench/saas-a2z-v15-results.json)) | `N = 24` concurrent signed webhooks + `8` HTTP security probes | **`8/8` security probes**, **`68.6–74.0 PRs/min`**, **`10ms` overhead**, **`24/24` Ed25519 + SARIF** | Zero canary leaks (`0/4`), `F1 = 0.9231`, `$0.0000` LLM cost |
+
+---
+
+## Security & Privacy
+
+- **Zero Telemetry & Local-First:** MutaProof sends **zero** analytics, update pings, or source code off your machine. Network egress occurs *only* if you explicitly pass an external `--llm-url`.
+- **Two-Tier Sandboxing:** Use `--sandbox-node-perm` for zero-Docker Node 24 filesystem confinement + network blocking (`6/6` Red-Team attacks blocked), or `--sandbox-docker` for kernel-level `--network=none --read-only --cap-drop=ALL` isolation on untrusted fork PRs across Python, Go, Rust, Ruby, and Java.
+- **Honest Scope Boundaries (What MutaProof Does NOT Do):**
+  1. **Unstated Product / Architecture Opinions:** Execution cannot infer unwritten business rules when a PR has 100% test coverage and no written spec/doctest/intent.
+  2. **Zero-Config Multi-Container Cloud Sandboxes:** MutaProof runs inside *your* CI/Docker environment rather than hosting vendor-managed cloud copies of multi-service stacks like Sentry or Keycloak.
+  3. **Blind Rescue Ceiling:** Automatic blind rescue on official `UNRESOLVED` `SWE-bench` patches currently sits at `1/8` (`12.5%` overall, `33.3%` given blind heal) because blind counterexamples don't always hit every hidden test edge case.
+  4. **Adoption Stage:** Built and verified locally with `44` engine tests + `3/3` SaaS tests + `0` lint violations across `87` source files; external production org adoption is the next milestone.
+
+Full threat model and red-team evidence: [docs/THREAT_MODEL.md](./docs/THREAT_MODEL.md).
+
+---
+
+## Contributing & License
+
+- **Build & Verify Locally:** `pnpm install && pnpm run build && pnpm run bundle:standalone && pnpm run lint && pnpm test`
+- **Frozen v19.0 Bundle SHA-256:** `C9AE8C71BF7EA4B35DFDE127F83FD0611EB92DB0E9EF870DD84BA1CFAFB2F174` *(Legacy `conclave-diff` CLI alias and `.conclave.json` files remain 100% supported.)*
+- **License:** [Apache-2.0](./LICENSE)

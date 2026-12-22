@@ -1,7 +1,13 @@
 # Contributing
 
-Use a `codex/`-prefixed branch, keep changes narrowly scoped, and add a regression test for every defect. Run `pnpm run typecheck`, `pnpm run lint`, and `pnpm test` before opening a pull request.
+Keep changes narrowly scoped, add a unit test in `packages/check-diff/test/check-diff.test.ts` for every engine defect or precision rule, and run:
 
-Do not submit credentials, proprietary source, copied website assets, scraped session material, or provider-terms workarounds. Security-sensitive changes need threat-model updates and adversarial tests. New adapters need an official-docs citation, pinned-version policy, the shared conformance suite, cancellation coverage, secret-redaction coverage, and fan-out containment coverage.
+```bash
+pnpm run build && pnpm run bundle:standalone && pnpm run lint && pnpm test
+```
 
-Report security vulnerabilities privately as described in `SECURITY.md`; do not open public issues for them.
+## Scientific & Benchmark Hygiene
+
+- **Strict Binary Freeze:** Never modify `packages/check-diff/src/` after starting a benchmark run. Record and assert the exact SHA-256 of `packages/check-diff/dist/conclave-diff.cjs` inside every benchmark harness.
+- **Hold-Out Discipline:** Keep seen-set ablations strictly separated from disjoint held-out evaluations, report exact Clopper-Pearson 95% confidence intervals on all proportions, and disclose negative results and baseline failures transparently.
+- **Security:** Never submit credentials or secrets. Security-sensitive changes require updates to `docs/THREAT_MODEL.md` and `bench/run-red-team-pr-corpus.ts`. Report vulnerabilities privately as described in `SECURITY.md`.
