@@ -656,14 +656,26 @@ export async function runAdversarialSpecFalsification(
 
 /**
  * Helper to create a local `agy` CLI caller for zero-API-key experimentation.
+ * Supports explicit model selection (e.g. "Gemini Neon (High)", "Gemini Carbon (High)")
+ * while automatically omitting `--effort` when the model name embeds its own effort tier.
  */
-export function createAgyAdversarialCaller(agyBin = 'agy', effort: 'low' | 'medium' = 'low'): AdversarialLlmCaller {
-  return async (prompt: string, timeoutSec = 90): Promise<string> => {
-    const proc = spawnSync(
-      agyBin,
-      ['-p', prompt, '--effort', effort, '--output-format', 'text', '--disable-slash-commands', '--print-timeout', `${timeoutSec}s`],
-      { encoding: 'utf8', timeout: (timeoutSec + 20) * 1000 }
-    );
+export function createAgyAdversarialCaller(
+  agyBin = 'agy',
+  effort: 'low' | 'medium' | 'high' = 'low',
+  model?: string
+): AdversarialLlmCaller {
+  return async (prompt: string, timeoutSec = 120): Promise<string> => {
+    const cliArgs = ['-p', prompt];
+    if (model && model.trim()) {
+      cliArgs.push('--model', model.trim());
+      if (!/\((?:Low|Medium|High|XHigh)\)$/i.test(model.trim())) {
+        cliArgs.push('--effort', effort);
+      }
+    } else {
+      cliArgs.push('--effort', effort);
+    }
+    cliArgs.push('--output-format', 'text', '--disable-slash-commands', '--print-timeout', `${timeoutSec}s`);
+    const proc = spawnSync(agyBin, cliArgs, { encoding: 'utf8', timeout: (timeoutSec + 25) * 1000 });
     return String(proc.stdout ?? '').trim();
   };
 }

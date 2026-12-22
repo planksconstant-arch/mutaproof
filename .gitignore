@@ -24,6 +24,7 @@ coverage/
 .conclave-worktrees-*/
 sandboxes/
 ephemeral/
+private/
 
 # Logs & Databases
 *.log

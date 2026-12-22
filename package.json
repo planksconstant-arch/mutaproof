@@ -78,7 +78,6 @@
     "bench:antigravity-claude": "node --import tsx bench/run-antigravity-claude-bench.ts",
     "bench:direct-http-latency": "node --import tsx bench/run-direct-http-latency-bench.ts",
     "bench:stryker-h2h": "node --import tsx bench/run-stryker-head-to-head.ts",
-    "bench:saas-a2z": "node --import tsx bench/run-saas-a2z-benchmark.ts",
     "bench:academic-stats": "node --import tsx bench/run-academic-stats-and-ablation.ts",
     "paper:figures": "node scripts/generate-paper-figures.mjs",
     "verify:real-bugs": "node contrib/real-world-bugs/verify-real-bugs.mjs"

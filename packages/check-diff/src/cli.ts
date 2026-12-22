@@ -608,7 +608,7 @@ async function main(): Promise<void> {
     const unifiedDiff = execFileSync('git', ['diff', diffBaseRef], { cwd: process.cwd(), encoding: 'utf8' });
     const isPyProject = report.targetFiles.some((f) => f.endsWith('.py'));
     const callLlm = args.includes('--local-agy')
-      ? createAgyAdversarialCaller('agy', 'low')
+      ? createAgyAdversarialCaller('agy', 'low', readFlag('--llm-model'))
       : async (prompt: string): Promise<string> => {
           if (!effectiveLlmUrl) return '';
           const key = process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY || '';

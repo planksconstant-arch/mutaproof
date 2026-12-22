@@ -37,7 +37,6 @@ node bin/mutaproof.mjs --diff origin/main \
 
 ---
 
-## 4. Reference Multi-Tenant Two-Stage Server Prototype (`packages/saas-server`)
-A zero-dependency Node.js + SQLite WAL reference control plane separating untrusted Stage-1 PR execution (scrubbed env, bounded concurrency) from Stage-2 Ed25519 signing, GitHub Check Runs/Reviews, Prometheus `/metrics`, and an HTML ROI dashboard:
-- Unit & HTTP integration tests: [`packages/saas-server/test/saas-server.test.ts`](../packages/saas-server/test/saas-server.test.ts) (`3/3` passing)
-- Load & security benchmark (`N = 24` concurrent signed webhooks + `8/8` HTTP security probes, `68.6–74.0 PRs/min`, `10ms` overhead): [`bench/saas-a2z-v15-results.json`](../bench/saas-a2z-v15-results.json)
+## 4. Enterprise Multi-Tenant Control Plane (Closed-Source / Private)
+The multi-tenant two-stage split-job SaaS control plane (HMAC webhook ingestion, SQLite tenant/quota metering, Stage-2 KMS Ed25519 signing, GitHub Check Runs/Reviews publisher, Prometheus `/metrics`, and Executive ROI Dashboard) is maintained privately outside this Apache-2.0 repository.
+- Published load & security benchmark artifacts (`N = 24` concurrent signed webhooks + `8/8` HTTP security probes, `68.6–74.0 PRs/min`, `10ms` overhead): [`bench/saas-a2z-v15-results.json`](../bench/saas-a2z-v15-results.json)

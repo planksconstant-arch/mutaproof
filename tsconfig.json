@@ -2,7 +2,6 @@
   "files": [],
   "references": [
     { "path": "./packages/check-diff" },
-    { "path": "./packages/saas-server" },
     { "path": "./bench" }
   ]
 }
