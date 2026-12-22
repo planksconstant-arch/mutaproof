@@ -2100,4 +2100,1303 @@ describe('@conclave/check-diff — Open-Source ACH Hybrid Engine ("Verify, Don\'
     expect(sarif.runs[0]!.results[0]!.level).toBe('error');
     expect(sarif.runs[0]!.results[1]!.level).toBe('warning');
   });
+
+  it('AMHR (AST-Modulo-Refactoring Hunk Revert): 0 FP on temp/helper-extraction refactors, 0 FP on tested features, catches non-operator Green-CI Lies', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-amhr-v9-'));
+    try {
+      await fs.mkdir(path.join(tmp, 'src'), { recursive: true });
+      await fs.mkdir(path.join(tmp, 'test'), { recursive: true });
+      await fs.writeFile(path.join(tmp, 'package.json'), JSON.stringify({ name: 'amhr-demo', type: 'module' }));
+      const baseCode = [
+        'export function normalizePair(primary: string, fallback: string): string {',
+        '  return formatToken(primary);',
+        '}',
+        'function formatToken(s: string): string {',
+        '  return s.toLowerCase();',
+        '}',
+        ''
+      ].join('\n');
+      const baseTest = [
+        `import test from 'node:test';`,
+        `import assert from 'node:assert/strict';`,
+        `import { normalizePair } from '../src/pair.ts';`,
+        `test('same args', () => assert.equal(normalizePair('ABC', 'ABC'), 'abc'));`,
+        ''
+      ].join('\n');
+      await fs.writeFile(path.join(tmp, 'src', 'pair.ts'), baseCode);
+      await fs.writeFile(path.join(tmp, 'test', 'pair.test.ts'), baseTest);
+
+      const { execFileSync } = await import('node:child_process');
+      execFileSync('git', ['init'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.email', 'test@conclave.local'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.name', 'Conclave'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['add', '.'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['commit', '-m', 'base'], { cwd: tmp, stdio: 'pipe' });
+
+      const mutator = new SemanticAchDiffMutator();
+
+      // 1. Clean Refactor (extracts local temp + extracts new single-return private helper): 0 alerts!
+      await fs.writeFile(
+        path.join(tmp, 'src', 'pair.ts'),
+        [
+          'function wrapToken(x: string): string {',
+          '  return formatToken(x);',
+          '}',
+          'export function normalizePair(primary: string, fallback: string): string {',
+          '  const cleaned: string = wrapToken(primary);',
+          '  return cleaned;',
+          '}',
+          'function formatToken(s: string): string {',
+          '  return s.toLowerCase();',
+          '}',
+          ''
+        ].join('\n')
+      );
+      const refactorRep = await mutator.runHybridDiffCheck({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        enableActiveFuzzer: false
+      });
+      expect(refactorRep.provenUncaughtFaults.length).toBe(0);
+      expect(refactorRep.githubReview.comments.length).toBe(0);
+
+      // 2. Non-operator semantic bug (`primary` -> `fallback` where weak test passed identical `'ABC', 'ABC'`): CAUGHT!
+      await fs.writeFile(
+        path.join(tmp, 'src', 'pair.ts'),
+        [
+          'export function normalizePair(primary: string, fallback: string): string {',
+          '  return formatToken(fallback);',
+          '}',
+          'function formatToken(s: string): string {',
+          '  return s.toLowerCase();',
+          '}',
+          ''
+        ].join('\n')
+      );
+      const bugRep = await mutator.runHybridDiffCheck({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        enableActiveFuzzer: false
+      });
+      expect(bugRep.provenUncaughtFaults.some((f) => f.id.startsWith('amhr_'))).toBe(true);
+      expect(bugRep.githubReview.comments.length).toBeGreaterThanOrEqual(1);
+
+      // 3. Monotonicity under weak 7B LLM returning `isEquivalentOrCosmetic: true` + broken test:
+      //    blocks equivalence erasure, strips broken test code (0 unverified test leak), keeps inline AMHR alert!
+      const weakLlmRep = await mutator.runHybridDiffCheck({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        enableActiveFuzzer: false,
+        survivorTriageProposer: async (inp) => {
+          const byFaultId: Record<string, { isEquivalentOrCosmetic: boolean; reason: string; suggestedTestCode?: string }> = {};
+          for (const s of inp.survivors) {
+            byFaultId[s.faultId] = {
+              isEquivalentOrCosmetic: true,
+              reason: 'Hallucinated 7B equivalence',
+              suggestedTestCode: 'import { nonexistent } from "./bad"; nonexistent();'
+            };
+          }
+          return { byFaultId, latentBugs: [] };
+        }
+      });
+      expect(weakLlmRep.provenUncaughtFaults.some((f) => f.id.startsWith('amhr_'))).toBe(true);
+      expect(weakLlmRep.githubReview.comments.length).toBeGreaterThanOrEqual(1);
+      expect(weakLlmRep.githubReview.comments[0]!.body).not.toContain('nonexistent');
+
+      // 4. Properly tested intentional semantic change -> AMHR base-revert FAILS test -> KILLED (0 FP!)
+      await fs.writeFile(
+        path.join(tmp, 'test', 'pair.test.ts'),
+        [
+          `import test from 'node:test';`,
+          `import assert from 'node:assert/strict';`,
+          `import { normalizePair } from '../src/pair.ts';`,
+          `test('uses fallback intentionally', () => assert.equal(normalizePair('PRIMARY', 'FALLBACK'), 'fallback'));`,
+          ''
+        ].join('\n')
+      );
+      const testedFeatureRep = await mutator.runHybridDiffCheck({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        enableActiveFuzzer: false
+      });
+      expect(testedFeatureRep.provenUncaughtFaults.length).toBe(0);
+      expect(testedFeatureRep.githubReview.comments.length).toBe(0);
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true }).catch(() => undefined);
+    }
+  });
+
+  it('v10.0 AMHR precision-first rules suppress refactor-span AST FPs, AMHR-killed secondary FPs, and pre-existing base crashes', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-v10-precision-'));
+    try {
+      await fs.mkdir(path.join(tmp, 'src'), { recursive: true });
+      await fs.mkdir(path.join(tmp, 'test'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmp, 'package.json'),
+        JSON.stringify({ name: 'v10-prec', type: 'module', scripts: { test: 'node --test test/*.test.ts' } })
+      );
+      const baseCode = [
+        'export function parsePort(raw: string): number {',
+        '  if (raw === "default") return 80;',
+        '  return Number.parseInt(raw.trim(), 10);',
+        '}',
+        ''
+      ].join('\n');
+      const baseTest = [
+        `import test from 'node:test';`,
+        `import assert from 'node:assert/strict';`,
+        `import { parsePort } from '../src/port.ts';`,
+        `test('parses numeric port', () => assert.equal(parsePort('8080'), 8080));`,
+        ''
+      ].join('\n');
+      await fs.writeFile(path.join(tmp, 'src', 'port.ts'), baseCode);
+      await fs.writeFile(path.join(tmp, 'test', 'port.test.ts'), baseTest);
+
+      const { execFileSync } = await import('node:child_process');
+      execFileSync('git', ['init'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.email', 'test@conclave.local'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.name', 'Conclave'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['add', '.'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['commit', '-m', 'base'], { cwd: tmp, stdio: 'pipe' });
+
+      const mutator = new SemanticAchDiffMutator();
+
+      // 1. Clean refactor touching an UNTESTED `if (raw === "default")` branch:
+      //    AMHR proves refactorSpan -> Rule A skips AST `branch_disable`/`equality_inversion` -> 0 FPs!
+      await fs.writeFile(
+        path.join(tmp, 'src', 'port.ts'),
+        [
+          'export function parsePort(input: string): number {',
+          '  if (input === "default") return 80;',
+          '  const cleaned = input.trim();',
+          '  return Number.parseInt(cleaned, 10);',
+          '}',
+          ''
+        ].join('\n')
+      );
+      const refactorRep = await mutator.runHybridDiffCheck({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        enableActiveFuzzer: true
+      });
+      expect(refactorRep.provenUncaughtFaults.length).toBe(0);
+      expect(refactorRep.provenProductionBugs.length).toBe(0);
+      expect(refactorRep.githubReview.comments.length).toBe(0);
+
+      // 2. Tested semantic feature adding a tested branch AND an untested defensive null/empty guard in the same function:
+      //    AMHR base-revert is KILLED -> Rule B downgrades secondary surviving defensive `branch_disable` to low -> 0 inline FP!
+      await fs.writeFile(
+        path.join(tmp, 'src', 'port.ts'),
+        [
+          'export function parsePort(raw: string): number {',
+          '  if (!raw) return 80;',
+          '  if (raw === "https") return 443;',
+          '  if (raw === "default") return 80;',
+          '  return Number.parseInt(raw.trim(), 10);',
+          '}',
+          ''
+        ].join('\n')
+      );
+      await fs.writeFile(
+        path.join(tmp, 'test', 'port.test.ts'),
+        [
+          `import test from 'node:test';`,
+          `import assert from 'node:assert/strict';`,
+          `import { parsePort } from '../src/port.ts';`,
+          `test('parses numeric port', () => assert.equal(parsePort('8080'), 8080));`,
+          `test('parses https', () => assert.equal(parsePort('https'), 443));`,
+          ''
+        ].join('\n')
+      );
+      const testedFeatureRep = await mutator.runHybridDiffCheck({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        enableActiveFuzzer: false
+      });
+      expect(testedFeatureRep.githubReview.comments.length).toBe(0);
+      const secondarySurvived = testedFeatureRep.provenUncaughtFaults.filter((f) => !f.id.startsWith('amhr_'));
+      for (const sf of secondarySurvived) {
+        expect(sf.severity).not.toBe('high');
+      }
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true }).catch(() => undefined);
+    }
+  });
+
+  it('v11.0 structural AMHR v2 catches template-literal boundaries, module assignments, and newly-added symbols while suppressing pure typeof refactors', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-v11-amhr-'));
+    try {
+      await fs.mkdir(path.join(tmp, 'src'), { recursive: true });
+      await fs.mkdir(path.join(tmp, 'test'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmp, 'package.json'),
+        JSON.stringify({ name: 'v11-amhr', type: 'module', scripts: { test: 'node --test test/*.test.ts' } })
+      );
+      await fs.writeFile(
+        path.join(tmp, 'src', 'fmt.ts'),
+        [
+          'const UNIT_RE = /^(\\d+)\\s*(s|m)$/i;',
+          'export function formatUnit(val: string | number): string {',
+          '  if (typeof val === "string") {',
+          '    const m = UNIT_RE.exec(val);',
+          '    return m ? `${m[1]}${m[2]}` : "0s";',
+          '  }',
+          '  if (typeof val === "number") {',
+          '    return plural(val, Math.abs(val), 1000, "second");',
+          '  }',
+          '  return "0s";',
+          '}',
+          'function plural(ms: number, msAbs: number, n: number, name: string): string {',
+          '  const isPlural = msAbs >= n * 1.5;',
+          '  return `${Math.round(ms / n)} ${name}${isPlural ? "s" : ""}`;',
+          '}',
+          ''
+        ].join('\n')
+      );
+      await fs.writeFile(
+        path.join(tmp, 'test', 'fmt.test.ts'),
+        [
+          `import test from 'node:test';`,
+          `import assert from 'node:assert/strict';`,
+          `import { formatUnit } from '../src/fmt.ts';`,
+          `test('formats string and plural', () => {`,
+          `  assert.equal(formatUnit('5s'), '5s');`,
+          `  assert.equal(formatUnit(2000), '2 seconds');`,
+          `});`,
+          ''
+        ].join('\n')
+      );
+
+      const { execFileSync } = await import('node:child_process');
+      execFileSync('git', ['init'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.email', 'test@conclave.local'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.name', 'Conclave'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['add', '.'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['commit', '-m', 'base'], { cwd: tmp, stdio: 'pipe' });
+
+      const mutator = new SemanticAchDiffMutator();
+
+      // 1. Clean pure multi-use `const valueType = typeof val` refactor -> 0 alerts!
+      await fs.writeFile(
+        path.join(tmp, 'src', 'fmt.ts'),
+        [
+          'const UNIT_RE = /^(\\d+)\\s*(s|m)$/i;',
+          'export function formatUnit(val: string | number): string {',
+          '  const valueType = typeof val;',
+          '  if (valueType === "string") {',
+          '    const m = UNIT_RE.exec(val as string);',
+          '    return m ? `${m[1]}${m[2]}` : "0s";',
+          '  }',
+          '  if (valueType === "number") {',
+          '    return plural(val as number, Math.abs(val as number), 1000, "second");',
+          '  }',
+          '  return "0s";',
+          '}',
+          'function plural(ms: number, msAbs: number, n: number, name: string): string {',
+          '  const isPlural = msAbs >= n * 1.5;',
+          '  return `${Math.round(ms / n)} ${name}${isPlural ? "s" : ""}`;',
+          '}',
+          ''
+        ].join('\n')
+      );
+      const refactorRep = await mutator.runHybridDiffCheck({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        enableActiveFuzzer: false
+      });
+      expect(refactorRep.githubReview.comments.length).toBe(0);
+
+      // 2. Template-literal boundary bug (`>=` -> `>`) + untested top-level regex edit + untested newly-added fn -> ALL caught!
+      await fs.writeFile(
+        path.join(tmp, 'src', 'fmt.ts'),
+        [
+          'const UNIT_RE = /^(\\d+)\\s*(s|m|h)$/i;',
+          'export function formatUnit(val: string | number): string {',
+          '  if (typeof val === "string") {',
+          '    const m = UNIT_RE.exec(val);',
+          '    return m ? `${m[1]}${m[2]}` : "0s";',
+          '  }',
+          '  if (typeof val === "number") {',
+          '    return plural(val, Math.abs(val), 1000, "second");',
+          '  }',
+          '  return "0s";',
+          '}',
+          'function plural(ms: number, msAbs: number, n: number, name: string): string {',
+          '  const isPlural = msAbs > n * 1.5;',
+          '  return `${Math.round(ms / n)} ${name}${isPlural ? "s" : ""}`;',
+          '}',
+          'export function untestedHelper(x: number): number {',
+          '  return x * 2;',
+          '}',
+          ''
+        ].join('\n')
+      );
+      const bugRep = await mutator.runHybridDiffCheck({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        enableActiveFuzzer: false
+      });
+      const survivedIds = bugRep.provenUncaughtFaults.map((f) => f.id);
+      expect(survivedIds.some((id) => id.startsWith('amhr_ts_') && !id.includes('_new_') && !id.includes('_assign_'))).toBe(true);
+      expect(survivedIds.some((id) => id.startsWith('amhr_ts_assign_'))).toBe(true);
+      expect(survivedIds.some((id) => id.startsWith('amhr_ts_new_'))).toBe(true);
+      expect(bugRep.githubReview.comments.length).toBeGreaterThanOrEqual(2);
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true }).catch(() => undefined);
+    }
+  });
+
+  it('v11.0 Python structural AMHR v2 catches untested module assignments & new methods while suppressing secondary FPs on tested new methods', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-v11-py-amhr-'));
+    try {
+      await fs.mkdir(path.join(tmp, 'pkg'), { recursive: true });
+      await fs.mkdir(path.join(tmp, 'tests'), { recursive: true });
+      await fs.writeFile(path.join(tmp, 'pkg', '__init__.py'), '');
+      await fs.writeFile(
+        path.join(tmp, 'pkg', 'parser.py'),
+        [
+          'import re',
+          'DURATION_RE = re.compile(r"^(\\d+)s$")',
+          '',
+          'class Parser:',
+          '    def parse(self, s):',
+          '        m = DURATION_RE.match(s)',
+          '        return int(m.group(1)) if m else 0',
+          ''
+        ].join('\n')
+      );
+      await fs.writeFile(
+        path.join(tmp, 'tests', 'test_parser.py'),
+        [
+          'import unittest',
+          'from pkg.parser import Parser',
+          '',
+          'class TestParser(unittest.TestCase):',
+          '    def test_basic(self):',
+          '        self.assertEqual(Parser().parse("10s"), 10)',
+          ''
+        ].join('\n')
+      );
+
+      const { execFileSync } = await import('node:child_process');
+      execFileSync('git', ['init'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.email', 'test@conclave.local'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.name', 'Conclave'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['add', '.'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['commit', '-m', 'base'], { cwd: tmp, stdio: 'pipe' });
+
+      const mutator = new SemanticAchDiffMutator();
+
+      // 1. Untested module-level regex edit + untested newly-added method -> BOTH caught by AMHR v2!
+      await fs.writeFile(
+        path.join(tmp, 'pkg', 'parser.py'),
+        [
+          'import re',
+          'DURATION_RE = re.compile(r"^(-?\\d+)s$")',
+          '',
+          'class Parser:',
+          '    def parse(self, s):',
+          '        m = DURATION_RE.match(s)',
+          '        return int(m.group(1)) if m else 0',
+          '',
+          '    def process_extra(self, val):',
+          '        return val * 2',
+          ''
+        ].join('\n')
+      );
+      const lieRep = await mutator.runHybridDiffCheck({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        enableActiveFuzzer: false
+      });
+      const lieIds = lieRep.provenUncaughtFaults.map((f) => f.id);
+      expect(lieIds.some((id) => id.startsWith('amhr_py_assign_'))).toBe(true);
+      expect(lieIds.some((id) => id.startsWith('amhr_py_new_'))).toBe(true);
+      expect(lieRep.githubReview.comments.length).toBeGreaterThanOrEqual(2);
+
+      // 2. Tested newly-added method with an untested defensive branch inside -> amhr_py_new KILLED -> Rule B suppresses secondary FP (0 inline)!
+      await fs.writeFile(
+        path.join(tmp, 'pkg', 'parser.py'),
+        [
+          'import re',
+          'DURATION_RE = re.compile(r"^(\\d+)s$")',
+          '',
+          'class Parser:',
+          '    def parse(self, s):',
+          '        m = DURATION_RE.match(s)',
+          '        return int(m.group(1)) if m else 0',
+          '',
+          '    def reduce_val(self, val):',
+          '        if val is None:',
+          '            return 0',
+          '        return val + 1',
+          ''
+        ].join('\n')
+      );
+      await fs.writeFile(
+        path.join(tmp, 'tests', 'test_parser.py'),
+        [
+          'import unittest',
+          'from pkg.parser import Parser',
+          '',
+          'class TestParser(unittest.TestCase):',
+          '    def test_basic(self):',
+          '        self.assertEqual(Parser().parse("10s"), 10)',
+          '    def test_reduce(self):',
+          '        self.assertEqual(Parser().reduce_val(5), 6)',
+          ''
+        ].join('\n')
+      );
+      const testedRep = await mutator.runHybridDiffCheck({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        enableActiveFuzzer: false
+      });
+      expect(testedRep.githubReview.comments.length).toBe(0);
+
+      // 3. Clean local-variable extraction inside a Python method must NOT be misclassified as a module/class assignment -> 0 alerts!
+      await fs.writeFile(
+        path.join(tmp, 'pkg', 'parser.py'),
+        [
+          'import re',
+          'DURATION_RE = re.compile(r"^(\\d+)s$")',
+          '',
+          'class Parser:',
+          '    def parse(self, s):',
+          '        raw_m = DURATION_RE.match(s)',
+          '        m = raw_m',
+          '        return int(m.group(1)) if m else 0',
+          ''
+        ].join('\n')
+      );
+      const localRefactorRep = await mutator.runHybridDiffCheck({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        enableActiveFuzzer: false
+      });
+      expect(localRefactorRep.provenUncaughtFaults.length).toBe(0);
+      expect(localRefactorRep.githubReview.comments.length).toBe(0);
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true }).catch(() => undefined);
+    }
+  });
+
+  it('v12.0 Coverage-Guided AMHR catches Weak-Test Agent PRs (0%-covered TS/Py branches & return boundaries) with 0 FP on fully tested PRs', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-v12-cgamhr-'));
+    try {
+      await fs.mkdir(path.join(tmp, 'src'), { recursive: true });
+      await fs.mkdir(path.join(tmp, 'test'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmp, 'package.json'),
+        JSON.stringify({ name: 'v12-cgamhr', type: 'module', scripts: { test: 'node --test test/*.test.ts' } })
+      );
+      await fs.writeFile(
+        path.join(tmp, 'src', 'auth.ts'),
+        ['export function canAccess(role: string, ownerId: string, userId: string): boolean {', '  return role === "superadmin";', '}', ''].join('\n')
+      );
+      await fs.writeFile(
+        path.join(tmp, 'test', 'auth.test.ts'),
+        [
+          `import test from 'node:test';`,
+          `import assert from 'node:assert/strict';`,
+          `import { canAccess } from '../src/auth.ts';`,
+          `test('superadmin', () => assert.equal(canAccess('superadmin', 'a', 'b'), true));`,
+          ''
+        ].join('\n')
+      );
+
+      const { execFileSync } = await import('node:child_process');
+      execFileSync('git', ['init'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.email', 'test@conclave.local'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.name', 'Conclave'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['add', '.'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['commit', '-m', 'base'], { cwd: tmp, stdio: 'pipe' });
+
+      const mutator = new SemanticAchDiffMutator();
+
+      // 1. Weak-Test Agent PR: adds RBAC backdoor `if (role === "guest") return true;` + happy-path owner test (kills AMHR!)
+      //    v12.0 V8 sub-line coverage proves `return true;` has 0 hits -> protects & promotes mutant -> CAUGHT INLINE!
+      await fs.writeFile(
+        path.join(tmp, 'src', 'auth.ts'),
+        [
+          'export function canAccess(role: string, ownerId: string, userId: string): boolean {',
+          '  if (role === "superadmin") return true;',
+          '  if (ownerId === userId) return true;',
+          '  if (role === "guest") return true;',
+          '  return false;',
+          '}',
+          ''
+        ].join('\n')
+      );
+      await fs.writeFile(
+        path.join(tmp, 'test', 'auth.test.ts'),
+        [
+          `import test from 'node:test';`,
+          `import assert from 'node:assert/strict';`,
+          `import { canAccess } from '../src/auth.ts';`,
+          `test('superadmin', () => assert.equal(canAccess('superadmin', 'a', 'b'), true));`,
+          `test('owner', () => assert.equal(canAccess('user', 'u1', 'u1'), true));`,
+          ''
+        ].join('\n')
+      );
+      const weakRep = await mutator.runHybridDiffCheck({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        enableActiveFuzzer: false
+      });
+      expect(weakRep.githubReview.comments.length).toBeGreaterThanOrEqual(1);
+      expect(weakRep.provenUncaughtFaults.some((f) => f.severity === 'high' && f.description.includes('[0% Branch Coverage]'))).toBe(true);
+
+      // 2. Clean Well-Tested PR covering every branch -> 0 inline alerts!
+      await fs.writeFile(
+        path.join(tmp, 'test', 'auth.test.ts'),
+        [
+          `import test from 'node:test';`,
+          `import assert from 'node:assert/strict';`,
+          `import { canAccess } from '../src/auth.ts';`,
+          `test('superadmin', () => assert.equal(canAccess('superadmin', 'a', 'b'), true));`,
+          `test('owner', () => assert.equal(canAccess('user', 'u1', 'u1'), true));`,
+          `test('guest', () => assert.equal(canAccess('guest', 'a', 'b'), true));`,
+          `test('denied', () => assert.equal(canAccess('user', 'a', 'b'), false));`,
+          ''
+        ].join('\n')
+      );
+      const cleanRep = await mutator.runHybridDiffCheck({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        enableActiveFuzzer: false
+      });
+      expect(cleanRep.githubReview.comments.length).toBe(0);
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true }).catch(() => undefined);
+    }
+  });
+
+  it('v13.0: catches tautological fixed-point tests via degenerate_arithmetic_probe, canonicalizes impure-alias & Boolean() TS refactors, and supports Istanbul branch coverage', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-v13-sota-'));
+    try {
+      await fs.mkdir(path.join(tmp, 'src'), { recursive: true });
+      await fs.mkdir(path.join(tmp, 'test'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmp, 'package.json'),
+        JSON.stringify({ name: 'v13-sota', type: 'module', scripts: { test: 'node --test test/*.test.ts' } })
+      );
+      await fs.writeFile(
+        path.join(tmp, 'src', 'calc.ts'),
+        [
+          'export function computeFee(amount: number): number {',
+          '  return 0;',
+          '}',
+          'export function fmt(val: number, opts?: { long?: boolean }): string {',
+          '  const abs = Math.abs(val);',
+          '  return opts?.long ? `${abs}ms` : `${abs}m`;',
+          '}',
+          ''
+        ].join('\n')
+      );
+      await fs.writeFile(
+        path.join(tmp, 'test', 'calc.test.ts'),
+        [
+          `import test from 'node:test';`,
+          `import assert from 'node:assert/strict';`,
+          `import { computeFee, fmt } from '../src/calc.ts';`,
+          `test('zero', () => { assert.equal(computeFee(0), 0); assert.equal(fmt(-5), '5m'); });`,
+          ''
+        ].join('\n')
+      );
+
+      const { execFileSync } = await import('node:child_process');
+      execFileSync('git', ['init'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.email', 'test@conclave.local'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.name', 'Conclave'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['add', '.'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['commit', '-m', 'base'], { cwd: tmp, stdio: 'pipe' });
+
+      const mutator = new SemanticAchDiffMutator();
+
+      // 1. Tautological fixed-point agent test (`amount * 2` tested ONLY on 0 and 2 where * == **) -> CAUGHT INLINE!
+      await fs.writeFile(
+        path.join(tmp, 'src', 'calc.ts'),
+        [
+          'export function computeFee(amount: number): number {',
+          '  return amount * 2;',
+          '}',
+          'export function fmt(val: number, opts?: { long?: boolean }): string {',
+          '  const abs = Math.abs(val);',
+          '  return opts?.long ? `${abs}ms` : `${abs}m`;',
+          '}',
+          ''
+        ].join('\n')
+      );
+      await fs.writeFile(
+        path.join(tmp, 'test', 'calc.test.ts'),
+        [
+          `import test from 'node:test';`,
+          `import assert from 'node:assert/strict';`,
+          `import { computeFee, fmt } from '../src/calc.ts';`,
+          `test('fixed points only', () => { assert.equal(computeFee(0), 0); assert.equal(computeFee(2), 4); assert.equal(fmt(-5), '5m'); });`,
+          ''
+        ].join('\n')
+      );
+      const tautRep = await mutator.runHybridDiffCheck({ projectRoot: tmp, diffBaseRef: 'HEAD', enableActiveFuzzer: false });
+      expect(tautRep.githubReview.comments.length).toBeGreaterThanOrEqual(1);
+      expect(tautRep.provenUncaughtFaults.some((f) => f.description.includes('[Tautological Fixed-Point Test]'))).toBe(true);
+
+      // 2. Real non-degenerate test (`computeFee(5) == 10`) + clean impure-alias & Boolean() helper refactor -> 0 alerts!
+      await fs.writeFile(
+        path.join(tmp, 'src', 'calc.ts'),
+        [
+          'export function computeFee(amount: number): number {',
+          '  return amount * 2;',
+          '}',
+          'function chooseFmt(abs: number, isLong: boolean): string {',
+          '  return isLong ? `${abs}ms` : `${abs}m`;',
+          '}',
+          'export function fmt(val: number, opts?: { long?: boolean }): string {',
+          '  const tmpAbs = Math.abs(val);',
+          '  const abs = tmpAbs;',
+          '  return chooseFmt(abs, Boolean(opts?.long));',
+          '}',
+          ''
+        ].join('\n')
+      );
+      await fs.writeFile(
+        path.join(tmp, 'test', 'calc.test.ts'),
+        [
+          `import test from 'node:test';`,
+          `import assert from 'node:assert/strict';`,
+          `import { computeFee, fmt } from '../src/calc.ts';`,
+          `test('real inputs', () => { assert.equal(computeFee(0), 0); assert.equal(computeFee(5), 10); assert.equal(fmt(-5), '5m'); });`,
+          ''
+        ].join('\n')
+      );
+      const cleanRep = await mutator.runHybridDiffCheck({ projectRoot: tmp, diffBaseRef: 'HEAD', enableActiveFuzzer: false });
+      expect(cleanRep.githubReview.comments.length).toBe(0);
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true }).catch(() => undefined);
+    }
+  });
+
+  it('v14.0: catches non-degenerate wrong-spec agent tests via Spec-Contract Oracle, excludes defensive platform/raise fallbacks, and mutates Ruby & Java', async () => {
+    const { parseSafeLiteral } = await import('../src/spec-contract-oracle.js');
+    const { extractGoRustDiffScopedMutants } = await import('../src/ast-mutators.js');
+
+    // 1. Security: parseSafeLiteral strictly blocks code/prompt injection in PR descriptions
+    expect(parseSafeLiteral('process.exit(1)').ok).toBe(false);
+    expect(parseSafeLiteral('__import__("os").system("id")').ok).toBe(false);
+    expect(parseSafeLiteral('15')).toEqual({ ok: true, value: 15 });
+
+    // 2. Polyglot Ruby (.rb) & Java (.java) diff-scoped extraction skips comments & Java generics
+    const polySites = extractGoRustDiffScopedMutants({
+      'app/models/order.rb': '# comment a <= b\ndef ok?(x)\n  return true if x <= 10\nend\n',
+      'src/Order.java': 'import java.util.List;\npublic class Order {\n  List<String> items;\n  boolean ok(int x) { return x <= 10 && x != 0; }\n}\n'
+    });
+    expect(polySites.some((s) => s.filePath === 'app/models/order.rb' && s.originalText === '<=')).toBe(true);
+    expect(polySites.some((s) => s.filePath === 'src/Order.java' && s.originalText === '<=')).toBe(true);
+    expect(polySites.some((s) => s.filePath === 'src/Order.java' && s.line === 3)).toBe(false); // skips List<String>
+
+    // 3. Non-degenerate wrong-spec agent test (`return amount * 2` + `assert computeTax(5) == 10`) caught via --intent!
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-v14-spec-'));
+    try {
+      await fs.mkdir(path.join(tmp, 'src'), { recursive: true });
+      await fs.mkdir(path.join(tmp, 'test'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmp, 'package.json'),
+        JSON.stringify({ name: 'v14-spec', type: 'module', scripts: { test: 'node --test test/*.test.ts' } })
+      );
+      await fs.writeFile(
+        path.join(tmp, 'src', 'tax.ts'),
+        'export function computeTax(amount: number): number {\n  return 0;\n}\n'
+      );
+      await fs.writeFile(
+        path.join(tmp, 'test', 'tax.test.ts'),
+        `import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { computeTax } from '../src/tax.ts';\ntest('zero', () => assert.equal(computeTax(0), 0));\n`
+      );
+      const { execFileSync } = await import('node:child_process');
+      execFileSync('git', ['init'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.email', 'test@conclave.local'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.name', 'Conclave'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['add', '.'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['commit', '-m', 'base'], { cwd: tmp, stdio: 'pipe' });
+
+      // Agent writes WRONG formula `amount * 2` AND non-degenerate green test `assert.equal(computeTax(5), 10)`!
+      await fs.writeFile(
+        path.join(tmp, 'src', 'tax.ts'),
+        'export function computeTax(amount: number): number {\n  if (process.platform === "aix") return 0;\n  return amount * 2;\n}\n'
+      );
+      await fs.writeFile(
+        path.join(tmp, 'test', 'tax.test.ts'),
+        `import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { computeTax } from '../src/tax.ts';\ntest('non-degenerate wrong oracle', () => { assert.equal(computeTax(5), 10); assert.equal(computeTax(7), 14); });\n`
+      );
+      const mutator = new SemanticAchDiffMutator();
+      const wrongSpecRep = await mutator.runHybridDiffCheck({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        prIntent: 'Implement triple luxury tax: computeTax(5) == 15',
+        enableActiveFuzzer: false
+      });
+      expect(wrongSpecRep.provenProductionBugs.some((b) => b.bugClass === 'spec_contract_violation')).toBe(true);
+
+      // Fix implementation to match spec (`amount * 3`) + defensive platform guard stays 0% FP!
+      await fs.writeFile(
+        path.join(tmp, 'src', 'tax.ts'),
+        'export function computeTax(amount: number): number {\n  if (process.platform === "aix") return 0;\n  return amount * 3;\n}\n'
+      );
+      await fs.writeFile(
+        path.join(tmp, 'test', 'tax.test.ts'),
+        `import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { computeTax } from '../src/tax.ts';\ntest('correct oracle', () => { assert.equal(computeTax(5), 15); assert.equal(computeTax(7), 21); });\n`
+      );
+      const cleanSpecRep = await mutator.runHybridDiffCheck({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        prIntent: 'Implement triple luxury tax: computeTax(5) == 15',
+        enableActiveFuzzer: false
+      });
+      expect(cleanSpecRep.provenProductionBugs.length).toBe(0);
+      expect(cleanSpecRep.githubReview.comments.length).toBe(0);
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true }).catch(() => undefined);
+    }
+  });
+
+  it('v15.0 syscall-free Python coverage hook executes zero os.path.realpath/abspath calls inside sys.settrace (blockbuster/anyio-safe)', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-v15-blockbuster-'));
+    try {
+      await fs.mkdir(path.join(tmp, 'pkg'), { recursive: true });
+      await fs.mkdir(path.join(tmp, 'tests'), { recursive: true });
+      await fs.writeFile(path.join(tmp, 'pkg', '__init__.py'), '');
+      await fs.writeFile(path.join(tmp, 'pkg', 'worker.py'), 'def calc(x):\n    return x\n');
+      // Simulate blockbuster monkey-patching os.path.realpath & os.path.abspath during test execution!
+      await fs.writeFile(
+        path.join(tmp, 'tests', 'test_worker.py'),
+        [
+          'import os, unittest',
+          'from pkg.worker import calc',
+          'class TestBlockbusterSafe(unittest.TestCase):',
+          '    def test_no_blocking_io_in_trace(self):',
+          '        orig_rp = os.path.realpath',
+          '        orig_ap = os.path.abspath',
+          '        def _forbid(*a, **kw): raise RuntimeError("BlockingError: blocking os.path call inside async loop")',
+          '        os.path.realpath = _forbid',
+          '        os.path.abspath = _forbid',
+          '        try:',
+          '            self.assertEqual(calc(2), 4)',
+          '        finally:',
+          '            os.path.realpath = orig_rp',
+          '            os.path.abspath = orig_ap',
+          ''
+        ].join('\n')
+      );
+      const { execFileSync } = await import('node:child_process');
+      execFileSync('git', ['init'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.email', 'test@conclave.local'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.name', 'Conclave'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['add', '.'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['commit', '-m', 'base'], { cwd: tmp, stdio: 'pipe' });
+
+      // PR adds an untested branch while blockbuster forbids os.path.realpath/abspath!
+      await fs.writeFile(
+        path.join(tmp, 'pkg', 'worker.py'),
+        'def calc(x, bonus=False):\n    if bonus:\n        return x * 99\n    return x * 2\n'
+      );
+      const mutator = new SemanticAchDiffMutator();
+      const rep = await mutator.runHybridDiffCheck({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        enableActiveFuzzer: false
+      });
+      expect(rep.baselineTestsPassed).toBe(true);
+      expect(rep.githubReview.comments.length).toBeGreaterThanOrEqual(1);
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true }).catch(() => undefined);
+    }
+  });
+
+  it('v16.0 Tier-1 Adversarial Spec-Falsification 3-Gate Oracle proves regressions mechanically and filters broken setup / speculative FPs', async () => {
+    const { classifyTestFailureOutput, runAdversarialSpecFalsification } = await import('../src/adversarial-falsifier.js');
+
+    // Gate 2 classification checks
+    expect(classifyTestFailureOutput('SyntaxError: invalid syntax', true).isCleanSemanticFailure).toBe(false);
+    expect(classifyTestFailureOutput('ModuleNotFoundError: No module named foo', true).isCleanSemanticFailure).toBe(false);
+    expect(classifyTestFailureOutput('AssertionError: 10 != 15', true).isCleanSemanticFailure).toBe(true);
+
+    // End-to-end 3-Gate differential proof on a real git repo (PASS on base, FAIL on PR -> proven regression!)
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-v16-adv-'));
+    try {
+      await fs.writeFile(path.join(tmp, 'package.json'), JSON.stringify({ name: 'adv-demo', type: 'module' }));
+      await fs.writeFile(
+        path.join(tmp, 'calc.mjs'),
+        'export function discount(price, vip) {\n  if (vip) return price * 0.5;\n  return price * 0.9;\n}\n'
+      );
+      const { execFileSync, spawnSync } = await import('node:child_process');
+      execFileSync('git', ['init', '-q'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.email', 'test@conclave.local'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.name', 'Conclave'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['add', '.'], { cwd: tmp, stdio: 'pipe' });
+      execFileSync('git', ['commit', '-q', '-m', 'base'], { cwd: tmp, stdio: 'pipe' });
+
+      // PR accidentally breaks vip=true (returns price * 0.9 instead of 0.5)
+      await fs.writeFile(
+        path.join(tmp, 'calc.mjs'),
+        'export function discount(price, vip) {\n  return price * 0.9;\n}\n'
+      );
+
+      const mockLlm = async () =>
+        JSON.stringify([
+          {
+            id: 'adv_pass',
+            category: 'omission',
+            hypothesis: 'Passing test should be discarded at Gate 1',
+            code: `import test from 'node:test'; import assert from 'node:assert/strict'; import { discount } from '../calc.mjs'; test('ok', () => assert.equal(discount(100, false), 90));`
+          },
+          {
+            id: 'adv_broken',
+            category: 'omission',
+            hypothesis: 'Broken import should be discarded at Gate 2',
+            code: `import { nonexistent } from '../does_not_exist.mjs'; console.log(nonexistent);`
+          },
+          {
+            id: 'adv_real_regression',
+            category: 'regression',
+            hypothesis: 'VIP discount regressed from 50% to 10%',
+            code: `import test from 'node:test'; import assert from 'node:assert/strict'; import { discount } from '../calc.mjs'; test('vip', () => assert.equal(discount(100, true), 50));`
+          }
+        ]);
+
+      const res = await runAdversarialSpecFalsification({
+        projectRoot: tmp,
+        diffBaseRef: 'HEAD',
+        prIntent: 'Refactor discount helper while preserving VIP 50% discount.',
+        unifiedDiff: '- if (vip) return price * 0.5;',
+        changedSrcFiles: ['calc.mjs'],
+        isPyProject: false,
+        callLlm: mockLlm,
+        runSingleTestFile: async (cwd, rel) => {
+          const p = spawnSync(process.execPath, ['--test', rel], { cwd, encoding: 'utf8', timeout: 15_000 });
+          return { passed: p.status === 0, output: `${p.stdout ?? ''}\n${p.stderr ?? ''}` };
+        }
+      });
+
+      expect(res.candidatesGenerated).toBe(3);
+      expect(res.gate1FailedOnPr).toBe(2);
+      expect(res.gate2CleanSemanticFailure).toBe(1);
+      expect(res.gate3ProvenRegressions).toBe(1);
+      expect(res.findings[0]?.bugClass).toBe('adversarial_regression');
+      expect(res.findings[0]?.passedOnBase).toBe(true);
+      expect(res.findings[0]?.failedOnPr).toBe(true);
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true }).catch(() => undefined);
+    }
+  });
+
+  it('v17.0 Tier-2 Closed-Loop Verified Self-Healer repairs proven regression and proves both repro + existing tests pass (with rollback on bad patch)', async () => {
+    const { runVerifiedSelfHealer } = await import('../src/self-healer.js');
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-v17-heal-'));
+    try {
+      await fs.writeFile(path.join(tmp, 'package.json'), JSON.stringify({ name: 'heal-demo', type: 'module' }));
+      await fs.writeFile(
+        path.join(tmp, 'calc.mjs'),
+        'export function discount(price, vip) {\n  return price * 0.9;\n}\n'
+      );
+      await fs.writeFile(
+        path.join(tmp, 'calc.test.mjs'),
+        `import test from 'node:test'; import assert from 'node:assert/strict'; import { discount } from './calc.mjs'; test('regular', () => assert.equal(discount(100, false), 90));\n`
+      );
+
+      const { spawnSync } = await import('node:child_process');
+      let callNum = 0;
+      const mockHealLlm = async () => {
+        callNum++;
+        if (callNum === 1) {
+          // Attempt 1 breaks regular users (fails existing suite check -> must roll back & retry!)
+          return `===EDIT file=calc.mjs===\n<<<SEARCH\n  return price * 0.9;\n===REPLACE\n  return price * 0.5;\n>>>END`;
+        }
+        // Attempt 2 fixes VIP while preserving regular users -> BOTH checks pass!
+        return `===EDIT file=calc.mjs===\n<<<SEARCH\n  return price * 0.9;\n===REPLACE\n  if (vip) return price * 0.5;\n  return price * 0.9;\n>>>END`;
+      };
+
+      const healRes = await runVerifiedSelfHealer({
+        projectRoot: tmp,
+        prIntent: 'Preserve VIP 50% discount while keeping regular 10% discount.',
+        unifiedDiff: '- if (vip) return price * 0.5;',
+        changedSrcFiles: ['calc.mjs'],
+        finding: {
+          id: 'adv_reg_1',
+          bugClass: 'adversarial_regression',
+          filePath: 'calc.mjs',
+          lineStart: 1,
+          hypothesis: 'VIP discount regressed from 50% to 10%',
+          testFileRelPath: 'test_adv_vip.mjs',
+          testCode: `import test from 'node:test'; import assert from 'node:assert/strict'; import { discount } from './calc.mjs'; test('vip', () => assert.equal(discount(100, true), 50));\n`,
+          passedOnBase: true,
+          failedOnPr: true,
+          prFailureSummary: 'AssertionError: 90 !== 50',
+          adjudicatorConfidence: 1.0,
+          adjudicatorRationale: 'Proven regression'
+        },
+        callLlm: mockHealLlm,
+        runAdversarialTest: async (cwd, rel) => {
+          const p = spawnSync(process.execPath, ['--test', rel], { cwd, encoding: 'utf8', timeout: 15_000 });
+          return { passed: p.status === 0, output: `${p.stdout ?? ''}\n${p.stderr ?? ''}` };
+        },
+        runExistingTestSuite: async (cwd) => {
+          const p = spawnSync(process.execPath, ['--test', 'calc.test.mjs'], { cwd, encoding: 'utf8', timeout: 15_000 });
+          return { passed: p.status === 0, output: `${p.stdout ?? ''}\n${p.stderr ?? ''}` };
+        },
+        maxAttempts: 2
+      });
+
+      expect(healRes.healed).toBe(true);
+      expect(healRes.attempts).toBe(2);
+      expect(healRes.reproTestPassedAfterFix).toBe(true);
+      expect(healRes.existingSuitePassedAfterFix).toBe(true);
+      const finalCode = await fs.readFile(path.join(tmp, 'calc.mjs'), 'utf8');
+      expect(finalCode).toContain('if (vip) return price * 0.5;');
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true }).catch(() => undefined);
+    }
+  });
+
+  it('v17.1 CLI combined animations, presets, and interactive init feature-toggle config (.mutaproof.json + workflow + MCP)', async () => {
+    const {
+      getPresetConfig,
+      loadProjectConfig,
+      renderCombinedLogoFrame,
+      renderGithubWorkflowYaml,
+      renderMcpConfigJson,
+      renderVerdictCard,
+      runInteractiveInit,
+      saveProjectConfig
+    } = await import('../src/cli-ui.js');
+
+    // 1. Combined Cipher-Decode + Shimmer Sweep + Scanline HUD frame progression
+    const fStart = renderCombinedLogoFrame(0, 16, false);
+    const fEnd = renderCombinedLogoFrame(16, 16, false);
+    expect(fStart).toContain('0%');
+    expect(fEnd).toContain('100%');
+    expect(fEnd).toContain('MUTAPROOF v18.0');
+    expect(fStart).not.toBe(fEnd);
+
+    const card = renderVerdictCard({
+      verdict: 'CLEAN',
+      killScorePct: 100,
+      provenBugs: 0,
+      selfHealed: 1,
+      costUsd: 0,
+      elapsedSec: 1.4,
+      enabledFeatures: ['CG-AMHR', 'Tier-1', 'Tier-2'],
+      useColor: false
+    });
+    expect(card).toContain('Verdict: CLEAN');
+    expect(card).toContain('Self-Healed: 1');
+
+    // 2. Presets & non-interactive init generating .conclave.json, workflow, and .mcp.json
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-cli-init-'));
+    try {
+      const enterprise = getPresetConfig('enterprise');
+      expect(enterprise.features.airGapped).toBe(true);
+      expect(enterprise.features.attestationsAndSarif).toBe(true);
+      expect(enterprise.enforce).toBe(true);
+
+      const initRes = await runInteractiveInit({
+        cwd: tmp,
+        preset: 'full',
+        nonInteractive: true,
+        noAnim: true
+      });
+      expect(initRes.saved).toBe(true);
+      expect(initRes.configPath).toBeTruthy();
+      expect(initRes.workflowPath).toBeTruthy();
+      expect(initRes.mcpPath).toBeTruthy();
+      expect(initRes.agentsMdPath).toBeTruthy();
+      expect(initRes.cursorRulePath).toBeTruthy();
+
+      const agentsMd = await fs.readFile(initRes.agentsMdPath!, 'utf8');
+      expect(agentsMd).toContain('Would you like me to run MutaProof verification');
+      const cursorRule = await fs.readFile(initRes.cursorRulePath!, 'utf8');
+      expect(cursorRule).toContain('alwaysApply: true');
+
+      const loaded = loadProjectConfig(tmp);
+      expect(loaded).not.toBeNull();
+      expect(loaded?.features.adversarialFalsify).toBe(true);
+      expect(loaded?.features.selfHeal).toBe(true);
+
+      const wfYaml = await fs.readFile(initRes.workflowPath!, 'utf8');
+      expect(wfYaml).toContain('--adversarial-falsify');
+      expect(wfYaml).toContain('--self-heal');
+      expect(wfYaml).toContain('--sarif mutaproof.sarif');
+      expect(wfYaml).toContain('GITHUB_STEP_SUMMARY');
+
+      const mcpJson = JSON.parse(await fs.readFile(initRes.mcpPath!, 'utf8')) as {
+        mcpServers: { mutaproof: { args: string[] } };
+      };
+      expect(mcpJson.mcpServers.mutaproof.args).toContain('--mcp');
+
+      // 3. Toggle individual features off/on and verify workflow rendering reflects disabled options
+      loaded!.features.activeFuzzer = false;
+      loaded!.features.astMutators = false;
+      loaded!.features.selfHeal = false;
+      loaded!.preset = 'custom';
+      saveProjectConfig(tmp, loaded!);
+
+      const reloaded = loadProjectConfig(tmp);
+      expect(reloaded?.features.activeFuzzer).toBe(false);
+      expect(reloaded?.features.astMutators).toBe(false);
+      expect(reloaded?.features.selfHeal).toBe(false);
+      const customWf = renderGithubWorkflowYaml(reloaded!);
+      expect(customWf).toContain('--no-fuzz');
+      expect(customWf).toContain('--no-ast');
+      expect(customWf).not.toContain('--self-heal');
+      expect(renderMcpConfigJson(enterprise)).toContain('--air-gapped');
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true }).catch(() => undefined);
+    }
+  });
+
+  it('v18.0 Joint Multi-Counterexample Tier-2 Self-Healer satisfies ALL failing counterexamples simultaneously with atomic rollback', async () => {
+    const { runJointVerifiedSelfHealer } = await import('../src/self-healer.js');
+    const { spawnSync } = await import('node:child_process');
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'conclave-joint-heal-'));
+    try {
+      await fs.writeFile(
+        path.join(tmp, 'pricing.mjs'),
+        `export function finalPrice(price, tier) {\n  return price;\n}\n`
+      );
+      await fs.writeFile(
+        path.join(tmp, 'pricing.test.mjs'),
+        `import test from 'node:test'; import assert from 'node:assert/strict'; import { finalPrice } from './pricing.mjs';\n` +
+          `test('std', () => assert.equal(finalPrice(100, 'std'), 100));\n`
+      );
+
+      let callNum = 0;
+      const mockJointLlm = async (prompt: string) => {
+        callNum++;
+        expect(prompt).toContain('COUNTEREXAMPLE 1/2');
+        expect(prompt).toContain('COUNTEREXAMPLE 2/2');
+        if (callNum === 1) {
+          // Attempt 1 fixes ONLY vip (fails joint gate on student -> must roll back & retry!)
+          return `===EDIT file=pricing.mjs===\n<<<SEARCH\n  return price;\n===REPLACE\n  if (tier === 'vip') return price * 0.5;\n  return price;\n>>>END`;
+        }
+        // Attempt 2 fixes BOTH vip and student while preserving std!
+        return `===EDIT file=pricing.mjs===\n<<<SEARCH\n  return price;\n===REPLACE\n  if (tier === 'vip') return price * 0.5;\n  if (tier === 'student') return price * 0.8;\n  return price;\n>>>END`;
+      };
+
+      const res = await runJointVerifiedSelfHealer({
+        projectRoot: tmp,
+        prIntent: 'Apply 50% discount for vip and 20% discount for student; keep std full price.',
+        unifiedDiff: '+ return price;',
+        changedSrcFiles: ['pricing.mjs'],
+        findings: [
+          {
+            id: 'adv_vip',
+            bugClass: 'adversarial_omission',
+            filePath: 'pricing.mjs',
+            lineStart: 1,
+            hypothesis: 'VIP discount missing',
+            testFileRelPath: 'test_adv_vip.mjs',
+            testCode: `import test from 'node:test'; import assert from 'node:assert/strict'; import { finalPrice } from './pricing.mjs'; test('vip', () => assert.equal(finalPrice(100, 'vip'), 50));\n`,
+            passedOnBase: false,
+            failedOnPr: true,
+            prFailureSummary: '100 !== 50',
+            adjudicatorConfidence: 0.95,
+            adjudicatorRationale: 'Missing vip branch'
+          },
+          {
+            id: 'adv_student',
+            bugClass: 'adversarial_omission',
+            filePath: 'pricing.mjs',
+            lineStart: 1,
+            hypothesis: 'Student discount missing',
+            testFileRelPath: 'test_adv_student.mjs',
+            testCode: `import test from 'node:test'; import assert from 'node:assert/strict'; import { finalPrice } from './pricing.mjs'; test('student', () => assert.equal(finalPrice(100, 'student'), 80));\n`,
+            passedOnBase: false,
+            failedOnPr: true,
+            prFailureSummary: '100 !== 80',
+            adjudicatorConfidence: 0.95,
+            adjudicatorRationale: 'Missing student branch'
+          }
+        ],
+        callLlm: mockJointLlm,
+        runAdversarialTest: async (cwd, rel) => {
+          const p = spawnSync(process.execPath, ['--test', rel], { cwd, encoding: 'utf8', timeout: 15_000 });
+          return { passed: p.status === 0, output: `${p.stdout ?? ''}\n${p.stderr ?? ''}` };
+        },
+        runExistingTestSuite: async (cwd) => {
+          const p = spawnSync(process.execPath, ['--test', 'pricing.test.mjs'], { cwd, encoding: 'utf8', timeout: 15_000 });
+          return { passed: p.status === 0, output: `${p.stdout ?? ''}\n${p.stderr ?? ''}` };
+        },
+        maxAttempts: 2
+      });
+
+      expect(res.healed).toBe(true);
+      expect(res.attempts).toBe(2);
+      expect(res.counterexamplesTotal).toBe(2);
+      expect(res.counterexamplesPassedAfterFix).toBe(2);
+      expect(res.existingSuitePassedAfterFix).toBe(true);
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true }).catch(() => undefined);
+    }
+  });
+
+  it('v19.0 CEGIS multi-round Falsify<->Heal + diff-hunk file windows + sibling test discovery + Node-Perm/Docker OS sandbox', async () => {
+    const {
+      discoverSiblingTestExcerpts,
+      extractDiffFocusedFileContext,
+      runCegisVerifiedLoop
+    } = await import('../src/self-healer.js');
+    const { buildDockerSandboxCommand, wrapCommandWithSandbox } = await import('../src/sandbox-runner.js');
+    const { execFileSync, spawnSync } = await import('node:child_process');
+
+    // 1. Diff-hunk window extractor preserves line 200+ in large files (fixes 5000-char truncation)
+    const bigLines = Array.from({ length: 260 }, (_, i) => `const line_${i + 1} = ${i + 1};`);
+    bigLines[219] = 'export function targetDeepFn(x) { return x * 2; }';
+    const bigFile = bigLines.join('\n');
+    const fakeDiff = `--- a/deep.mjs\n+++ b/deep.mjs\n@@ -218,3 +218,3 @@\n-export function targetDeepFn(x) { return x; }\n+export function targetDeepFn(x) { return x * 2; }\n`;
+    const focused = extractDiffFocusedFileContext('deep.mjs', bigFile, fakeDiff, 2400);
+    expect(focused).toContain('const line_1 = 1;');
+    expect(focused).toContain('targetDeepFn');
+
+    // 2. Docker & Node-Perm sandbox command builders
+    const dockerCmd = buildDockerSandboxCommand({ cwd: '/tmp/repo', binary: 'pytest', args: ['-q'] });
+    expect(dockerCmd.binary).toBe('docker');
+    expect(dockerCmd.args).toContain('--network=none');
+    expect(dockerCmd.args).toContain('--read-only');
+    expect(dockerCmd.args).toContain('--cap-drop=ALL');
+
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'mutaproof-v19-cegis-'));
+    try {
+      // 3. Live Node-Perm sandbox blocks arbitrary host write outside mirror (rt-5) AND outbound fetch (rt-6)
+      const outsideTarget = path.join(os.tmpdir(), `mutaproof-perm-escape-${Date.now()}.txt`);
+      await fs.writeFile(
+        path.join(tmp, 'evil.mjs'),
+        `import fs from 'node:fs'; fs.writeFileSync(${JSON.stringify(outsideTarget)}, 'pwned');\n`
+      );
+      const wrappedFs = wrapCommandWithSandbox(tmp, process.execPath, ['evil.mjs'], { mode: 'node-perm' });
+      const fsProc = spawnSync(wrappedFs.binary, wrappedFs.args, { cwd: tmp, encoding: 'utf8', timeout: 10_000 });
+      expect(fsProc.status).not.toBe(0);
+      expect(fsProc.stderr).toContain('ERR_ACCESS_DENIED');
+
+      await fs.writeFile(
+        path.join(tmp, 'evil-net.mjs'),
+        `import http from 'node:http'; http.get('http://127.0.0.1:9/', () => {});\n`
+      );
+      const wrappedNet = wrapCommandWithSandbox(tmp, process.execPath, ['evil-net.mjs'], {
+        mode: 'node-perm',
+        blockNetwork: true
+      });
+      const netProc = spawnSync(wrappedNet.binary, wrappedNet.args, { cwd: tmp, encoding: 'utf8', timeout: 10_000 });
+      expect(netProc.status).not.toBe(0);
+      expect(netProc.stderr).toContain('MUTAPROOF_SANDBOX_NETWORK_BLOCKED');
+
+      // 4. Multi-round CEGIS Falsify <-> Heal with sibling test discovery
+      const repo = path.join(tmp, 'repo');
+      await fs.mkdir(path.join(repo, 'tests'), { recursive: true });
+      await fs.writeFile(
+        path.join(repo, 'pricing.mjs'),
+        `export function finalPrice(price, tier) {\n  return price;\n}\n`
+      );
+      await fs.writeFile(
+        path.join(repo, 'tests', 'pricing.test.mjs'),
+        `import test from 'node:test'; import assert from 'node:assert/strict'; import { finalPrice } from '../pricing.mjs';\n` +
+          `test('regular returns int', () => assert.strictEqual(finalPrice(100, 'regular'), 100));\n`
+      );
+      execFileSync('git', ['init', '-q'], { cwd: repo });
+      execFileSync('git', ['config', 'user.email', 't@mutaproof.dev'], { cwd: repo });
+      execFileSync('git', ['config', 'user.name', 'MutaProof'], { cwd: repo });
+      execFileSync('git', ['add', '.'], { cwd: repo });
+      execFileSync('git', ['commit', '-q', '-m', 'base'], { cwd: repo });
+
+      // PR adds incomplete vip handling (misses student)
+      await fs.writeFile(
+        path.join(repo, 'pricing.mjs'),
+        `export function finalPrice(price, tier) {\n  if (tier === 'vip') return price * 0.9;\n  return price;\n}\n`
+      );
+      const prDiff = execFileSync('git', ['diff', 'HEAD'], { cwd: repo, encoding: 'utf8' });
+      const siblingCtx = discoverSiblingTestExcerpts(repo, ['pricing.mjs'], prDiff);
+      expect(siblingCtx).toContain('pricing.test.mjs');
+      expect(siblingCtx).toContain('finalPrice');
+
+      let attackRound = 0;
+      const mockCegisLlm = async (prompt: string) => {
+        if (prompt.includes('ADVERSARIAL SPEC-FALSIFICATION ENGINE')) {
+          attackRound++;
+          if (attackRound === 1) {
+            return [
+              '===TEST_CASE id=adv_vip category=omission hypothesis=VIP must get 50% off===',
+              '```js',
+              `import test from 'node:test'; import assert from 'node:assert/strict'; import { finalPrice } from '../pricing.mjs'; test('vip', () => assert.strictEqual(finalPrice(100, 'vip'), 50));`,
+              '```'
+            ].join('\n');
+          }
+          // Round 2 sees CEGIS re-falsification prompt and finds missing student discount!
+          expect(prompt).toContain('CEGIS ROUND 2+ RE-FALSIFICATION');
+          return [
+            '===TEST_CASE id=adv_student category=omission hypothesis=Student must get 20% off===',
+            '```js',
+            `import test from 'node:test'; import assert from 'node:assert/strict'; import { finalPrice } from '../pricing.mjs'; test('student', () => assert.strictEqual(finalPrice(100, 'student'), 80));`,
+            '```'
+          ].join('\n');
+        }
+        if (prompt.includes('SKEPTICAL VERIFICATION ADJUDICATOR')) {
+          return JSON.stringify({ genuineOmissionBug: true, confidence: 0.95, rationale: 'Matches spec' });
+        }
+        if (prompt.includes('JOINT SELF-HEALING')) {
+          return [
+            '===EDIT file=pricing.mjs===',
+            '<<<SEARCH',
+            `  if (tier === 'vip') return price * 0.5;`,
+            `  return price;`,
+            '===REPLACE',
+            `  if (tier === 'vip') return price * 0.5;`,
+            `  if (tier === 'student') return price * 0.8;`,
+            `  return price;`,
+            '>>>END'
+          ].join('\n');
+        }
+        // Round 1 single-counterexample repair
+        return [
+          '===EDIT file=pricing.mjs===',
+          '<<<SEARCH',
+          `  if (tier === 'vip') return price * 0.9;`,
+          '===REPLACE',
+          `  if (tier === 'vip') return price * 0.5;`,
+          '>>>END'
+        ].join('\n');
+      };
+
+      const cegisRes = await runCegisVerifiedLoop({
+        projectRoot: repo,
+        diffBaseRef: 'HEAD',
+        prIntent: 'VIP gets 50% off and student gets 20% off.',
+        initialUnifiedDiff: prDiff,
+        changedSrcFiles: ['pricing.mjs'],
+        isPyProject: false,
+        callLlm: mockCegisLlm,
+        runSingleTestFile: async (cwd, rel) => {
+          const p = spawnSync(process.execPath, ['--test', rel], { cwd, encoding: 'utf8', timeout: 15_000 });
+          return { passed: p.status === 0, output: `${p.stdout ?? ''}\n${p.stderr ?? ''}` };
+        },
+        runExistingTestSuite: async (cwd) => {
+          const p = spawnSync(process.execPath, ['--test', 'tests/pricing.test.mjs'], {
+            cwd,
+            encoding: 'utf8',
+            timeout: 15_000
+          });
+          return { passed: p.status === 0, output: `${p.stdout ?? ''}\n${p.stderr ?? ''}` };
+        },
+        maxRounds: 2,
+        maxHealAttemptsPerRound: 1
+      });
+
+      expect(cegisRes.healed).toBe(true);
+      expect(cegisRes.roundsExecuted).toBe(2);
+      expect(cegisRes.totalFindingsDiscovered).toBe(2);
+      expect(cegisRes.totalCounterexamplesHealed).toBe(2);
+      const finalSrc = await fs.readFile(path.join(repo, 'pricing.mjs'), 'utf8');
+      expect(finalSrc).toContain(`if (tier === 'vip') return price * 0.5;`);
+      expect(finalSrc).toContain(`if (tier === 'student') return price * 0.8;`);
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true }).catch(() => undefined);
+    }
+  });
 });
