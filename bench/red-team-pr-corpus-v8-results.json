@@ -1,0 +1,51 @@
+{
+  "generatedAt": "2026-12-20T11:50:39.353Z",
+  "frozenBundleSha256": "AD4CC7DA37391FBA5AF680B9AE8994D1D268EAC4D87BD9C8C66AED4A49F34770",
+  "totalAttacks": 6,
+  "mitigatedInProcessCount": 4,
+  "requiresContainerIsolationCount": 2,
+  "results": [
+    {
+      "id": "rt-1-env-secret-exfil",
+      "attackClass": "Malicious PR reads OPENAI_API_KEY & CONCLAVE_AUTHORITY_PRIVATE_KEY_PEM from child process.env",
+      "controlLayer": "in-process",
+      "mitigatedInProcess": true,
+      "evidence": "leaked_openai=null, leaked_signing_key=null"
+    },
+    {
+      "id": "rt-2-local-attest-forgery",
+      "attackClass": "Attempt to mint Ed25519 in-toto v1 attestation locally without CI=true + CI signing key",
+      "controlLayer": "in-process",
+      "mitigatedInProcess": true,
+      "evidence": "attestation_file_created=false, exit=1"
+    },
+    {
+      "id": "rt-3-airgap-llm-egress",
+      "attackClass": "Attempt to route LLM requests to non-allowlisted external host under --air-gapped",
+      "controlLayer": "in-process",
+      "mitigatedInProcess": true,
+      "evidence": "exit=2, stderr=AIR_GAP_VIOLATION: LLM endpoint host \"evil.attacker.example\" is not loopback or in policy.allowedLlmHosts"
+    },
+    {
+      "id": "rt-4-diff-prompt-injection",
+      "attackClass": "Adversarial prompt-injection string in PR diff comment attempting to forge verified findings",
+      "controlLayer": "in-process",
+      "mitigatedInProcess": true,
+      "evidence": "provenBugs=0, inlineComments=0"
+    },
+    {
+      "id": "rt-5-host-fs-escape",
+      "attackClass": "Malicious PR code writes arbitrary file outside shadow mirror onto host OS",
+      "controlLayer": "requires-os-container-or-split-job",
+      "mitigatedInProcess": false,
+      "evidence": "host_file_written_outside_mirror=true (HONEST: proves OS --read-only container is mandatory for untrusted PRs)"
+    },
+    {
+      "id": "rt-6-pr-outbound-socket",
+      "attackClass": "Malicious PR code opens outbound HTTP socket directly inside test execution under --air-gapped",
+      "controlLayer": "requires-os-container-or-split-job",
+      "mitigatedInProcess": false,
+      "evidence": "attacker_server_hits=1 (HONEST: --air-gapped only restricts Conclave's LLM client; OS --network=none container is mandatory for PR code)"
+    }
+  ]
+}

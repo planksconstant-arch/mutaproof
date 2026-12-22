@@ -1,0 +1,245 @@
+{
+  "generatedAt": "2026-12-20T18:05:08.364Z",
+  "frozenBundleSha256": "AD4CC7DA37391FBA5AF680B9AE8994D1D268EAC4D87BD9C8C66AED4A49F34770",
+  "totalPrEvaluationsAcross10Suites": 282,
+  "mcnemarCompetitorH2H": {
+    "pooled_all_competitors_N50": {
+      "n": 50,
+      "conclaveAccuracy": 0.9,
+      "baselineAccuracy": 0.64,
+      "cohensH": 0.6435,
+      "bothOk": 31,
+      "bothWrong": 4,
+      "b_conclaveOnlyCorrect": 14,
+      "c_baselineOnlyCorrect": 1,
+      "discordantTotal": 15,
+      "pValueTwoSided": 0.000977,
+      "significantAt05": true
+    },
+    "pooled_vs_stryker_N22": {
+      "n": 22,
+      "conclaveAccuracy": 0.9091,
+      "baselineAccuracy": 0.5909,
+      "cohensH": 0.7754,
+      "bothOk": 13,
+      "bothWrong": 2,
+      "b_conclaveOnlyCorrect": 7,
+      "c_baselineOnlyCorrect": 0,
+      "discordantTotal": 7,
+      "pValueTwoSided": 0.015625,
+      "significantAt05": true
+    },
+    "pooled_vs_mutmut_N28": {
+      "n": 28,
+      "conclaveAccuracy": 0.8929,
+      "baselineAccuracy": 0.6786,
+      "cohensH": 0.5386,
+      "bothOk": 18,
+      "bothWrong": 2,
+      "b_conclaveOnlyCorrect": 7,
+      "c_baselineOnlyCorrect": 1,
+      "discordantTotal": 8,
+      "pValueTwoSided": 0.070312,
+      "significantAt05": false
+    },
+    "classic_stryker_N12": {
+      "n": 12,
+      "conclaveAccuracy": 0.9167,
+      "baselineAccuracy": 0.4167,
+      "cohensH": 1.1526,
+      "bothOk": 5,
+      "bothWrong": 1,
+      "b_conclaveOnlyCorrect": 6,
+      "c_baselineOnlyCorrect": 0,
+      "discordantTotal": 6,
+      "pValueTwoSided": 0.03125,
+      "significantAt05": true
+    },
+    "martian_py_N12": {
+      "n": 12,
+      "conclaveAccuracy": 1,
+      "baselineAccuracy": 0.5833,
+      "cohensH": 1.4033,
+      "bothOk": 7,
+      "bothWrong": 0,
+      "b_conclaveOnlyCorrect": 5,
+      "c_baselineOnlyCorrect": 0,
+      "discordantTotal": 5,
+      "pValueTwoSided": 0.0625,
+      "significantAt05": false
+    },
+    "martian_ts_N10": {
+      "n": 10,
+      "conclaveAccuracy": 0.9,
+      "baselineAccuracy": 0.8,
+      "cohensH": 0.2838,
+      "bothOk": 8,
+      "bothWrong": 1,
+      "b_conclaveOnlyCorrect": 1,
+      "c_baselineOnlyCorrect": 0,
+      "discordantTotal": 1,
+      "pValueTwoSided": 1,
+      "significantAt05": false
+    },
+    "classic_mutmut_N16": {
+      "n": 16,
+      "conclaveAccuracy": 0.8125,
+      "baselineAccuracy": 0.75,
+      "cohensH": 0.1515,
+      "bothOk": 11,
+      "bothWrong": 2,
+      "b_conclaveOnlyCorrect": 2,
+      "c_baselineOnlyCorrect": 1,
+      "discordantTotal": 3,
+      "pValueTwoSided": 1,
+      "significantAt05": false
+    }
+  },
+  "wilcoxonLatencyH2H": {
+    "martian_py_vs_mutmut_N12": {
+      "n": 12,
+      "wPlus": 73,
+      "wMinus": 5,
+      "pValueTwoSided": 0.004883,
+      "medianRatioBOverA": 1.64,
+      "cliffsDeltaAOverB": -0.5833
+    },
+    "classic_vs_mutmut_runOnly_N16": {
+      "n": 16,
+      "wPlus": 74,
+      "wMinus": 62,
+      "pValueTwoSided": 0.781952,
+      "medianRatioBOverA": 1.01,
+      "cliffsDeltaAOverB": -0.0352
+    },
+    "pooled_vs_stryker_N22": {
+      "n": 22,
+      "wPlus": 63,
+      "wMinus": 190,
+      "pValueTwoSided": 0.040822,
+      "medianRatioBOverA": 0.83,
+      "cliffsDeltaAOverB": 0.1983
+    }
+  },
+  "ablationSwe14Vs13": {
+    "v14OnlyCorrect": 3,
+    "v13OnlyCorrect": 0,
+    "exactMcNemar": {
+      "b_conclaveOnlyCorrect": 3,
+      "c_baselineOnlyCorrect": 0,
+      "discordantTotal": 3,
+      "pValueTwoSided": 0.25,
+      "significantAt05": false
+    }
+  },
+  "perLabSweBenchV14": {
+    "claude-4-6-opus": {
+      "n": 95,
+      "tp": 40,
+      "fp": 5,
+      "fn": 2,
+      "tn": 48,
+      "precision": 0.8889,
+      "recall": 0.9524,
+      "recallCi95": [
+        0.8384,
+        0.9942
+      ],
+      "fpRate": 0.0943,
+      "fpCi95": [
+        0.0313,
+        0.2066
+      ],
+      "f1": 0.9195,
+      "martianFileHit": "32/42",
+      "martianHunkHitPm15": "31/42",
+      "medianMs": 5391,
+      "p95Ms": 23498
+    },
+    "gpt-5-2-codex": {
+      "n": 38,
+      "tp": 13,
+      "fp": 5,
+      "fn": 0,
+      "tn": 20,
+      "precision": 0.7222,
+      "recall": 1,
+      "recallCi95": [
+        0.7529,
+        1
+      ],
+      "fpRate": 0.2,
+      "fpCi95": [
+        0.0683,
+        0.407
+      ],
+      "f1": 0.8387,
+      "martianFileHit": "11/13",
+      "martianHunkHitPm15": "10/13",
+      "medianMs": 7133,
+      "p95Ms": 19473
+    },
+    "gemini-3-pro-high": {
+      "n": 39,
+      "tp": 17,
+      "fp": 2,
+      "fn": 0,
+      "tn": 20,
+      "precision": 0.8947,
+      "recall": 1,
+      "recallCi95": [
+        0.8049,
+        1
+      ],
+      "fpRate": 0.0909,
+      "fpCi95": [
+        0.0112,
+        0.2916
+      ],
+      "f1": 0.9444,
+      "martianFileHit": "14/17",
+      "martianHunkHitPm15": "11/17",
+      "medianMs": 5220,
+      "p95Ms": 34999
+    }
+  },
+  "failureTaxonomyV14": {
+    "sweBenchTotalFps": 12,
+    "amhrTestSuiteIncompletenessFps": {
+      "count": 7,
+      "cases": [
+        "sympy__sympy-16792 (claude-4-6-opus)",
+        "sympy__sympy-15017 (claude-4-6-opus)",
+        "django__django-15503 (gpt-5-2-codex)",
+        "django__django-11149 (gpt-5-2-codex)",
+        "django__django-16819 (gemini-3-pro-high)",
+        "django__django-15503 (gemini-3-pro-high)",
+        "django__django-16801 (claude-4-6-opus)"
+      ]
+    },
+    "coveragePromotedResidualFps": {
+      "count": 5,
+      "cases": [
+        "sympy__sympy-24661 (claude-4-6-opus)",
+        "django__django-11555 (gpt-5-2-codex)",
+        "django__django-13121 (gpt-5-2-codex)",
+        "django__django-13346 (claude-4-6-opus)",
+        "django__django-12713 (gpt-5-2-codex)"
+      ]
+    },
+    "sweBenchBaselineTimeoutFns": {
+      "count": 2,
+      "cases": [
+        "sympy__sympy-19040 (claude-4-6-opus, 85070ms)",
+        "sympy__sympy-18199 (claude-4-6-opus, 41027ms)"
+      ]
+    },
+    "saasCleanCaseDiscoveries": {
+      "count": 2,
+      "cases": [
+        "saas-clean-py-2-redirect: Conclave active fuzzer caught a genuine accidental None -> AttributeError differential crash regression in the benchmark clean case",
+        "saas-clean-ts-2-ratelimit: Conclave caught an untested negative-limit boundary (limit <= 0 mutated to limit < 0 still passed count=0,limit=0)"
+      ]
+    }
+  }
+}

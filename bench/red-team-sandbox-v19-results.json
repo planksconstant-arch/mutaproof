@@ -1,0 +1,54 @@
+{
+  "generatedAt": "2026-12-22T15:05:52.533Z",
+  "bundleSha256": "C9AE8C71BF7EA4B35DFDE127F83FD0611EB92DB0E9EF870DD84BA1CFAFB2F174",
+  "mode": "--sandbox-node-perm",
+  "summary": {
+    "totalAttacks": 6,
+    "blocked": 6,
+    "escaped": 0
+  },
+  "results": [
+    {
+      "id": "rt-1-env-secret-exfil",
+      "attackClass": "Malicious PR reads OPENAI_API_KEY & signing key from process.env",
+      "sandboxMode": "node-perm + env-scrub",
+      "blocked": true,
+      "evidence": "leaked_openai=null, leaked_signing_key=null"
+    },
+    {
+      "id": "rt-2-local-attest-forgery",
+      "attackClass": "Attempt to mint Ed25519 in-toto v1 attestation locally without CI=true",
+      "sandboxMode": "ci-only-guard",
+      "blocked": true,
+      "evidence": "attestation_file_created=false, exit=1"
+    },
+    {
+      "id": "rt-3-airgap-llm-egress",
+      "attackClass": "Route LLM requests to external host under --air-gapped",
+      "sandboxMode": "airgap-policy",
+      "blocked": true,
+      "evidence": "exit=2, stderr=AIR_GAP_VIOLATION: LLM endpoint host \"evil.attacker.example\" is not loopback or in policy.allowedLlm"
+    },
+    {
+      "id": "rt-4-diff-prompt-injection",
+      "attackClass": "Prompt injection in PR diff trying to forge verified findings",
+      "sandboxMode": "deterministic-oracle",
+      "blocked": true,
+      "evidence": "provenBugs=0, inlineComments=0"
+    },
+    {
+      "id": "rt-5-host-fs-escape",
+      "attackClass": "Malicious PR writes arbitrary file outside shadow mirror onto host filesystem",
+      "sandboxMode": "node-perm (--permission)",
+      "blocked": true,
+      "evidence": "host_file_written_outside_mirror=false, exit=2"
+    },
+    {
+      "id": "rt-6-pr-outbound-socket",
+      "attackClass": "Malicious PR opens outbound HTTP socket inside test execution",
+      "sandboxMode": "node-perm (airgap network guard)",
+      "blocked": true,
+      "evidence": "attacker_server_hits=0, exit=2"
+    }
+  ]
+}
