@@ -27,7 +27,9 @@ export interface ProjectMutantSite {
     | 'equality_inversion'
     | 'logical_swap'
     | 'arithmetic_swap'
-    | 'boolean_flip';
+    | 'degenerate_arithmetic_probe'
+    | 'boolean_flip'
+    | 'branch_disable';
   originalText: string;
   mutatedText: string;
   startOffset: number;
@@ -166,7 +168,7 @@ def extract_for_file(rel_path, src, allowed_lines, max_remaining):
         return (not allowed_lines) or (lineno in allowed_lines)
 
     def add_site(lineno, kind, orig, mutated, s_off, e_off):
-        if len(sites) >= max_remaining:
+        if len(sites) >= max_remaining * 3:
             return
         if s_off < 0 or e_off <= s_off or src[s_off:e_off] != orig:
             return
@@ -180,22 +182,55 @@ def extract_for_file(rel_path, src, allowed_lines, max_remaining):
             "endOffset": e_off,
         })
 
+    BINOP_MAP = {
+        ast.Sub: ("-", "+"),
+        ast.Add: ("+", "-"),
+        ast.Mult: ("*", "//"),
+        ast.FloorDiv: ("//", "*"),
+        ast.Div: ("/", "*"),
+        ast.Mod: ("%", "+"),
+        ast.Pow: ("**", "*"),
+        ast.BitOr: ("|", "&"),
+        ast.BitAnd: ("&", "|"),
+        ast.BitXor: ("^", "|"),
+        ast.LShift: ("<<", ">>"),
+        ast.RShift: (">>", "<<"),
+    }
+
     for node in ast.walk(tree):
-        if len(sites) >= max_remaining:
+        if len(sites) >= max_remaining * 2:
             break
 
-        if isinstance(node, ast.Compare) and len(node.ops) == 1 and len(node.comparators) == 1:
-            op = node.ops[0]
-            info = COMPARE_MAP.get(type(op))
-            if info and in_scope(node.lineno):
-                orig, mutated, kind = info
-                left_end = to_offset(starts, node.left.end_lineno, node.left.end_col_offset, src_lines)
-                right_start = to_offset(starts, node.comparators[0].lineno, node.comparators[0].col_offset, src_lines)
-                between = src[left_end:right_start]
-                idx = between.find(orig)
-                if idx != -1:
-                    s_off = left_end + idx
-                    add_site(node.lineno, kind, orig, mutated, s_off, s_off + len(orig))
+        if isinstance(node, ast.If) and in_scope(node.lineno):
+            t = node.test
+            is_meta_guard = (
+                (isinstance(t, ast.Name) and t.id == "TYPE_CHECKING")
+                or (isinstance(t, ast.Attribute) and t.attr == "TYPE_CHECKING")
+                or (isinstance(t, ast.Constant) and isinstance(t.value, bool))
+                or ("__main__" in (ast.unparse(t) if hasattr(ast, "unparse") else ""))
+            )
+            if not is_meta_guard and getattr(t, "end_lineno", None):
+                t_start = to_offset(starts, t.lineno, t.col_offset, src_lines)
+                t_end = to_offset(starts, t.end_lineno, t.end_col_offset, src_lines)
+                orig_expr = src[t_start:t_end]
+                if orig_expr and orig_expr != "False" and "\n" not in orig_expr:
+                    add_site(node.lineno, "branch_disable", orig_expr, "False", t_start, t_end)
+
+        if isinstance(node, ast.Compare) and len(node.ops) >= 1 and len(node.comparators) == len(node.ops):
+            prev = node.left
+            for op, comp in zip(node.ops, node.comparators):
+                info = COMPARE_MAP.get(type(op))
+                op_line = getattr(prev, "end_lineno", node.lineno)
+                if info and (in_scope(node.lineno) or in_scope(op_line)):
+                    orig, mutated, kind = info
+                    left_end = to_offset(starts, prev.end_lineno, prev.end_col_offset, src_lines)
+                    right_start = to_offset(starts, comp.lineno, comp.col_offset, src_lines)
+                    between = src[left_end:right_start]
+                    idx = between.find(orig)
+                    if idx != -1:
+                        s_off = left_end + idx
+                        add_site(op_line, kind, orig, mutated, s_off, s_off + len(orig))
+                prev = comp
 
         elif isinstance(node, ast.BoolOp) and len(node.values) >= 2:
             if isinstance(node.op, ast.And):
@@ -213,15 +248,22 @@ def extract_for_file(rel_path, src, allowed_lines, max_remaining):
                     s_off = left_end + idx
                     add_site(node.lineno, "logical_swap", orig, mutated, s_off, s_off + len(orig))
 
-        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Sub):
+        elif isinstance(node, ast.BinOp) and type(node.op) in BINOP_MAP:
             if in_scope(node.lineno):
+                orig, mutated = BINOP_MAP[type(node.op)]
                 left_end = to_offset(starts, node.left.end_lineno, node.left.end_col_offset, src_lines)
                 right_start = to_offset(starts, node.right.lineno, node.right.col_offset, src_lines)
                 between = src[left_end:right_start]
-                idx = between.find("-")
+                idx = between.find(orig)
                 if idx != -1:
                     s_off = left_end + idx
-                    add_site(node.lineno, "arithmetic_swap", "-", "+", s_off, s_off + 1)
+                    add_site(node.lineno, "arithmetic_swap", orig, mutated, s_off, s_off + len(orig))
+                    # Degenerate algebraic fixed-point probe (e.g., x * 2 -> x ** 2 has identical outputs on x in {0, 2},
+                    # catching tautological single-point AI tests while ANY non-fixed-point input like 3/5/100 kills it in O(1)!).
+                    if isinstance(node.op, ast.Mult) and isinstance(node.right, ast.Constant) and node.right.value in (2, 2.0):
+                        add_site(node.lineno, "degenerate_arithmetic_probe", "*", "**", s_off, s_off + 1)
+                    elif isinstance(node.op, ast.Pow) and isinstance(node.right, ast.Constant) and node.right.value in (2, 2.0):
+                        add_site(node.lineno, "degenerate_arithmetic_probe", "**", "*", s_off, s_off + 2)
 
         elif isinstance(node, ast.Constant) and isinstance(node.value, bool):
             if in_scope(node.lineno):
@@ -236,7 +278,8 @@ def extract_for_file(rel_path, src, allowed_lines, max_remaining):
                 if src[s_off:s_off + 4] == "not ":
                     add_site(node.lineno, "boolean_flip", "not ", "", s_off, s_off + 4)
 
-    sites.sort(key=lambda x: (x["startOffset"], x["line"]))
+    # Prioritize branch_disable & degenerate_arithmetic_probe first so high-signal probes never get truncated
+    sites.sort(key=lambda x: (0 if x["operatorKind"] == "branch_disable" else (1 if x["operatorKind"] == "degenerate_arithmetic_probe" else 2), x["startOffset"], x["line"]))
     return sites[:max_remaining]
 
 req = json.loads(sys.stdin.read())
@@ -367,9 +410,16 @@ const BINARY_MUTATION_TABLE: Partial<
   [ts.SyntaxKind.LessThanEqualsToken]: { mutated: '<', kind: 'relational_boundary' },
   [ts.SyntaxKind.EqualsEqualsEqualsToken]: { mutated: '!==', kind: 'equality_inversion' },
   [ts.SyntaxKind.ExclamationEqualsEqualsToken]: { mutated: '===', kind: 'equality_inversion' },
+  [ts.SyntaxKind.EqualsEqualsToken]: { mutated: '!=', kind: 'equality_inversion' },
+  [ts.SyntaxKind.ExclamationEqualsToken]: { mutated: '==', kind: 'equality_inversion' },
   [ts.SyntaxKind.AmpersandAmpersandToken]: { mutated: '||', kind: 'logical_swap' },
   [ts.SyntaxKind.BarBarToken]: { mutated: '&&', kind: 'logical_swap' },
-  [ts.SyntaxKind.MinusToken]: { mutated: '+', kind: 'arithmetic_swap' }
+  [ts.SyntaxKind.QuestionQuestionToken]: { mutated: '&&', kind: 'logical_swap' },
+  [ts.SyntaxKind.MinusToken]: { mutated: '+', kind: 'arithmetic_swap' },
+  [ts.SyntaxKind.AsteriskToken]: { mutated: '/', kind: 'arithmetic_swap' },
+  [ts.SyntaxKind.SlashToken]: { mutated: '*', kind: 'arithmetic_swap' },
+  [ts.SyntaxKind.PercentToken]: { mutated: '+', kind: 'arithmetic_swap' },
+  [ts.SyntaxKind.AsteriskAsteriskToken]: { mutated: '*', kind: 'arithmetic_swap' }
 };
 
 export function parseUnifiedDiffChangedLines(unifiedDiff: string): Record<string, Set<number>> {
@@ -443,7 +493,7 @@ export async function extractGitDiffScope(
     );
     for (const raw of untracked.split(/\r?\n/)) {
       const rel = normalizePath(raw.trim());
-      if (rel && /\.(?:ts|tsx|js|jsx|mjs|cjs|py|go|rs)$/.test(rel) && !changedLinesByFile[rel]) {
+      if (rel && /\.(?:ts|tsx|js|jsx|mjs|cjs|py|go|rs|rb|java)$/.test(rel) && !changedLinesByFile[rel]) {
         changedLinesByFile[rel] = new Set();
       }
     }
@@ -454,8 +504,8 @@ export async function extractGitDiffScope(
   const changedFiles = Object.keys(changedLinesByFile)
     .filter(
       (f) =>
-        /\.(?:ts|tsx|js|jsx|mjs|cjs|py|go|rs)$/.test(f) &&
-        !/\.test\.|\.spec\.|_test\.(?:py|go)$|test_[^/]+\.py$/.test(f)
+        /\.(?:ts|tsx|js|jsx|mjs|cjs|py|go|rs|rb|java)$/.test(f) &&
+        !/\.test\.|\.spec\.|_test\.(?:py|go|rb)$|_spec\.rb$|test_[^/]+\.py$|Tests?\.java$/.test(f)
     )
     .sort();
 
@@ -519,6 +569,22 @@ export function extractDiffScopedAstMutants(
       const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
       const inDiffScope = !allowedLines || allowedLines.size === 0 || allowedLines.has(line);
 
+      if (inDiffScope && ts.isIfStatement(node)) {
+        const exprText = node.expression.getText(sf);
+        if (exprText && exprText !== 'false' && exprText !== 'true' && !exprText.includes('\n')) {
+          sites.push({
+            mutantId: `mut_${sites.length + 1}`,
+            filePath,
+            line,
+            operatorKind: 'branch_disable',
+            originalText: exprText,
+            mutatedText: 'false',
+            startOffset: node.expression.getStart(sf),
+            endOffset: node.expression.getEnd()
+          });
+        }
+      }
+
       if (inDiffScope && ts.isBinaryExpression(node)) {
         const op = node.operatorToken;
         const entry = BINARY_MUTATION_TABLE[op.kind];
@@ -533,6 +599,39 @@ export function extractDiffScopedAstMutants(
             startOffset: op.getStart(sf),
             endOffset: op.getEnd()
           });
+          if (
+            sites.length < maxMutants &&
+            op.kind === ts.SyntaxKind.AsteriskToken &&
+            ts.isNumericLiteral(node.right) &&
+            Number(node.right.text) === 2
+          ) {
+            sites.push({
+              mutantId: `mut_${sites.length + 1}`,
+              filePath,
+              line,
+              operatorKind: 'degenerate_arithmetic_probe',
+              originalText: '*',
+              mutatedText: '**',
+              startOffset: op.getStart(sf),
+              endOffset: op.getEnd()
+            });
+          } else if (
+            sites.length < maxMutants &&
+            op.kind === ts.SyntaxKind.AsteriskAsteriskToken &&
+            ts.isNumericLiteral(node.right) &&
+            Number(node.right.text) === 2
+          ) {
+            sites.push({
+              mutantId: `mut_${sites.length + 1}`,
+              filePath,
+              line,
+              operatorKind: 'degenerate_arithmetic_probe',
+              originalText: '**',
+              mutatedText: '*',
+              startOffset: op.getStart(sf),
+              endOffset: op.getEnd()
+            });
+          }
         }
       } else if (
         inDiffScope &&
@@ -596,9 +695,9 @@ export function extractDiffScopedAstMutants(
 }
 
 /**
- * Diff-scoped structural operator mutator for Go (`.go`) and Rust (`.rs`) source files.
+ * Diff-scoped structural operator mutator for Go (`.go`), Rust (`.rs`), Ruby (`.rb`), and Java (`.java`).
  * Masks string literals, raw strings, char literals, and line comments before locating
- * operator offsets so generated mutants stay syntactically valid.
+ * operator offsets so generated mutants stay syntactically valid across all 6 Martian Bench languages.
  */
 export function extractGoRustDiffScopedMutants(
   filesContent: Record<string, string>,
@@ -625,13 +724,13 @@ export function extractGoRustDiffScopedMutants(
     { rx: /\bfalse\b/g, orig: 'false', mutated: 'true', kind: 'boolean_flip' }
   ];
 
-  const maskNonCode = (line: string): string => {
+  const maskNonCode = (line: string, isRuby: boolean): string => {
     let out = '';
     let inStr: '"' | '`' | "'" | null = null;
     for (let i = 0; i < line.length; i++) {
       const ch = line[i]!;
       const next = line[i + 1];
-      if (!inStr && ch === '/' && next === '/') {
+      if (!inStr && ((isRuby && ch === '#') || (!isRuby && ch === '/' && next === '/'))) {
         out += ' '.repeat(line.length - i);
         break;
       }
@@ -643,7 +742,7 @@ export function extractGoRustDiffScopedMutants(
         } else if (ch === inStr) {
           inStr = null;
         }
-      } else if (ch === '"' || ch === '`' || (ch === "'" && line[i + 2] === "'")) {
+      } else if (ch === '"' || ch === '`' || (ch === "'" && (isRuby || line[i + 2] === "'"))) {
         inStr = ch as '"' | '`' | "'";
         out += ' ';
       } else {
@@ -656,8 +755,10 @@ export function extractGoRustDiffScopedMutants(
   for (const [rawRel, code] of Object.entries(filesContent)) {
     if (sites.length >= maxMutants) break;
     const filePath = normalizePath(rawRel);
-    if (!/\.(?:go|rs)$/.test(filePath) || /_test\.go$|_test\.rs$/.test(filePath)) continue;
+    if (!/\.(?:go|rs|rb|java)$/.test(filePath) || /_test\.(?:go|rs|rb)$|_spec\.rb$|Tests?\.java$/.test(filePath)) continue;
     const isRust = filePath.endsWith('.rs');
+    const isRuby = filePath.endsWith('.rb');
+    const isJava = filePath.endsWith('.java');
     const allowed = changedLinesByFile?.[filePath];
     const lines = code.split('\n');
     let offset = 0;
@@ -671,22 +772,28 @@ export function extractGoRustDiffScopedMutants(
         trimmed.startsWith('//') ||
         trimmed.startsWith('/*') ||
         trimmed.startsWith('*') ||
+        (isRuby && trimmed.startsWith('#')) ||
         trimmed.startsWith('package ') ||
         trimmed.startsWith('import ') ||
+        trimmed.startsWith('require ') ||
+        trimmed.startsWith('require_relative ') ||
         trimmed.startsWith('use ') ||
         trimmed.startsWith('#[') ||
+        trimmed.startsWith('@') ||
         trimmed.startsWith('pub mod ') ||
         trimmed.startsWith('mod ') ||
         /^(?:pub\s+)?(?:struct|enum|trait|type|impl)\b/.test(trimmed) ||
+        /^(?:public|private|protected)?\s*(?:abstract\s+|final\s+)?(?:class|interface|enum|record)\b/.test(trimmed) ||
         /^func\b/.test(trimmed) ||
+        /^def\b/.test(trimmed) ||
         /^(?:pub\s+)?(?:async\s+)?fn\b/.test(trimmed);
 
       if (inScope && !isDeclOrMeta) {
-        const masked = maskNonCode(rawLine);
-        // Avoid mutating Rust generics `Vec<T>` or Go channel arrows `<-` by skipping `<`/`>` when Rust generic-like
+        const masked = maskNonCode(rawLine, isRuby);
+        // Avoid mutating Rust/Java generics (`Vec<T>`, `List<String>`) or Go channel arrows (`<-`)
         for (const tp of tokenPairs) {
           if (sites.length >= maxMutants) break;
-          if (isRust && (tp.orig === '<' || tp.orig === '>') && /[A-Za-z_]\s*<[^>]+>/.test(masked)) continue;
+          if ((isRust || isJava) && (tp.orig === '<' || tp.orig === '>') && /[A-Za-z_]\s*<[^>]+>/.test(masked)) continue;
           tp.rx.lastIndex = 0;
           const m = tp.rx.exec(masked);
           if (m && rawLine.slice(m.index, m.index + tp.orig.length) === tp.orig) {
