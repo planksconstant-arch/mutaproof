@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 310" width="840" height="310" role="img" aria-label="MutaProof vs diff-scoped StrykerJS and mutmut PR accuracy benchmark (N = 50)">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; stroke: #d0d7de; stroke-width: 1; }
+      .title { font: 600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328; }
+      .sub { font: 400 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #656d76; }
+      .lbl { font: 500 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328; }
+      .val-mp { font: 600 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #1a7f37; }
+      .val-bl { font: 500 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #656d76; }
+      .axis { stroke: #eaeef2; stroke-width: 1; }
+      .tick { font: 400 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #656d76; }
+      .bar-mp { fill: #1f883d; }
+      .bar-bl { fill: #d0d7de; }
+      .legend { font: 500 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328; }
+    </style>
+  </defs>
+
+  <rect class="bg" x="0.5" y="0.5" width="839" height="309" rx="8"/>
+
+  <!-- Header -->
+  <text class="title" x="28" y="34">Diff-Scoped PR Verification Accuracy (Zero-LLM Tier-0)</text>
+  <text class="sub" x="28" y="53">Paired head-to-head across N = 50 PRs (itsdangerous, semver, vercel/ms) · exact McNemar p = 0.00098</text>
+
+  <!-- Legend -->
+  <rect class="bar-mp" x="556" y="23" width="12" height="12" rx="2"/>
+  <text class="legend" x="574" y="33">MutaProof (Tier-0, $0)</text>
+  <rect class="bar-bl" x="720" y="23" width="12" height="12" rx="2"/>
+  <text class="legend" x="738" y="33">Baseline</text>
+
+  <!-- Gridlines -->
+  <line class="axis" x1="250" y1="74" x2="250" y2="262"/>
+  <line class="axis" x1="375" y1="74" x2="375" y2="262" stroke-dasharray="3,3"/>
+  <line class="axis" x1="500" y1="74" x2="500" y2="262" stroke-dasharray="3,3"/>
+  <line class="axis" x1="625" y1="74" x2="625" y2="262" stroke-dasharray="3,3"/>
+  <line class="axis" x1="750" y1="74" x2="750" y2="262" stroke-dasharray="3,3"/>
+
+  <!-- Row 1: Pooled N=50 -->
+  <text class="lbl" x="28" y="102">Pooled All Competitors</text>
+  <text class="sub" x="28" y="118">N = 50 paired PRs</text>
+  <rect class="bar-mp" x="250" y="84" width="450" height="18" rx="3"/>
+  <text class="val-mp" x="708" y="98">90.0% (45/50)</text>
+  <rect class="bar-bl" x="250" y="107" width="320" height="18" rx="3"/>
+  <text class="val-bl" x="578" y="121">64.0% (32/50)</text>
+
+  <!-- Row 2: vs StrykerJS 10.1.1 (N=22) -->
+  <text class="lbl" x="28" y="164">vs. Diff-Scoped StrykerJS</text>
+  <text class="sub" x="28" y="180">v10.1.1 · N = 22 TS PRs (p = 0.016)</text>
+  <rect class="bar-mp" x="250" y="146" width="454.5" height="18" rx="3"/>
+  <text class="val-mp" x="712.5" y="160">90.9% (20/22)</text>
+  <rect class="bar-bl" x="250" y="169" width="295.5" height="18" rx="3"/>
+  <text class="val-bl" x="553.5" y="183">59.1% (13/22)</text>
+
+  <!-- Row 3: vs mutmut 3.10.0 (N=28) -->
+  <text class="lbl" x="28" y="226">vs. Diff-Scoped mutmut</text>
+  <text class="sub" x="28" y="242">v3.10.0 · N = 28 Py PRs (p = 0.070)</text>
+  <rect class="bar-mp" x="250" y="208" width="446.5" height="18" rx="3"/>
+  <text class="val-mp" x="704.5" y="222">89.3% (25/28)</text>
+  <rect class="bar-bl" x="250" y="231" width="339.3" height="18" rx="3"/>
+  <text class="val-bl" x="597.3" y="245">67.9% (19/28)</text>
+
+  <!-- X-axis ticks -->
+  <text class="tick" x="246" y="278">0%</text>
+  <text class="tick" x="366" y="278">25%</text>
+  <text class="tick" x="491" y="278">50%</text>
+  <text class="tick" x="616" y="278">75%</text>
+  <text class="tick" x="738" y="278">100%</text>
+
+  <!-- Footer -->
+  <text class="sub" x="28" y="297">Comment false positives on clean refactors: MutaProof 0 · StrykerJS 5 · mutmut 11  |  Source: bench/academic-stats-v14-summary.json</text>
+</svg>

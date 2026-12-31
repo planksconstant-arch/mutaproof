@@ -1,0 +1,285 @@
+% FSE 2027 Tool Demonstrations Track Submission (Single-Blind)
+% Page limit: 4 pages main content (text, figures, tables) + 1 page references
+%             + Mandatory Demonstration Walkthrough Appendix (excluded from page count)
+% Compile with: pdflatex fse2027_tool_demo && bibtex fse2027_tool_demo && pdflatex fse2027_tool_demo && pdflatex fse2027_tool_demo
+% Or upload fse2027_tool_demo.tex + references.bib directly to Overleaf (TeX Live 2024+).
+
+\documentclass[sigconf,review]{acmart}
+
+% Remove ACM copyright block for review submission if desired; keep official metadata on camera-ready.
+\setcopyright{none}
+\settopmatter{printacmref=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\usepackage{listings}
+\usepackage{url}
+\usepackage{hyperref}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  breaklines=true,
+  frame=single,
+  framesep=3pt,
+  columns=fullflexible,
+  keepspaces=true
+}
+
+\title[MutaProof: Execution-Verified PR Hardening \& Closed-Loop Self-Healing]{MutaProof: A Self-Hosted, Three-Tier Engine for Execution-Verified Pull-Request Hardening, Adversarial Spec-Falsification, and Closed-Loop Self-Healing}
+
+\author{Namish Pathri}
+\affiliation{%
+  \institution{Independent Software Engineering Researcher}
+  \country{India}
+}
+\email{planksconstant-arch@users.noreply.github.com}
+
+\begin{abstract}
+Autonomous coding agents routinely open \emph{plausible-but-incorrect} pull requests (PRs) that pass continuous integration (CI) across three regimes: ($\mathcal{R}_1$) test-free PRs omitting regression tests; ($\mathcal{R}_2$) weak-test PRs shipping buggy logic alongside happy-path or tautological tests that defeat whole-function reversion; and ($\mathcal{R}_3$) wrong-spec PRs shipping passing tests that contradict PR tickets or inline docstrings. Static LLM reviewers emit unverified text comments at recurring per-PR inference costs, whereas classical diff-scoped mutation tools (\texttt{StrykerJS}, \texttt{mutmut}) still generate high false-positive rates on clean PRs.
+
+We present \textbf{MutaProof} (\texttt{v1.0.0}, engine v19.0; Apache-2.0), a self-hosted, zero-runtime-dependency PR verification and self-healing tool unifying three execution-verified tiers: (1)~\textbf{Tier-0 (\$0.0000 LLM cost)} Coverage-Guided Structural AST-Modulo-Refactoring Hunk Revert (\textsc{CG-AMHR}), source-mapped V8/Jest and syscall-free async Python diff coverage, algebraic fixed-point probes, POSIX \texttt{os.fork()} copy-on-write warm workers, and a prompt-injection-safe literal Spec-Contract Oracle; (2)~\textbf{Tier-1} Execution-Guided 3-Gate Adversarial Spec-Falsification grounded in base-commit sibling tests; and (3)~\textbf{Tier-2} Iterative CEGIS Joint Multi-Counterexample Self-Healing with atomic rollback, paired with built-in Stage-1 OS sandboxing (\texttt{--sandbox-node-perm}, \texttt{--sandbox-docker}) and Stage-2 Ed25519 \texttt{in-toto} v1 attestations. Across 401 frozen PR evaluations (20 suites), MutaProof achieves 0.9091--0.9313 PR F1 on 172 real three-lab \textsc{SWE-bench Verified} PRs at \$0.0000 cost, significantly outperforms live diff-scoped \texttt{mutmut} and \texttt{StrykerJS} ($N=50$, 90.0\% vs.\ 64.0\%, McNemar $p=0.000977$), blocks 6/6 Red-Team sandbox escapes, blindly uncovers both a Triple-Oracle confirmed \texttt{Claude 4.6 Opus} regression (\texttt{sympy-15017}) and real Django production regression Ticket \#31124 inside official \texttt{RESOLVED} patches, and has verified 9 upstream security PRs across CNCF, Apache Casbin, and Authlib (3 merged).
+
+\noindent\textbf{Tool \& Artifact:} \url{https://github.com/planksconstant-arch/mutaproof} (tag \texttt{v1.0.0}) \\
+\textbf{Demo Screencast:} \url{https://youtu.be/REPLACE-WITH-DEMO-VIDEO-ID}
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+   <concept>
+       <concept_id>10011007.10011074.10011099.10011102.10011103</concept_id>
+       <concept_desc>Software and its engineering~Software testing and debugging</concept_desc>
+       <concept_significance>500</concept_significance>
+   </concept>
+   <concept>
+       <concept_id>10011007.10011074.10011099.10011693</concept_id>
+       <concept_desc>Software and its engineering~Empirical software validation</concept_desc>
+       <concept_significance>300</concept_significance>
+   </concept>
+   <concept>
+       <concept_id>10002978.10003022.10003023</concept_id>
+       <concept_desc>Security and privacy~Software security engineering</concept_desc>
+       <concept_significance>300</concept_significance>
+   </concept>
+</ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Software and its engineering~Software testing and debugging}
+\ccsdesc[300]{Software and its engineering~Empirical software validation}
+\ccsdesc[300]{Security and privacy~Software security engineering}
+
+\keywords{Mutation Testing, Patch Overfitting, Automated Code Review, Differential Testing, Self-Healing, Supply-Chain Attestation}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+Over a decade of automated program repair (APR) studies have shown that plausible patches frequently overfit weak test suites, passing every visible test while violating held-out specifications~\cite{qi2015plausibility,smith2015cure,le2018overfitting,ye2021automated}. With the widespread adoption of autonomous coding agents (\texttt{Claude Code}, \texttt{OpenAI Codex}, \texttt{Cursor}, \texttt{Gemini CLI}), patch overfitting has become an everyday continuous-integration (CI) risk across three distinct \emph{Green-CI} failure regimes:
+\begin{itemize}
+    \item \textbf{$\mathcal{R}_1$ (Test-Free Agent PRs):} Production code is modified without adding tests covering the changed logic (common in \textsc{SWE-bench} submissions~\cite{jimenez2024swebench}).
+    \item \textbf{$\mathcal{R}_2$ (Weak-Test Agent PRs):} Buggy logic ships alongside a happy-path or degenerate test (e.g., testing only \texttt{f(2) == 4} for \texttt{x * 2}) that fails on the base commit---defeating naive whole-function reversion---while leaving buggy edge branches or omitted cases untested.
+    \item \textbf{$\mathcal{R}_3$ (Non-Degenerate Wrong-Spec PRs):} An incorrect formula (e.g., \texttt{amount * 2} instead of \texttt{* 3}) ships with passing non-degenerate tests (\texttt{assert f(5) == 10}) that reach 100\% coverage and kill all syntactic mutants, yet contradict the PR ticket, Python doctest, or TypeScript JSDoc \texttt{@example}.
+\end{itemize}
+
+Existing PR verification tools leave a practical gap. Static LLM reviewers (e.g., \texttt{pr-agent}, \texttt{CodeRabbit}, \texttt{Bugbot}) inspect diffs as text without executing repository test suites, yielding unverified opinions and recurring inference fees ($\approx$57--65\% comment F1 on Martian Code Review Bench~\cite{martian2025bench}). Hosted cloud-sandbox E2E reviewers require exporting proprietary source code outside enterprise networks. Classical mutation tools (\texttt{StrykerJS}, \texttt{mutmut}, diff-scoped mutation~\cite{petrovic2018state,petrovic2021practical}) inject syntactic operator mutations that still trigger noisy alerts on behavior-preserving refactors and cannot catch wrong-spec omissions. Meanwhile, Meta's \texttt{TestGen-LLM}~\cite{alshahwan2024testgen}, \texttt{ACH}~\cite{foster2025ach}, and \emph{Harden and Catch}~\cite{harman2025jittest} demonstrate the power of mutation-guided LLM test generation inside proprietary monorepos, but no standalone, zero-dependency, self-hosted tool brings deterministic diff hardening, execution-gated adversarial falsification, iterative self-healing, and sandboxed cryptographic provenance to arbitrary open-source and enterprise repositories.
+
+We introduce \textbf{MutaProof} (\texttt{v1.0.0}, engine v19.0; developed under working name \emph{Conclave} for frozen v14--v17 benchmark artifacts), an Apache-2.0 CLI, GitHub Action, MCP server, and two-stage multi-tenant control plane distributed as a single zero-runtime-dependency Node.js bundle. MutaProof obeys one core invariant---\textbf{Verify, Don't Opine}: every reported finding, generated counterexample test, and self-healed patch is mechanically executed inside an isolated shadow mirror before a single comment or diff is surfaced.
+
+\section{Tool Architecture \& Key Capabilities}
+\label{sec:arch}
+
+MutaProof compiles 18 TypeScript modules into a standalone CommonJS binary (\texttt{packages/check-diff/dist/conclave-diff.cjs}, zero runtime npm dependencies, Node $\ge$22.14 / Node 24 for built-in \texttt{--permission} sandboxing and \texttt{node:sqlite}), supporting six languages (TypeScript/JavaScript, Python, Go, Rust, Ruby, and Java). Figure~\ref{fig:arch} illustrates its three verification tiers and two-stage split-job security boundary.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+    node distance=0.35cm and 0.45cm,
+    box/.style={rectangle, rounded corners=3pt, draw=black!75, thick, fill=blue!5, align=center, font=\scriptsize, inner sep=4pt, minimum height=1.05cm},
+    sbox/.style={rectangle, rounded corners=3pt, draw=red!70!black, thick, fill=red!5, align=center, font=\scriptsize, inner sep=4pt, minimum height=1.05cm},
+    gbox/.style={rectangle, rounded corners=3pt, draw=teal!70!black, thick, fill=teal!6, align=center, font=\scriptsize, inner sep=4pt, minimum height=1.05cm},
+    arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
+]
+% Stage 1 nodes
+\node[box, minimum width=2.3cm] (in) {\textbf{PR Diff $\Delta$ + Intent $\sigma$}\\{\tiny \texttt{git diff} + shadow mirror}\\{\tiny baseline green-CI gate}};
+\node[box, right=of in, minimum width=3.45cm] (t0) {\textbf{Tier-0: Deterministic (\$0.00)}\\{\tiny \textsc{CG-AMHR} + source-mapped cov}\\{\tiny fixed-point probes + literal Spec-Oracle}\\{\tiny \texttt{os.fork()} CoW + Rule-C diff fuzzer}};
+\node[box, right=of t0, minimum width=3.25cm] (t1) {\textbf{Tier-1: 3-Gate Falsifier}\\{\tiny \texttt{--adversarial-falsify}}\\{\tiny Gate-1 exec · Gate-2 base$\neq$PR}\\{\tiny Gate-3C intentional-change filter}};
+\node[box, right=of t1, minimum width=2.95cm] (t2) {\textbf{Tier-2: CEGIS Healer}\\{\tiny \texttt{--self-heal --cegis-rounds}}\\{\tiny hunk window + joint $k/k$ verify}\\{\tiny atomic rollback on regression}};
+
+% Stage 1 bounding box
+\begin{scope}[on background layer]
+\node[draw=red!65!black, dashed, thick, rounded corners=4pt, fill=red!2, inner sep=6pt,
+      fit=(in)(t0)(t1)(t2),
+      label={[font=\scriptsize\bfseries, text=red!65!black, anchor=west]north west:Stage 1: Untrusted PR Sandbox (\texttt{--sandbox-node-perm} / \texttt{--sandbox-docker}, scrubbed env, 0 secrets)}] (stage1) {};
+\end{scope}
+
+% Stage 2 node
+\node[gbox, right=0.65cm of t2, minimum width=2.95cm] (s2) {\textbf{Stage 2: Trusted Plane}\\{\tiny Policy gate (\texttt{APPROVED}/\texttt{BLOCKED})}\\{\tiny Ed25519 \texttt{in-toto} v1 + SARIF 2.1}\\{\tiny GitHub Check Run / PR Review}};
+
+% Arrows
+\draw[arr] (in) -- (t0);
+\draw[arr] (t0) -- node[above, font=\tiny]{silent?} (t1);
+\draw[arr] (t1) -- node[above, font=\tiny]{$T_{\text{adv}}$} (t2);
+\draw[arr, draw=teal!70!black] (t2) -- node[above, font=\tiny, text=teal!70!black]{JSON only} (s2);
+\draw[arr, dashed, bend right=16] (t0.south) to node[below, font=\tiny]{Tier-0 findings / PG18+CDP E2E} (s2.south);
+\end{tikzpicture}
+\caption{MutaProof's three-tier verification pipeline and two-stage split-job trust boundary. Untrusted PR code executes strictly in Stage~1 with scrubbed secrets and OS/container isolation; only structured JSON crosses into Stage~2 for merge gating, Ed25519 \texttt{in-toto} v1 attestation, and GitHub/SARIF delivery.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Tier-0: Deterministic \textsc{CG-AMHR} \& Spec-Contract Oracle (\$0.0000)}
+Tier-0 executes with zero LLM tokens (\texttt{--air-gapped}) inside a sparse shadow mirror (junction/symlink for \texttt{node\_modules}/\texttt{.venv}). If the PR's baseline test suite fails, MutaProof aborts cleanly (\textsc{SafeAbort}) rather than emitting spurious mutation noise. Otherwise, Tier-0 applies four deterministic checks:
+\begin{enumerate}
+    \item \textbf{AST-Modulo-Refactoring Hunk Revert (\textsc{CG-AMHR}):} A normalizer $\mathcal{N}(\cdot)$ performs $\alpha$-renaming of local bindings, strips comments/types/formatting, folds pure single-use local aliases (\texttt{const t = e; return t} $\mapsto$ \texttt{return e}), and canonicalizes boolean idioms (\texttt{!!x} $\equiv$ \texttt{Boolean(x)}). If $\mathcal{N}(f_{\text{pr}}) = \mathcal{N}(f_{\text{base}})$, the function is skipped as a clean refactor (Rule~A). Otherwise, MutaProof reverts $f \leftarrow f_{\text{base}}$ alone and re-runs $T$; if $T$ still passes, $f$ is flagged as an \emph{untested behavioral diff} ($\mathcal{R}_1$).
+    \item \textbf{Source-Mapped Diff Coverage \& Algebraic Fixed-Point Probes:} When $T$ kills whole-function reversion, MutaProof extracts 0\%-covered added/modified non-defensive lines via Jest's native Istanbul \texttt{coverageMap} (eliminating Babel/TS V8 offset drift), \texttt{NODE\_V8\_COVERAGE}, or a 100\% syscall-free Python \texttt{sys.settrace} hook (avoiding \texttt{blockbuster.BlockingError} in \texttt{anyio} async suites). Platform/vendor guards (\texttt{sys.platform}, \texttt{connection.vendor}) and defensive fallbacks (\texttt{raise}, \texttt{return super(...)}) are excluded to curb noise, while surviving diff mutants and algebraic fixed-point probes (\texttt{* 2} $\leftrightarrow$ \texttt{** 2}) catch $\mathcal{R}_2$ tautological tests.
+    \item \textbf{POSIX \texttt{os.fork()} CoW Warm Isolation:} Purging Python's \texttt{sys.modules} in-process corrupts global metaclass registries in symbolic libraries like \texttt{sympy}. Forking each mutant from a pre-imported \texttt{pytest} parent process preserves warm startup speed with OS-level memory isolation (lifting SymPy completion/recall from 1/10 to 9/9).
+    \item \textbf{Prompt-Injection-Safe Literal Spec-Contract Oracle \& Rule-C Crash Fuzzer:} Extracts assertions $(f, \vec{a}, y_{\text{exp}})$ from \texttt{--intent}, Python doctests, and JSDoc \texttt{@example} blocks using a strict literal-only grammar rejecting function calls, imports, and code evaluation ($\mathcal{R}_3$). Rule-C differential fuzzing flags an uncaught exception only when it crashes $P_{\text{pr}}$ while terminating normally on $P_{\text{base}}$. Optional full-stack hooks run live raw PostgreSQL 18.6 migrations (\texttt{--pg-url}) and multi-process Chrome CDP E2E (\texttt{--service-cmd}/\texttt{--app-cmd}).
+\end{enumerate}
+
+\subsection{Tier-1: Execution-Guided 3-Gate Adversarial Spec-Falsification}
+When Tier-0 is silent on an $\mathcal{R}_2$-Omission PR (100\%-covered diff lines with an omitted edge case), optional \texttt{--adversarial-falsify} inverts an LLM from a text commentator into a counterexample synthesizer grounded in base-commit sibling tests. Every candidate test $T_{\text{adv}}$ must pass three mechanical gates before reporting:
+\begin{itemize}
+    \item \textbf{Gate 1 (Executable Validity):} $T_{\text{adv}}$ compiles and executes cleanly in the repo's real test runner.
+    \item \textbf{Gate 2 (Differential Proof):} $T_{\text{adv}}$ \emph{fails} on $P_{\text{pr}}$ and \emph{passes} on $P_{\text{base}}$ (for regressions), or fails on $P_{\text{pr}}$ with an explicit specification assertion.
+    \item \textbf{Gate 3C (Intentional-Change Filter):} Filters out tests that merely assert obsolete pre-PR behavior explicitly contradicted by the PR intent $\sigma$.
+\end{itemize}
+
+\subsection{Tier-2: Iterative CEGIS Joint Multi-Counterexample Self-Healer}
+With \texttt{--self-heal --cegis-rounds N}, MutaProof feeds all proven counterexamples $T_{\text{adv},1}\dots T_{\text{adv},k}$ plus diff-hunk-centered source windows into a synthesis loop that generates a minimal unified repair, runs all $k$ counterexamples \emph{jointly} alongside 100\% of existing repository tests, and rolls back atomically on any partial fix or collateral regression.
+
+\subsection{Two-Stage Sandbox, CLI UX, \& Provenance}
+To prevent malicious PR code from reading signing keys or opening outbound sockets, Stage~1 enforces scrubbed environments plus built-in \texttt{--sandbox-node-perm} (Node 24 \texttt{--permission} FS confinement + immutable air-gap network guard) or \texttt{--sandbox-docker} (\texttt{--network=none --read-only --cap-drop=ALL}). Stage~2 (\texttt{packages/saas-server/}) runs in a separate trust domain with constant-time webhook HMAC verification, SQLite WAL replay deduplication, OASIS SARIF 2.1.0 export, and Ed25519 \texttt{in-toto} Statement v1~\cite{torresarias2019intoto} signing. Developers install via \texttt{npx mutaproof init} (interactive feature-toggle wizard generating \texttt{.mutaproofrc.json}, GitHub Actions workflow, pre-commit hook, and AI agent gate instructions) or run standalone \texttt{npx mutaproof --diff main}.
+
+\section{Evaluation \& Real-World Validation}
+\label{sec:eval}
+
+We evaluated MutaProof across \textbf{401 PR evaluations spanning 20 SHA-256-frozen benchmark suites} (exact Clopper-Pearson 95\% CIs~\cite{clopper1934confidence}, two-sided McNemar tests~\cite{mcnemar1947note} with Cohen's $h$, and Wilcoxon signed-rank tests~\cite{wilcoxon1945individual} with Cliff's $\delta$~\cite{cliff1993dominance}), plus real 2026 production PRs and upstream OSS security fixes.
+
+\begin{table*}[t]
+\centering
+\caption{Summary of Frozen Empirical Evaluations Across All Three Regimes, Live H2Hs, Sandbox Security, and Closed-Loop Self-Healing.}
+\label{tab:summary}
+\scriptsize
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+\textbf{Suite / Evaluation} & \textbf{System / Tier} & \textbf{$N$ (Pos/Neg)} & \textbf{Recall (95\% CI)} & \textbf{FP Rate} & \textbf{F1 / Metric} & \textbf{Cost / Speed} \\
+\midrule
+\textbf{3-Lab \textsc{SWE-bench Verified} ($\mathcal{R}_1$)} & Tier-0 \texttt{auto} (penalized / completed) & 172 (72/100) & 97.2\% [90.3, 99.7] / 100\% & 12.0\% (0/100 crash) & \textbf{0.9091 / 0.9211} & \$0.00 / 5.47\,s p50 \\
+\quad Unseen \texttt{seed=20271} & Tier-0 \texttt{auto} & 26 (4/22) & 4/4 (100\%) [39.8, 100] & \textbf{1/22 (4.5\%)} & \textbf{0.8889} & \$0.00 / 6.88\,s p50 \\
+\quad \texttt{django/django} (3 labs) & Tier-0 \texttt{auto} (PR / Martian File F1) & 135 (61/74) & 61/61 (100\%) [94.1, 100] & 9/74 (12.2\%) & \textbf{0.9313} / 0.6514 & \$0.00 / 5.06\,s p50 \\
+\quad Isolated-venv \texttt{sphinx}+\texttt{pylint} & Tier-0 \texttt{auto} & 6 (4/2) & 4/4 (100\%) & 1/2 (50.0\%) & \textbf{0.8889} & \$0.00 \\
+\midrule
+\textbf{Weak-Test ($\mathcal{R}_2$-AddedBranch)} & Tier-0 \texttt{auto} (vs.\ v11 strict 0.5455) & 12 (6/6) & 6/6 (100\%) [54.1, 100] & \textbf{0/6 (0.0\%)} & \textbf{1.0000} & \$0.00 \\
+\textbf{Wrong-Spec Contract ($\mathcal{R}_3$)} & Tier-0 Spec-Oracle (incl.\ injection probe) & 12 (6/6) & 6/6 (100\%) [54.1, 100] & \textbf{0/6 (0.0\%)} & \textbf{1.0000} & \$0.00 \\
+\textbf{Multi-Service PG18 + Chrome CDP} & Tier-0 \texttt{--pg-url} + \texttt{--service-cmd} & 12 (6/6) & 6/6 (100\%) [54.1, 100] & \textbf{0/6 (0.0\%)} & \textbf{1.0000} & \$0.00 / 1--13.7\,s \\
+\midrule
+\textbf{Pooled Live Diff-Scoped H2H} & \textbf{MutaProof} vs.\ \texttt{mutmut}/\texttt{StrykerJS} & 50 paired & \multicolumn{2}{c}{\textbf{90.0\% (45/50)} vs.\ 64.0\% (32/50) Acc} & \textbf{McNemar $p=0.000977$***} & $h=0.6435$ \\
+\quad Martian-Py (\texttt{itsd}+\texttt{semver}) & MutaProof vs.\ \texttt{mutmut 3.10.0} (Cmt) & 12 (9 cmts) & 6/9 vs.\ 4/9 & \textbf{0} vs.\ 11 cmt FPs & \textbf{0.8000} vs.\ 0.3333 & \textbf{1.96$\times$ faster} ($p=0.0049$) \\
+\quad Pooled vs.\ \texttt{StrykerJS 10.1.1} & MutaProof vs.\ \texttt{StrykerJS} (\texttt{vercel/ms}) & 22 paired & \multicolumn{2}{c}{\textbf{90.9\% (20/22)} vs.\ 59.1\% (13/22) Acc} & \textbf{McNemar $p=0.0156$*} & 0/11 vs.\ 5/11 clean FP \\
+\midrule
+\textbf{External Real $\mathcal{R}_2$-Omission} & Tier-1 3-Gate vs.\ Same-Model Static LLM & 22 (11/11) & \textbf{72.7\%} vs.\ 54.5\% & 27.3\%* vs.\ 27.3\% & \textbf{0.7273} vs.\ 0.6000 & \textbf{28 exec tests} \\
+\quad Live Open OSS PRs (zero-FP check) & Tier-1 3-Gate & 8 open PRs & --- & \textbf{0/8 (0.0\%)} & 0 false blocks & --- \\
+\textbf{Wild 2026 \texttt{Co-Authored-By: Claude}} & Tier-0 (\texttt{hono} + \texttt{mcp-python-sdk}) & 23 (22 pass) & --- & \textbf{9.1\% (2/22)} & 0/7 \texttt{hono} FP; 0/22 crash & \$0.00 / 6.0--10.9\,s \\
+\textbf{Red-Team Sandbox Security Corpus} & Bare host vs.\ \texttt{--sandbox-node-perm} & 6 attacks & \multicolumn{2}{c}{4/6 blocked bare $\to$ \textbf{6/6 (100\%) blocked}} & 0 FS writes · 0 egress & \$0.00 \\
+\textbf{Live Multi-Tenant SaaS Burst} & Stage-1 + Stage-2 (3 workers, SQLite WAL) & 24 PRs & 12/12 (100\%) & 8/8 HTTP probes & \textbf{0.9231 F1} · 74.0 PR/min & 10\,ms ctrl-plane p50 \\
+\bottomrule
+\multicolumn{7}{@{}p{0.98\textwidth}@{}}{\footnotesize *All 3/3 flagged Hard Negatives in External $\mathcal{R}_2$ (\texttt{sympy-24661}, \texttt{19783}, \texttt{24443}) were also flagged by Static LLM and triggered via executed \texttt{PASS on base / FAIL on PR} regressions (0/11 omission-only FPs). On \textsc{SWE-bench Verified}, 41 legacy shared-venv \texttt{sphinx}/\texttt{pylint}/\texttt{pytest} instances aborted cleanly on baseline env mismatch (0/41), illustrating that execution-based gates require matching CI environments.}
+\end{tabular}
+\end{table*}
+
+\paragraph{Tier-0 \& Live Competitor Head-to-Heads.}
+As Table~\ref{tab:summary} shows, Tier-0 achieves \textbf{0.9091 PR F1} penalized (\textbf{0.9211} completed, 70/70 recall, 0/100 crash FP, 5.47\,s median) across 172 real \textsc{SWE-bench Verified} PRs from \texttt{Claude 4.6 Opus}, \texttt{GPT-5.2 Codex}, and \texttt{Gemini 3 Pro High}, holding \textbf{0.8889 F1} (4.5\% FP) on strictly unseen \texttt{seed=20271}. Across 50 paired PRs against live diff-scoped \texttt{mutmut 3.10.0} and \texttt{StrykerJS 10.1.1}, MutaProof gains +26.0 percentage points in PR accuracy (90.0\% vs.\ 64.0\%, $b=14, c=1$, exact McNemar $p=0.000977$, Cohen's $h=0.6435$), eliminates all 11 \texttt{mutmut} comment FPs on Martian-Python while running \textbf{1.96$\times$ faster} (Wilcoxon $p=0.0049$), and cuts clean-PR FPs vs.\ \texttt{StrykerJS} from 5/11 to 0/11 ($p=0.0156$). Replacing \texttt{os.path.realpath()} in Python's \texttt{sys.settrace} hook with syscall-free matching lifted baseline pass rates on real 2026 \texttt{Co-Authored-By: Claude} PRs (\texttt{honojs/hono} + \texttt{modelcontextprotocol/python-sdk}) from 47.8\% to \textbf{95.7\% (22/23)} with 9.1\% audited wild FP (0/7 on \texttt{hono}).
+
+\paragraph{Tier-1 Adversarial Falsification \& Tier-2 CEGIS Self-Healing.}
+On External Real-World $\mathcal{R}_2$-Omission ($N=22$ real \textsc{SWE-bench} PRs augmented with blind agent tests that fail on $P_{\text{base}}$ and pass on $P_{\text{pr}}$, killing whole-function \textsc{AMHR}), Tier-1 using the exact same LLM lifts dev F1 from 0.2500 $\to$ \textbf{0.7273} (4$\times$ recall), holds \textbf{0.7273} strictly unseen (80.0\% recall), reaches \textbf{0.7273 pooled} vs.\ 0.6000 Static LLM with 28 executable failing tests, and stays \textbf{0/8 (0.0\%) FP} on live open OSS PRs.
+
+In a blind \textbf{Triple-Oracle Audit of $N=30$ official \textsc{SWE-bench Verified} \texttt{RESOLVED} patches} (10/lab, 0 setup failures), MutaProof stayed silent on 24/30 (10/10 on \texttt{GPT-5.2 Codex}), blindly uncovered a Triple-Oracle confirmed \textbf{agent-only regression} in \texttt{Claude 4.6 Opus} (\texttt{sympy-15017}: 3 tests pass on $P_{\text{base}}$ and $P_{\text{gold}}$, fail on $P_{\text{agent}}$), and blindly rediscovered \textbf{real Django 3.0.3 production regression Ticket \#31124} (later fixed in commit \texttt{29c126bb34}) inside the official \texttt{django-11999} gold patch---self-healing 4/6 flagged patches in 1 attempt (8/8 findings passing 100\% of official hidden tests). On a 3-way controlled ablation over $N=8$ official \texttt{UNRESOLVED} frontier patches (Single-CE $\to$ Joint-CE $\to$ 2-Round CEGIS), MutaProof monotonically increased rescue precision given blind heal from \textbf{14.3\% $\to$ 20.0\% $\to$ 33.3\%}, reproducibly flipping \texttt{django-15127} to official \textsc{SWE-bench} \texttt{RESOLVED} across 4/4 independent runs (and scaling to 8/8 blind detections / 6/8 blind heals with \texttt{Gemini Neon}).
+
+\paragraph{Real-World Upstream OSS Security PR Validation.}
+Outside benchmarks, MutaProof verified \textbf{9 upstream security/correctness PRs} across CNCF supply-chain, Apache Casbin, and Authlib repositories at \$0.0000 LLM cost (all achieving 100\% diff mutant kill):
+\begin{itemize}
+    \item \textbf{Merged (3):} \texttt{in-toto/in-toto-rs\#127}, \texttt{\#128} (Rust), and \texttt{secure-systems-lab/securesystemslib\#1265} (Python).
+    \item \textbf{LGTM'd / Open Security Fixes (6):} \texttt{securesystemslib\#1266} (MutaProof caught a missing \texttt{get\_hash\_algorithm("sha224")} branch test in 11.8\,s pre-submission), \texttt{tuf-on-ci\#915} (6/6 kill), \texttt{apache/casbin-pycasbin\#460} (glob brace-split fix, 100\% kill), \texttt{apache/casbin-node-casbin\#601} (RBAC \texttt{g()} cross-domain cache-key collision fix, 5/5 kill), \texttt{apache/casbin-rs\#439} (dual-stack IPv4-mapped IPv6 \texttt{ip\_match} bypass fix, 3/3 kill), and \texttt{authlib/authlib\#1118} (OIDC \texttt{ImplicitIDToken} \texttt{at\_hash=""} \& \texttt{max\_age=0} validation bypass fix, 16/16 kill).
+\end{itemize}
+
+\paragraph{Limitations.}
+(1) Purely deterministic Tier-0 cannot catch an undocumented wrong-spec PR ($\mathcal{R}_3$) when tests are non-degenerate and $\sigma_{\text{intent}} = \sigma_{\text{doc}} = \emptyset$; Tier-1 requires an LLM API key. (2) Execution-based verification requires a working local/CI test environment (41/213 shared-venv legacy \textsc{SWE-bench} tasks aborted cleanly on missing deps). (3) Multi-container third-party stacks (e.g., Kafka/Redis) rely on the repo's own CI/Docker setup, and external multi-team SaaS adoption remains future work.
+
+\section{Conclusion}
+\label{sec:conc}
+
+We presented \textbf{MutaProof}, a self-hosted, zero-dependency, three-tier PR verification and self-healing engine bridging deterministic mutation/coverage hardening (\$0.0000), execution-gated adversarial spec-falsification, iterative CEGIS repair, OS sandboxing, and cryptographic \texttt{in-toto} provenance. Its empirical performance across 401 frozen PR evaluations and 9 real upstream security PRs demonstrates that execution-verified diff checking can catch plausible-but-incorrect PRs cheaply, reproducibly, and without vendor lock-in.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+% =========================================================================
+% MANDATORY FSE 2027 TOOL DEMONSTRATIONS WALKTHROUGH APPENDIX
+% (Per FSE 2027 Tool Demo CFP: excluded from 4-page count & not published)
+% =========================================================================
+\clearpage
+\appendix
+\section{Demonstration Walkthrough}
+\label{app:walkthrough}
+
+This walkthrough outlines the live 5-minute interactive demonstration of \textbf{MutaProof} (\url{https://github.com/planksconstant-arch/mutaproof}, tag \texttt{v1.0.0}) accompanying our screencast.
+
+\subsection*{Step 1: Zero-Dependency Installation \& Interactive Setup (45\,s)}
+In any Git repository (Node $\ge$22.14, zero npm runtime dependencies), the presenter runs the interactive feature-toggle wizard:
+\begin{lstlisting}
+npx mutaproof init
+\end{lstlisting}
+The terminal UI lets the user toggle individual modules with arrow keys (\texttt{cgAmhr}, \texttt{diffCoverage}, \texttt{specOracle}, \texttt{activeFuzzer}, \texttt{sandboxNodePerm}, \texttt{inTotoAttestation}) and writes \texttt{.mutaproofrc.json}, a GitHub Actions workflow (\texttt{.github/workflows/mutaproof.yml}), a local \texttt{pre-commit} hook, and coding-agent pre-PR instructions (\texttt{AGENTS.md}). A non-interactive showcase mode previews the live HUD and verdict card:
+\begin{lstlisting}
+npx mutaproof demo
+\end{lstlisting}
+
+\subsection*{Step 2: Catching a Green-CI Weak-Test Bug at \$0.0000 (90\,s)}
+We check out a real TypeScript/Python PR whose unit tests pass CI (100\% green), e.g., an RBAC cache-key collision fix missing an edge-case assertion or an arithmetic fixed-point bug (\texttt{return x * 2} tested only with \texttt{assert f(2) == 4}). Running Tier-0 in strictly air-gapped mode:
+\begin{lstlisting}
+npx mutaproof --diff main --air-gapped --sandbox-node-perm
+\end{lstlisting}
+The live demo highlights four observable stages:
+\begin{enumerate}
+    \item \textbf{Shadow Mirror \& Green Baseline:} Materializes a sparse mirror (symlinking \texttt{node\_modules}/\texttt{.venv}) and confirms baseline tests pass.
+    \item \textbf{AST-Modulo-Refactoring Filter:} Clean formatting/renaming hunks are skipped with zero alerts.
+    \item \textbf{Surviving Mutant / Fixed-Point Proof:} MutaProof injects a diff-scoped mutant or fixed-point probe (\texttt{* 2} $\mapsto$ \texttt{** 2}), re-runs tests under Node 24 \texttt{--permission} confinement, and prints the exact surviving line, failing coverage gap, and one-line receipt:
+\begin{lstlisting}
+MutaProof verified: 66.7% mutant kill · 1 proven gap · $0.0000
+\end{lstlisting}
+    \item \textbf{Verification After Adding Regression Test:} Adding the missing edge-case test and re-running flips the verdict to \texttt{100.0\% mutant kill · 0 proven bugs · \$0.0000}.
+\end{enumerate}
+
+\subsection*{Step 3: Spec-Contract Violation ($\mathcal{R}_3$) \& Sandbox Defense (60\,s)}
+Next, the presenter runs MutaProof on a wrong-spec PR whose passing unit tests achieve 100\% coverage (\texttt{assert compute\_tax(5) == 10}) while contradicting the PR ticket (\texttt{--intent "compute\_tax(5) == 15"}):
+\begin{lstlisting}
+npx mutaproof --diff main --intent "compute_tax(5) == 15" --air-gapped
+\end{lstlisting}
+MutaProof's literal-only parser executes \texttt{compute\_tax(5)} safely on unmodified PR code, reports \texttt{SpecContractViolation: expected 15, got 10}, and demonstrates rejecting a prompt-injection ticket payload (\texttt{process.exit(1)}) without executing arbitrary code. Running the built-in Red-Team check with \texttt{--sandbox-node-perm} shows host filesystem writes and outbound HTTP exfiltration blocked at the OS/runtime boundary (6/6 blocked).
+
+\subsection*{Step 4: Tier-1 Adversarial Falsification \& Tier-2 CEGIS Self-Healing (60\,s)}
+On a subtle $\mathcal{R}_2$-Omission PR (e.g., \texttt{django-15127} or \texttt{sympy-15017}) where Tier-0 is silent because all diff lines are covered, the presenter invokes:
+\begin{lstlisting}
+npx mutaproof --diff main --adversarial-falsify --self-heal --cegis-rounds 2
+\end{lstlisting}
+The audience watches Tier-1 synthesize a counterexample test, mechanically verify \texttt{PASS on base / FAIL on PR} (Gate~2), pass Gate-3C intentional-change filtering, and hand the failing counterexample to Tier-2, which synthesizes a minimal patch, verifies both the counterexample and the full existing suite pass jointly, and outputs the verified diff (or rolls back atomically if any existing test regresses).
+
+\subsection*{Step 5: Stage-2 SARIF 2.1.0 \& Ed25519 \texttt{in-toto} Provenance (45\,s)}
+Finally, the presenter inspects the generated OASIS SARIF 2.1.0 artifact and Stage-2 Ed25519 \texttt{in-toto} Statement v1 attestation produced by \texttt{packages/saas-server/}, showing that Stage-1 workers had 0/4 canary secrets in scope while Stage-2 cryptographically signed the frozen bundle digest, findings digest, and SARIF digest for audit-grade CI merge gating.
+
+\subsection*{Artifact Reproducibility Commands}
+All benchmark numbers in Table~\ref{tab:summary} can be reproduced from the public repository (\texttt{v1.0.0}) using:
+\begin{lstlisting}
+node scripts/run-all.mjs build && node scripts/lint.mjs
+node --import tsx bench/run-red-team-sandbox-v19.ts
+node --import tsx bench/run-saas-a2z-benchmark.ts
+node --import tsx bench/run-academic-stats-and-ablation.ts
+node bench/run-swebench-resolved-audit-and-heal.mjs
+node bench/run-tier2-cegis-frontier-rescue.mjs
+\end{lstlisting}
+
+\end{document}
