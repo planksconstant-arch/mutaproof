@@ -427,6 +427,25 @@ async function waitForHttpReady(url: string, timeoutMs: number): Promise<boolean
   return false;
 }
 
+async function waitForCdpPageWsUrl(cdpPort: number, timeoutMs: number): Promise<string | null> {
+  const url = `http://127.0.0.1:${cdpPort}/json/list`;
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(2000) });
+      if (res.ok) {
+        const pages = (await res.json()) as Array<{ type?: string; webSocketDebuggerUrl?: string }>;
+        const target = pages.find((p) => p.type === 'page' && p.webSocketDebuggerUrl) ?? pages.find((p) => p.webSocketDebuggerUrl);
+        if (target?.webSocketDebuggerUrl) return target.webSocketDebuggerUrl;
+      }
+    } catch {
+      // retry until Chrome DevTools server and initial page target are ready
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  return null;
+}
+
 interface RouteBrowserTelemetry {
   route: string;
   pageErrors: string[];
@@ -618,7 +637,8 @@ async function runBrowserJourneyAgainstApp(input: {
         '--no-default-browser-check',
         '--disable-extensions',
         '--disable-background-networking',
-        ...(process.platform === 'linux' ? ['--no-sandbox', '--disable-dev-shm-usage'] : []),
+        '--remote-allow-origins=*',
+        ...(process.platform === 'linux' ? ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'] : []),
         `--remote-debugging-port=${cdpPort}`,
         `--user-data-dir=${userDataDir}`,
         'about:blank'
@@ -626,15 +646,10 @@ async function runBrowserJourneyAgainstApp(input: {
       { stdio: 'ignore', windowsHide: true }
     );
 
-    const cdpReady = await waitForHttpReady(`http://127.0.0.1:${cdpPort}/json/list`, 10_000);
-    if (!cdpReady) return null;
+    const wsUrl = await waitForCdpPageWsUrl(cdpPort, Math.max(25_000, input.timeoutMs));
+    if (!wsUrl) return null;
 
-    const pagesRes = await fetch(`http://127.0.0.1:${cdpPort}/json/list`);
-    const pages = (await pagesRes.json()) as Array<{ type?: string; webSocketDebuggerUrl?: string }>;
-    const pageTarget = pages.find((p) => p.type === 'page' && p.webSocketDebuggerUrl) ?? pages[0];
-    if (!pageTarget?.webSocketDebuggerUrl) return null;
-
-    const cdp = await NativeCdpClient.connect(pageTarget.webSocketDebuggerUrl);
+    const cdp = await NativeCdpClient.connect(wsUrl);
     try {
       await cdp.send('Page.enable');
       await cdp.send('Runtime.enable');
